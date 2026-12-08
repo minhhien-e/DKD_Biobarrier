@@ -1,0 +1,68 @@
+.skincare-routine-section {
+    background-color: var(--color-surface);
+    background-image: url('../../images/background_chamda.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+}
+
+
+/* ========================================
+   Product Description (Fade & Expand)
+   ======================================== */
+.product-desc-body {
+    position: relative;
+    max-height: 460px;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+}
+
+.product-desc-wrap.is-expanded .product-desc-body {
+    max-height: 3000px;
+}
+
+.product-desc-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 150px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.88) 60%, var(--color-white) 100%);
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.product-desc-wrap.is-expanded .product-desc-fade {
+    opacity: 0;
+}
+
+.product-desc-actions {
+    position: relative;
+    z-index: 2;
+    margin-top: -28px;
+}
+
+.product-desc-wrap.is-expanded .product-desc-actions {
+    margin-top: 24px;
+}
+
+.product-desc-toggle {
+    background-color: var(--color-white);
+    border-color: var(--color-dark);
+    color: var(--color-dark);
+}
+
+.product-desc-arrow {
+    background-color: transparent;
+    border: 1px solid var(--color-dark);
+}
+
+.product-desc-arrow img {
+    transform: rotate(90deg);
+    filter: brightness(0);
+    transition: transform 0.25s ease;
+}
+
+.product-desc-wrap.is-expanded .product-desc-arrow img {
+    transform: rotate(-90deg);
+}

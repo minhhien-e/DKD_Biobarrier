@@ -1,0 +1,36 @@
+@media (max-width: 767px) {
+    .header-logo img {
+        height: 40px;
+    }
+
+    .mobile-scroll-row > * {
+        flex: 0 0 85%;
+    }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+    .single-row-4 > *:nth-child(n + 3) {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .patent-card {
+        flex: 0 0 82%;
+    }
+
+    .patent-nav-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .patent-nav-btn img {
+        width: 15px;
+        height: 15px;
+    }
+
+    .single-row-3 > *:nth-child(n + 2),
+    .single-row-4 > *:nth-child(n + 3) {
+        display: none;
+    }
+}

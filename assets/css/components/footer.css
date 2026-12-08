@@ -1,0 +1,10 @@
+.footer-contact-item img {
+    filter: brightness(0) invert(1);
+}
+
+.footer-watermark {
+    font-size: clamp(32px, 10vw, 150px);
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--color-white) 25%, transparent);
+    margin-bottom: -0.22em;
+}

@@ -1,0 +1,49 @@
+<?php
+
+/** @var Router $router */
+
+// Dashboard
+$router->get('/admin', [AdminDashboardController::class, 'index']);
+
+// Categories CRUD
+$router->get('/admin/categories', [AdminCategoryController::class, 'index']);
+$router->get('/admin/categories/create', [AdminCategoryController::class, 'create']);
+$router->post('/admin/categories/store', [AdminCategoryController::class, 'store']);
+$router->get('/admin/categories/edit/{id}', [AdminCategoryController::class, 'edit']);
+$router->post('/admin/categories/update/{id}', [AdminCategoryController::class, 'update']);
+$router->post('/admin/categories/delete/{id}', [AdminCategoryController::class, 'delete']);
+
+// Products CRUD
+$router->get('/admin/products', [AdminProductController::class, 'index']);
+$router->get('/admin/products/create', [AdminProductController::class, 'create']);
+$router->post('/admin/products/store', [AdminProductController::class, 'store']);
+$router->get('/admin/products/edit/{id}', [AdminProductController::class, 'edit']);
+$router->post('/admin/products/update/{id}', [AdminProductController::class, 'update']);
+$router->post('/admin/products/delete/{id}', [AdminProductController::class, 'delete']);
+
+// News CRUD
+$router->get('/admin/news', [AdminNewsController::class, 'index']);
+$router->get('/admin/news/create', [AdminNewsController::class, 'create']);
+$router->post('/admin/news/store', [AdminNewsController::class, 'store']);
+$router->get('/admin/news/edit/{id}', [AdminNewsController::class, 'edit']);
+$router->post('/admin/news/update/{id}', [AdminNewsController::class, 'update']);
+$router->post('/admin/news/delete/{id}', [AdminNewsController::class, 'delete']);
+
+// Reviews CRUD
+$router->get('/admin/reviews', [AdminReviewController::class, 'index']);
+$router->get('/admin/reviews/create', [AdminReviewController::class, 'create']);
+$router->post('/admin/reviews/store', [AdminReviewController::class, 'store']);
+$router->get('/admin/reviews/edit/{id}', [AdminReviewController::class, 'edit']);
+$router->post('/admin/reviews/update/{id}', [AdminReviewController::class, 'update']);
+$router->post('/admin/reviews/delete/{id}', [AdminReviewController::class, 'delete']);
+
+
+// Site Contents Management
+$router->get('/admin/contents', [AdminContentController::class, 'index']);
+$router->get('/admin/contents/edit/{key}', [AdminContentController::class, 'edit']);
+$router->post('/admin/contents/update/{key}', [AdminContentController::class, 'update']);
+
+// Leads Management
+$router->get('/admin/leads', [AdminLeadController::class, 'index']);
+$router->post('/admin/leads/status/{id}', [AdminLeadController::class, 'updateStatus']);
+$router->post('/admin/leads/delete/{id}', [AdminLeadController::class, 'delete']);

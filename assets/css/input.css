@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+    --font-primary: 'SVN-Gilroy', sans-serif;
+    --color-primary: #3CD0D1;
+    --color-secondary: #00A29E;
+    --color-dark: hsl(168, 72%, 14%);
+    --color-paragraph: #5B5B5B;
+    --color-icon: #333333;
+    --color-border: #ececec;
+    --color-surface: #f2f2f2;
+    --color-white: #ffffff;
+}

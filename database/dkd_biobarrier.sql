@@ -1,0 +1,201 @@
+-- ========================================================
+-- DKD Biobarrier - Database Schema & Seed Data (MySQL 8+)
+-- Import trực tiếp vào phpMyAdmin hoặc MySQL CLI
+-- ========================================================
+
+CREATE DATABASE IF NOT EXISTS `dkd_biobarrier`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE `dkd_biobarrier`;
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ========================================================
+-- 1. BẢNG ADMINS (Tài khoản quản trị)
+-- ========================================================
+DROP TABLE IF EXISTS `admins`;
+CREATE TABLE `admins` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `username` VARCHAR(100) NOT NULL,
+    `password_hash` VARCHAR(255) NOT NULL,
+    `full_name` VARCHAR(150) NOT NULL DEFAULT 'Administrator',
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_admins_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tài khoản mặc định: admin / admin123
+INSERT INTO `admins` (`id`, `username`, `password_hash`, `full_name`) VALUES
+(1, 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Quản trị viên DKD');
+
+-- ========================================================
+-- 2. BẢNG CATEGORIES (Danh mục chăm sóc da / sản phẩm)
+-- ========================================================
+DROP TABLE IF EXISTS `categories`;
+CREATE TABLE `categories` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(255) NOT NULL,
+    `slug` VARCHAR(255) NOT NULL,
+    `description` TEXT NULL,
+    `image` VARCHAR(500) NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_categories_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `image`) VALUES
+(1, 'Da nhạy cảm & mỏng yếu', 'da-nhay-cam', 'Tăng cường sức đề kháng, làm dịu tức thì các triệu chứng mẩn đỏ, kích ứng do nhiệt độ hoặc mỹ phẩm kém chất lượng.', 'assets/images/chamda.png'),
+(2, 'Da khô & thiếu ẩm', 'da-kho', 'Cấp ẩm chuyên sâu, khóa ẩm bền vững giúp khôi phục độ đàn hồi và mang lại làn da căng mịn tự nhiên.', 'assets/images/chamda.png'),
+(3, 'Da tổn thương sau liệu trình', 'da-phuc-hoi', 'Hỗ trợ phục hồi hàng rào bảo vệ da nhanh chóng, giảm nguy cơ tăng sắc tố sau các liệu trình thẩm mỹ.', 'assets/images/chamda.png');
+
+-- ========================================================
+-- 3. BẢNG PRODUCTS (Sản phẩm)
+-- ========================================================
+DROP TABLE IF EXISTS `products`;
+CREATE TABLE `products` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `category_id` INT UNSIGNED NULL,
+    `name` VARCHAR(255) NOT NULL,
+    `slug` VARCHAR(255) NOT NULL,
+    `description` TEXT NULL,
+    `image` VARCHAR(500) NULL,
+    `price` DECIMAL(12, 0) NOT NULL DEFAULT 0,
+    `is_new` TINYINT(1) NOT NULL DEFAULT 0,
+    `is_hot` TINYINT(1) NOT NULL DEFAULT 0,
+    `gallery` JSON NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_products_slug` (`slug`),
+    KEY `idx_products_category_id` (`category_id`),
+    CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `description`, `image`, `price`, `is_new`, `is_hot`, `gallery`) VALUES
+(1, 1, 'Serum làm sáng da dành cho da nhạy cảm', 'serum-lam-sang-da-nhay-cam', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'assets/images/product.png', 300000, 0, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png","assets/images/product.png","assets/images/chamda.png"]'),
+(2, 1, 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'kem-duong-phuc-hoi-bio-barrier', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'assets/images/product.png', 450000, 1, 0, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png","assets/images/product.png"]'),
+(3, 2, 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'sua-rua-mat-can-bang-ph', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'assets/images/product.png', 280000, 1, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png"]');
+
+-- ========================================================
+-- 4. BẢNG NEWS (Blog làm đẹp / Tin tức)
+-- ========================================================
+DROP TABLE IF EXISTS `news`;
+CREATE TABLE `news` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(500) NOT NULL,
+    `slug` VARCHAR(255) NOT NULL,
+    `description` TEXT NULL,
+    `content` LONGTEXT NULL,
+    `image` VARCHAR(500) NULL,
+    `published_at` VARCHAR(100) NULL,
+    `location` VARCHAR(150) NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_news_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `news` (`id`, `title`, `slug`, `description`, `content`, `image`, `published_at`, `location`) VALUES
+(1, 'Nhà sáng lập DKD đã được vinh danh trong Top 5 tác giả sáng tạo tại chương trình IPSTAR 2025.', 'ipstar-2025', 'Tại lễ kỷ niệm 10 năm thành lập Hiệp hội Nhà sáng chế Việt Nam, nhà sáng lập DKD – Đào Thị Kim Dung – đã được vinh danh là một trong 5 tác giả có sáng chế xuất sắc nhất tại IPSTAR 2025. Sự kiện diễn ra trong bối cảnh Việt Nam đang hướng tới Techfest 2025, đồng thời lan tỏa tinh thần đổi mới sáng tạo theo tinh thần của Nghị quyết 57-NQ.', '', 'assets/images/chamda.png', '22 tháng 11, 2025', 'TP Hồ Chí Minh'),
+(2, 'Bí quyết phục hồi hàng rào bảo vệ da (Skin Barrier) hiệu quả tại nhà', 'hang-rao-sinh-hoc', 'Hiểu đúng về cấu trúc màng sinh học tự nhiên giúp bạn lựa chọn quy trình chăm sóc da chuẩn y khoa, giảm thiểu kích ứng và tăng cường sức đề kháng cho làn da trước tác động của môi trường.', '', 'assets/images/chamda.png', '15 tháng 12, 2025', 'TP Hồ Chí Minh'),
+(3, 'Workshop chuyển hóa Lipid và ứng dụng công nghệ sinh học trong chăm sóc da chuyên sâu.', 'workshop-chuyen-hoa-lipid', 'Sự kiện quy tụ các chuyên gia da liễu và chủ Spa/Clinic chia sẻ giải pháp khoa học giúp tối ưu hiệu quả điều trị và phục hồi da an toàn, bền vững.', '', 'assets/images/chamda.png', '05 tháng 01, 2026', 'Hà Nội'),
+(4, 'Phân biệt các hoạt chất tái tạo da an toàn và lưu ý khi sử dụng', 'hoat-chat-tai-tao-da', 'Hướng dẫn nhận biết các hoạt chất phục hồi lành tính, không gây bào mòn da và cách kết hợp vào liệu trình chăm sóc da hàng ngày.', '', 'assets/images/about.png', '18 tháng 01, 2026', 'TP Hồ Chí Minh');
+
+-- ========================================================
+-- 5. BẢNG REVIEWS (Đánh giá khách hàng)
+-- ========================================================
+DROP TABLE IF EXISTS `reviews`;
+CREATE TABLE `reviews` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `author` VARCHAR(150) NOT NULL,
+    `customer_type` VARCHAR(200) NULL,
+    `avatar` VARCHAR(500) NULL,
+    `image` VARCHAR(500) NULL,
+    `content` TEXT NOT NULL,
+    `rating` TINYINT UNSIGNED NOT NULL DEFAULT 5,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `reviews` (`id`, `author`, `customer_type`, `avatar`, `image`, `content`, `rating`) VALUES
+(1, 'Chị Trần Thu Thảo', 'Dịch vụ phục hồi da nhạy cảm', 'assets/images/chamda.png', '', 'Da mình thuộc địa điểm cực kỳ nhạy cảm, cứ đổi thời tiết là mẩn đỏ và châm chích. Sau khi được chuyên gia DKD Bio Barrier tư vấn liệu trình phục hồi và dùng serum chuyên sâu, lớp màng bảo vệ da khỏe lên thấy rõ, không còn bị kích ứng nữa.', 5),
+(2, 'Chị Lê Minh Châu', 'Chủ chuỗi Clinic & Spa đối tác', 'assets/images/chamda.png', '', 'Là chủ một Spa nhỏ, việc tìm kiếm dòng dược mỹ phẩm chuẩn y khoa để kết hợp vào liệu trình cho khách là điều tôi quan tâm nhất. Các sản phẩm của DKD Bio Barrier mang lại hiệu quả thấy rõ sau vài tuần, khách hàng của bên mình rất chuộng và sẽ quay lại.', 5),
+(3, 'Chị Nguyễn Thị Hạnh', 'Nhân viên văn phòng', 'assets/images/chamda.png', '', 'Từng dùng nhầm kem trộn khiến da bị mỏng yếu và nổi gân máu, mình rất tự ti. Nhờ biết đến dòng sản phẩm tái tạo màng sinh học của DKD, da mình đã dày khỏe trở lại, độ ẩm được duy trì rất tốt suốt cả ngày.', 5),
+(4, 'Chị Hoàng Thanh Vân', 'Khách hàng dòng chống lão hóa', 'assets/images/chamda.png', '', 'Chất serum thẩm thấu cực nhanh, không gây bết dính và cấp ẩm sâu đúng như cam kết. Dùng một thời gian thấy nếp nhăn vùng khóe miệng mờ đi, da căng bóng và đàn hồi hơn rất nhiều. Rất đáng tiền.', 5);
+
+-- ========================================================
+-- 6. BẢNG SITE_CONTENTS (Nội dung tĩnh toàn website)
+-- ========================================================
+DROP TABLE IF EXISTS `site_contents`;
+CREATE TABLE `site_contents` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `section_key` VARCHAR(100) NOT NULL,
+    `title` VARCHAR(255) NOT NULL DEFAULT '',
+    `subtitle` VARCHAR(255) NOT NULL DEFAULT '',
+    `paragraphs` JSON NULL,
+    `quote` TEXT NULL,
+    `image` VARCHAR(500) NOT NULL DEFAULT '',
+    `button` JSON NULL,
+    `meta` JSON NULL,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_site_contents_key` (`section_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `button`, `meta`) VALUES
+('hero_banner', 'DKD Bio Barrier', '', '[]', '', 'assets/images/banner.png', '[]', '{}'),
+
+('about_us', '', '',
+ '["DKD Bio Barrier được xây dựng với nền tảng khoa học vững chắc về da liễu và sinh học da. Chúng tôi không chỉ cung cấp các sản phẩm bôi thoa thông thường mà mang đến giải pháp toàn diện giúp tái tạo, củng cố và bảo vệ màng sinh học (Skin Barrier) tự nhiên của cơ thể.","Với hệ thống phòng thí nghiệm hiện đại, nguyên liệu tinh khiết chọn lọc và sự đồng hành của đội ngũ chuyên gia, bác sĩ da liễu hàng đầu, DKD Bio Barrier cam kết mang đến những sản phẩm đạt chuẩn y khoa, an toàn tuyệt đối và phù hợp với đặc thù làn da người Việt."]',
+ '“ Tôi tin rằng khoa học dược phẩm không chỉ đơn thuần là về công thức và phân tử mà còn là về việc hiểu cơ thể con người và tạo điều kiện cho nó tự chữa lành. ”',
+ 'assets/images/about.png',
+ '{"text":"Về chúng tôi","url":"/gioi-thieu"}',
+ '{"authorName":"MRS. ĐÀO THỊ KIM DUNG","authorRole":"Nhà nghiên cứu & Chuyên gia trong lĩnh vực da"}'),
+
+('skin_care_values', '', '', '[]', '', '', '[]',
+ '{"items":[{"icon":"assets/images/icons/global-network.svg","title":"PHỤC HỒI SINH HỌC\\n(BIO-BARRIER)"},{"icon":"assets/images/icons/laboratory-microscope.svg","title":"NGHIÊN CỨU Y KHOA\\nCHUYÊN SÂU"},{"icon":"assets/images/icons/laboratory-test-tube.svg","title":"NGUYÊN LIỆU TINH KHIẾT\\nAN TOÀN"},{"icon":"assets/images/icons/skin-protection.svg","title":"BẢO VỆ HÀNG RÀO DA\\nTOÀN DIỆN"}]}'),
+
+('newsletter_register', '', '', '[]', '', 'assets/images/background_form.png', '[]',
+ '{"imageUrl":"/workshop"}'),
+
+('patents', '', '', '[]', '', '', '[]',
+ '{"items":[{"image":"assets/images/certificate.png","title":"Bằng độc quyền sáng chế 1"},{"image":"assets/images/certificate.png","title":"Bằng độc quyền sáng chế 2"},{"image":"assets/images/certificate.png","title":"Bằng độc quyền sáng chế 3"},{"image":"assets/images/certificate.png","title":"Bằng độc quyền sáng chế 4"},{"image":"assets/images/certificate.png","title":"Bằng độc quyền sáng chế 5"}]}'),
+
+('company_information', 'Công ty DKD Bio Barrier', 'THÔNG TIN LIÊN HỆ', '[]', '', 'assets/images/logo.png', '[]',
+ '{"address":{"text":"Địa chỉ: 73 Nguyễn Thị Nhung, Khu đô thị Vạn Phúc, QL 13, P. Hiệp Bình, TP HCM","icon":"assets/images/icons/location.svg","url":""},"hotline":{"text":"Hotline: 0911 87 13 13","icon":"assets/images/icons/phone.svg","url":"tel:0911871313"},"email":{"text":"thedung.pham82@gmail.com","icon":"assets/images/icons/mail.svg","url":"mailto:thedung.pham82@gmail.com"},"socials":[{"title":"Facebook","icon":"assets/images/icons/facebook.svg","url":"https://facebook.com"},{"title":"Messenger","icon":"assets/images/icons/facebook.svg","url":"https://m.me"},{"title":"Instagram","icon":"assets/images/icons/facebook.svg","url":"https://instagram.com"},{"title":"TikTok","icon":"assets/images/icons/facebook.svg","url":"https://tiktok.com"},{"title":"YouTube","icon":"assets/images/icons/facebook.svg","url":"https://youtube.com"},{"title":"Zalo","icon":"assets/images/icons/facebook.svg","url":"https://zalo.me"}],"mapEmbedUrl":"https://www.google.com/maps?q=73+Nguyen+Thi+Nhung,+Khu+do+thi+Van+Phuc,+TP+HCM&output=embed","copyright":"Copyright ©2026 DKD Bio Barrier. All Right Reserved."}'),
+
+('navigation_menu', 'Menu chính', '', '[]', '', '', '[]',
+ '{"items":[{"url":"/","name":"Trang chủ","isParent":false},{"url":"/gioi-thieu","name":"Giới thiệu","isParent":false},{"url":"/san-pham","name":"Sản phẩm","isParent":true,"dynamicChildren":"categories"},{"url":"/cham-soc-da","name":"Chăm sóc da","isParent":false},{"url":"/blog-lam-dep","name":"Blog làm đẹp","isParent":false},{"url":"/lien-he","name":"Liên hệ","isParent":false}]}'),
+
+('company_journey', '', '', '[]', '', '', '[]',
+ '{"milestones":[{"year":"2026","title":"Vạn sự khởi đầu nan","paragraphs":["Bước sang năm 2026, DKD Bio Barrier chính thức bước vào giai đoạn tăng trưởng toàn diện, mở rộng hệ sinh thái dược mỹ phẩm chuẩn y khoa và đẩy mạnh chuỗi chuyển giao công nghệ sinh học độc quyền cho mạng lưới các phòng khám da liễu, Spa chuyên sâu trên toàn quốc.","DKD Bio Barrier tiếp tục khẳng định vị thế tiên phong trong lĩnh vực nghiên cứu và phục hồi hàng rào sinh học tự nhiên của làn da người Việt."],"image":"assets/images/chamda.png"},{"year":"1999","title":"Đặt nền móng nghiên cứu","paragraphs":["Khởi đầu từ niềm đam mê với sinh học da và dược phẩm, những nghiên cứu đầu tiên về cơ chế tự phục hồi của màng sinh học da được ấp ủ và triển khai."],"image":"assets/images/about.png"},{"year":"2000","title":"Thử nghiệm công thức đầu tiên","paragraphs":["Hoàn thiện các công thức thử nghiệm đầu tiên tập trung vào tính an toàn, độ tinh khiết cao và khả năng tương thích với làn da nhạy cảm."],"image":"assets/images/chamda.png"},{"year":"2002","title":"Hợp tác chuyên gia da liễu","paragraphs":["Kết nối cùng đội ngũ bác sĩ và chuyên gia da liễu để kiểm chứng hiệu quả lâm sàng trên nhiều tình trạng da khác nhau."],"image":"assets/images/about.png"},{"year":"2003","title":"Chuẩn hóa quy trình phòng lab","paragraphs":["Đầu tư hệ thống thiết bị phân tích hiện đại, chuẩn hóa quy trình kiểm định chất lượng nguyên liệu đầu vào."],"image":"assets/images/chamda.png"},{"year":"2012","title":"Đột phá công nghệ sinh học","paragraphs":["Ứng dụng thành công công nghệ sinh học vào phục hồi hàng rào bảo vệ da (Skin Barrier), mở ra hướng đi mới cho dược mỹ phẩm Việt."],"image":"assets/images/about.png"},{"year":"2021","title":"Ra mắt hệ sinh thái DKD","paragraphs":["Chính thức giới thiệu bộ sản phẩm phục hồi màng sinh học DKD Bio Barrier, nhận được sự tin tưởng từ các Spa và Clinic."],"image":"assets/images/chamda.png"},{"year":"2023","title":"Mở rộng mạng lưới đối tác","paragraphs":["Đồng hành cùng hàng trăm Spa, phòng khám da liễu trên toàn quốc thông qua các chương trình đào tạo và chuyển giao liệu trình."],"image":"assets/images/about.png"},{"year":"2024","title":"Sở hữu bằng độc quyền sáng chế","paragraphs":["Ghi dấu ấn với các bằng độc quyền sáng chế về phương pháp và chế phẩm chăm sóc da ứng dụng công nghệ sinh học."],"image":"assets/images/certificate.png"},{"year":"2025","title":"Vinh danh tại IPSTAR 2025","paragraphs":["Nhà sáng lập DKD – Mrs. Đào Thị Kim Dung – được vinh danh trong Top 5 tác giả có sáng chế xuất sắc nhất tại IPSTAR 2025."],"image":"assets/images/chamda.png"}]}'),
+
+('vision_mission', '', '', '[]', '', '', '[]',
+ '{"items":[{"title":"Tầm nhìn","icon":"assets/images/icons/global-network.svg","image":"assets/images/chamda.png","paragraphs":["“Trở thành thương hiệu dược mỹ phẩm và chuyển giao công nghệ sinh học hàng đầu tại Việt Nam, tiên phong trong lĩnh vực phục hồi màng bảo vệ da (Skin Barrier) đạt tiêu chuẩn y khoa quốc tế.”","“Xây dựng hệ sinh thái chăm sóc da toàn diện, kết nối chặt chẽ giữa chuyên gia da liễu, hệ thống clinic và người tiêu dùng để kiến tạo chuẩn mực mới về làn da khỏe đẹp từ gốc.”"]},{"title":"Sứ mệnh","icon":"assets/images/icons/global-network.svg","image":"assets/images/about.png","paragraphs":["DKD Bio Barrier sứ mệnh mang đến những giải pháp dược mỹ phẩm chuẩn y khoa tiên tiến nhất, giúp tái tạo và củng cố toàn diện màng sinh học tự nhiên của làn da. Chúng tôi cam kết đồng hành cùng các phòng khám da liễu và hệ thống clinic trên hành trình khôi phục làn da khỏe mạnh, an toàn và bền vững cho phụ nữ Việt."]}]}'),
+
+('core_values', '', '', '[]', '', '', '[]',
+ '{"items":[{"icon":"assets/images/icons/laboratory-test-tube.svg","title":"Khoa Học Y Khoa","description":"Mọi công thức và sản phẩm đều được nghiên cứu, kiểm nghiệm lâm sàng nghiêm ngặt bởi đội ngũ chuyên gia da liễu hàng đầu."},{"icon":"assets/images/icons/global-network.svg","title":"Tái Tạo Sinh Học","description":"Tập trung phục hồi tận gốc lớp màng lipid tự nhiên, tăng sức đề kháng mạnh mẽ cho các dòng da mỏng yếu, nhạy cảm."},{"icon":"assets/images/icons/skin-protection.svg","title":"An Toàn Tối Đa","description":"Sử dụng hoạt chất tinh khiết nồng độ cao, không chứa hương liệu hay tạp chất gây kích ứng, thích hợp cho da tổn thương."},{"icon":"assets/images/icons/laboratory-microscope.svg","title":"Đồng Hành Chuyên Sâu","description":"Cung cấp phác đồ điều trị cá nhân hóa và chuyển giao công nghệ chuyên nghiệp cho mạng lưới Spa/Clinic đối tác."}]}'),
+
+('superior_formulas', '', '', '[]', '', '', '[]',
+ '{"items":[{"icon":"assets/images/icons/global-network.svg","title":"Công Nghệ Bio-Barrier","description":"Phức hợp hoạt chất sinh học độc quyền giúp mô phỏng và củng cố màng lipid tự nhiên, khóa ẩm đa tầng và bảo vệ da trước tia UV, ô nhiễm."},{"icon":"assets/images/icons/global-network.svg","title":"Hoạt Chất Đa Tầng","description":"Kết hợp các dưỡng chất vi nang thẩm thấu sâu vào lớp hạ bì, kích thích quá trình tái tạo tế bào mới và làm dịu nhanh các vùng da mẩn đỏ, kích ứng."},{"icon":"assets/images/icons/global-network.svg","title":"Cân Bằng Microbiome","description":"Nuôi dưỡng hệ vi sinh có lợi trên bề mặt da, kiểm soát bã nhờn hiệu quả, ngăn ngừa vi khuẩn gây mụn và duy trì độ pH ổn định từ 5.5."}]}');
+
+-- ========================================================
+-- 7. BẢNG LEADS (Khách hàng đăng ký nhận tin & tư vấn sản phẩm)
+-- ========================================================
+DROP TABLE IF EXISTS `leads`;
+CREATE TABLE `leads` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `type` ENUM('newsletter', 'product_consultation') NOT NULL DEFAULT 'newsletter',
+    `fullname` VARCHAR(150) NOT NULL,
+    `phone` VARCHAR(30) NOT NULL,
+    `email` VARCHAR(150) NULL,
+    `description` TEXT NULL,
+    `product_id` INT UNSIGNED NULL,
+    `status` ENUM('new', 'contacted', 'closed') NOT NULL DEFAULT 'new',
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_leads_product_id` (`product_id`),
+    CONSTRAINT `fk_leads_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

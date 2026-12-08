@@ -1,0 +1,148 @@
+/* ========================================
+   SVN-Gilroy Font Family
+   ======================================== */
+
+/* 100 - Thin */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Thin (Regular).otf') format('opentype');
+    font-weight: 100;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Thin (Italic).otf') format('opentype');
+    font-weight: 100;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 200 - ExtraLight */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy XLight (Regular).otf') format('opentype');
+    font-weight: 200;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* 300 - Light */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Light (Regular).otf') format('opentype');
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Light (Italic).otf') format('opentype');
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 400 - Regular */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy (Regular).otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy (Italic).otf') format('opentype');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 500 - Medium */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Medium (Regular).otf') format('opentype');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Medium (Italic).otf') format('opentype');
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 600 - SemiBold */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy SemiBold (Regular).otf') format('opentype');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy SemiBold (Italic).otf') format('opentype');
+    font-weight: 600;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 700 - Bold */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy (Bold).otf') format('opentype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy (Bold Italic).otf') format('opentype');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 800 - ExtraBold */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy XBold (Regular).otf') format('opentype');
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy XBold (Italic).otf') format('opentype');
+    font-weight: 800;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* 900 - Black */
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Black (Regular).otf') format('opentype');
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SVN-Gilroy';
+    src: url('../fonts/svn-gilroy/SVN-Gilroy Black (Italic).otf') format('opentype');
+    font-weight: 900;
+    font-style: italic;
+    font-display: swap;
+}

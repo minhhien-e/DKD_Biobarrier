@@ -1,0 +1,21 @@
+# Tắt liệt kê danh sách thư mục
+Options -Indexes
+
+# Chặn truy cập trực tiếp các file ẩn (.htaccess, .env, .git, ...)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Chặn truy cập trực tiếp vào các thư mục mã nguồn và cấu hình
+    RewriteRule ^(app|config|database|routes|storage|views)(/|$) - [F,L]
+
+    # Giữ nguyên file tĩnh và thư mục thật (assets, robots.txt, ...)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # Điều hướng toàn bộ request còn lại về index.php
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
