@@ -24,6 +24,7 @@ class ProductController extends BaseController
 
         $this->render('products.php', [
             'pageTitle' => 'Tất cả sản phẩm - ' . APP_NAME,
+            'metaDescription' => 'Khám phá các sản phẩm chăm sóc da của ' . APP_NAME . '.',
             'heading' => 'Tất cả sản phẩm',
             'breadcrumbs' => [
                 ['name' => 'Trang chủ', 'url' => APP_URL . '/'],
@@ -44,6 +45,7 @@ class ProductController extends BaseController
 
         $this->render('products.php', [
             'pageTitle' => $category->name . ' - ' . APP_NAME,
+            'metaDescription' => 'Sản phẩm chăm sóc da thuộc nhóm ' . $category->name . ' của ' . APP_NAME . '.',
             'heading' => $category->name,
             'breadcrumbs' => [
                 ['name' => 'Trang chủ', 'url' => APP_URL . '/'],

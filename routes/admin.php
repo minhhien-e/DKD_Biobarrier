@@ -40,6 +40,7 @@ $router->post('/admin/reviews/delete/{id}', [AdminReviewController::class, 'dele
 
 // Site Contents Management
 $router->get('/admin/contents', [AdminContentController::class, 'index']);
+$router->post('/admin/contents/toggle/{key}', [AdminContentController::class, 'toggleVisibility']);
 $router->get('/admin/contents/edit/{key}', [AdminContentController::class, 'edit']);
 $router->post('/admin/contents/update/{key}', [AdminContentController::class, 'update']);
 

@@ -19,7 +19,7 @@ abstract class BasePdoRepository
 
     public function findAll(?int $limit = null): array
     {
-        $sql = "SELECT * FROM `{$this->table}` ORDER BY id ASC";
+        $sql = $this->selectSql() . " ORDER BY `{$this->table}`.id ASC";
         if ($limit !== null && $limit > 0) {
             $sql .= ' LIMIT :limit';
             $stmt = $this->pdo->prepare($sql);
@@ -32,22 +32,20 @@ abstract class BasePdoRepository
         return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
     }
 
-    public function findById(int $id): ?object
+    protected function selectSql(): string
     {
-        $stmt = $this->pdo->prepare("SELECT * FROM `{$this->table}` WHERE id = :id LIMIT 1");
-        $stmt->execute([':id' => $id]);
-        $row = $stmt->fetch();
-
-        return $row ? $this->hydrate($row) : null;
+        return "SELECT * FROM `{$this->table}`";
     }
 
-    public function findBySlug(string $slug): ?object
+    /** @return array<string, mixed>|null */
+    protected function findRow(string $column, int|string $value): ?array
     {
-        $stmt = $this->pdo->prepare("SELECT * FROM `{$this->table}` WHERE slug = :slug LIMIT 1");
-        $stmt->execute([':slug' => $slug]);
+        $sql = $this->selectSql() . " WHERE `{$this->table}`.`{$column}` = :value LIMIT 1";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':value' => $value]);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrate($row) : null;
+        return $row === false ? null : $row;
     }
 
     /**

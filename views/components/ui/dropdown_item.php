@@ -7,8 +7,8 @@ if (empty($children)) {
 <ul class="dropdown-menu">
     <?php foreach ($children as $child): ?>
         <li class="dropdown-item">
-            <a href="<?= htmlspecialchars($child['url'] ?? '#', ENT_QUOTES, 'UTF-8') ?>">
-                <?= htmlspecialchars($child['name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+            <a href="<?= e($child['url'] ?? '#') ?>">
+                <?= e($child['name'] ?? '') ?>
             </a>
         </li>
     <?php endforeach; ?>

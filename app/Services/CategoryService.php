@@ -20,8 +20,7 @@ class CategoryService implements CategoryServiceInterface
         if ($productLimit > 0) {
             foreach ($categories as $category) {
                 if ($category->id !== null) {
-                    $products = $this->productService->getProductsByCategoryId($category->id);
-                    $category->products = array_slice($products, 0, $productLimit);
+                    $category->products = $this->productService->getProductsByCategoryId($category->id, $productLimit);
                 }
             }
         }

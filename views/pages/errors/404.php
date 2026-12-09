@@ -12,7 +12,7 @@ $errorMessage = $errorMessage ?? 'Trang bạn đang tìm kiếm không tồn t�
         </h1>
 
         <p class="m-0 leading-relaxed">
-            <?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($errorMessage) ?>
         </p>
 
         <div class="mt-3">

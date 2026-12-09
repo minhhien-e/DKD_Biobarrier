@@ -2,19 +2,18 @@
 
 class AdminDashboardController extends AdminBaseController
 {
-    private PDO $pdo;
+    private DashboardStatsProvider $statsProvider;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        PDO $pdo
+        DashboardStatsProvider $statsProvider
     ) {
-        parent::__construct($layoutService);
-        $this->pdo = $pdo;
+        parent::__construct();
+        $this->statsProvider = $statsProvider;
     }
 
     public function index(): void
     {
-        $tables = [
+        $labels = [
             'categories' => 'Danh mục',
             'products' => 'Sản phẩm',
             'news' => 'Tin tức / Blog',
@@ -23,10 +22,10 @@ class AdminDashboardController extends AdminBaseController
             'leads' => 'Khách liên hệ',
         ];
 
+        $counts = $this->statsProvider->getCounts();
         $stats = [];
-        foreach ($tables as $table => $label) {
-            $count = (int) $this->pdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn();
-            $stats[$table] = ['label' => $label, 'count' => $count];
+        foreach ($labels as $key => $label) {
+            $stats[$key] = ['label' => $label, 'count' => $counts[$key]];
         }
 
         $this->renderAdmin('admin/dashboard.php', [

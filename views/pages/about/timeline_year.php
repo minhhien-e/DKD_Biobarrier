@@ -11,7 +11,7 @@ $year = $year ?? '2026';
     </button>
 
     <span data-timeline-year class="font-bold tracking-wider leading-none text-white text-[clamp(32px,5vw,56px)]">
-        <?= htmlspecialchars((string) $year, ENT_QUOTES, 'UTF-8') ?>
+        <?= e((string) $year) ?>
     </span>
 
     <button type="button"
@@ -23,3 +23,4 @@ $year = $year ?? '2026';
     </button>
 </div>
 <?php unset($year); ?>
+

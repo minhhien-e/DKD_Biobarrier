@@ -10,7 +10,7 @@ interface ProductServiceInterface
     public function getProductBySlug(string $slug): ?Product;
 
     /** @return Product[] */
-    public function getProductsByCategoryId(int $categoryId): array;
+    public function getProductsByCategoryId(int $categoryId, ?int $limit = null): array;
 
     /** @return Product[] */
     public function getRelatedProducts(Product $product, int $limit = 3): array;

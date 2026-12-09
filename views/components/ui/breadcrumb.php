@@ -15,13 +15,13 @@ $lastIndex = count($breadcrumbs) - 1;
             ?>
             <li class="inline-flex items-center gap-2 breadcrumb-item <?= $isLast ? 'is-current' : '' ?>">
                 <?php if (!$isLast && $crumbUrl): ?>
-                    <a href="<?= htmlspecialchars($crumbUrl, ENT_QUOTES, 'UTF-8') ?>"
+                    <a href="<?= e($crumbUrl) ?>"
                         class="no-underline text-dark hover:text-secondary transition-colors">
-                        <?= htmlspecialchars($crumbName, ENT_QUOTES, 'UTF-8') ?>
+                        <?= e($crumbName) ?>
                     </a>
                 <?php else: ?>
                     <span <?= $isLast ? 'aria-current="page"' : '' ?>>
-                        <?= htmlspecialchars($crumbName, ENT_QUOTES, 'UTF-8') ?>
+                        <?= e($crumbName) ?>
                     </span>
                 <?php endif; ?>
 

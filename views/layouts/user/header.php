@@ -8,9 +8,9 @@
 <header class="site-header">
     <div class="header-container">
         <a href="<?= APP_URL ?>/" class="header-logo"
-            aria-label="<?= htmlspecialchars($companyInfo->title, ENT_QUOTES, 'UTF-8') ?>">
-            <img src="<?= htmlspecialchars($companyInfo->image, ENT_QUOTES, 'UTF-8') ?>"
-                alt="<?= htmlspecialchars($companyInfo->title, ENT_QUOTES, 'UTF-8') ?>" width="150" height="60"
+            aria-label="<?= e($companyInfo->title) ?>">
+            <img src="<?= e($companyInfo->image) ?>"
+                alt="<?= e($companyInfo->title) ?>" width="150" height="60"
                 decoding="async">
         </a>
 

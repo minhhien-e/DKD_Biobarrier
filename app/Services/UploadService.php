@@ -1,9 +1,16 @@
 <?php
 
-class UploadService
+class UploadService implements ImageUploader
 {
-    private const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'];
-    private const MAX_BYTES = 5 * 1024 * 1024; // 5MB
+    /** @var string[] */
+    private array $allowedExtensions;
+    private int $maxBytes;
+
+    public function __construct()
+    {
+        $this->allowedExtensions = UPLOAD_ALLOWED_EXTENSIONS;
+        $this->maxBytes = UPLOAD_MAX_BYTES;
+    }
 
     /**
      * Upload 1 file ảnh vào assets/uploads/ và trả về đường dẫn tương đối (assets/uploads/...).
@@ -16,13 +23,16 @@ class UploadService
             return null;
         }
 
-        if (($file['size'] ?? 0) > self::MAX_BYTES) {
-            throw new RuntimeException('Ảnh vượt quá dung lượng tối đa 5MB.');
+        if (($file['size'] ?? 0) > $this->maxBytes) {
+            $maxMegabytes = rtrim(rtrim(number_format($this->maxBytes / 1024 / 1024, 2, '.', ''), '0'), '.');
+            throw new RuntimeException("Ảnh vượt quá dung lượng tối đa {$maxMegabytes}MB.");
         }
 
         $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
-        if (!in_array($ext, self::ALLOWED_EXT, true)) {
-            throw new RuntimeException('Định dạng ảnh không hợp lệ (chỉ hỗ trợ jpg, png, webp, svg, gif).');
+        if (!in_array($ext, $this->allowedExtensions, true)) {
+            throw new RuntimeException(
+                'Định dạng ảnh không hợp lệ (chỉ hỗ trợ ' . implode(', ', $this->allowedExtensions) . ').'
+            );
         }
 
         $uploadDir = ROOT_PATH . '/assets/uploads';

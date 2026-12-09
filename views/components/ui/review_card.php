@@ -4,23 +4,23 @@ $avatarSrc = $review->avatar !== '' ? $review->avatar : $review->image;
 ?>
 <article class="flex flex-col justify-between gap-5 p-6 bg-white border border-gray-200 rounded-2xl">
     <div class="flex flex-col gap-4">
-        <img src="<?= htmlspecialchars($avatarSrc, ENT_QUOTES, 'UTF-8') ?>"
-            alt="<?= htmlspecialchars($review->author, ENT_QUOTES, 'UTF-8') ?>"
+        <img src="<?= e($avatarSrc) ?>"
+            alt="<?= e($review->author) ?>"
             class="w-16 h-16 rounded-full object-cover block"
             width="64" height="64" loading="lazy" decoding="async">
 
         <p class="m-0 leading-relaxed text-small">
-            <?= htmlspecialchars($review->content, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($review->content) ?>
         </p>
     </div>
 
     <div>
         <h3 class="m-0 mb-1 text-lg font-bold text-secondary">
-            <?= htmlspecialchars($review->author, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($review->author) ?>
         </h3>
 
         <p class="m-0 mb-3 text-small text-secondary">
-            <?= htmlspecialchars($review->customer_type, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($review->customer_type) ?>
         </p>
 
         <div class="flex items-center gap-1" aria-label="Đánh giá <?= $review->rating ?> trên 5 sao">
@@ -33,3 +33,4 @@ $avatarSrc = $review->avatar !== '' ? $review->avatar : $review->image;
         </div>
     </div>
 </article>
+

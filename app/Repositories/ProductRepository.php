@@ -1,15 +1,60 @@
 <?php
 
-class ProductRepository extends BasePdoRepository implements ProductRepositoryInterface, WritableRepositoryInterface
+class ProductRepository extends BasePdoRepository implements ProductRepositoryInterface, AdminProductRepositoryInterface
 {
     protected string $table = 'products';
 
-    public function findByCategoryId(int $categoryId): array
+    protected function selectSql(): string
     {
-        $stmt = $this->pdo->prepare("SELECT * FROM `{$this->table}` WHERE category_id = :category_id ORDER BY id ASC");
-        $stmt->execute([':category_id' => $categoryId]);
+        return 'SELECT products.*, categories.name AS category_name
+                FROM products LEFT JOIN categories ON categories.id = products.category_id';
+    }
 
+    public function findByCategoryId(int $categoryId, ?int $limit = null): array
+    {
+        return $this->findProducts('WHERE products.category_id = :value', $categoryId, $limit);
+    }
+
+    public function findExcludingId(?int $id, int $limit): array
+    {
+        if ($limit <= 0) {
+            return [];
+        }
+
+        if ($id === null) {
+            return $this->findAll($limit);
+        }
+
+        return $this->findProducts('WHERE products.id <> :value', $id, $limit);
+    }
+
+    private function findProducts(string $where, int $value, ?int $limit): array
+    {
+        $sql = $this->selectSql() . ' ' . $where . ' ORDER BY products.id ASC';
+        if ($limit !== null && $limit > 0) {
+            $sql .= ' LIMIT :limit';
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(':value', $value, PDO::PARAM_INT);
+        if ($limit !== null && $limit > 0) {
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        }
+
+        $stmt->execute();
         return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
+    }
+
+    public function findById(int $id): ?Product
+    {
+        $row = $this->findRow('id', $id);
+        return $row === null ? null : $this->hydrate($row);
+    }
+
+    public function findBySlug(string $slug): ?Product
+    {
+        $row = $this->findRow('slug', $slug);
+        return $row === null ? null : $this->hydrate($row);
     }
 
     protected function hydrate(array $row): Product
@@ -29,7 +74,8 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             slug: (string) $row['slug'],
             isNew: (bool) $row['is_new'],
             isHot: (bool) $row['is_hot'],
-            gallery: $gallery
+            gallery: $gallery,
+            categoryName: (string) ($row['category_name'] ?? '')
         );
     }
 }

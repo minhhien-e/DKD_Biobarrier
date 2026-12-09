@@ -25,6 +25,10 @@ body {
     --color-white-muted: rgba(255, 255, 255, 0.85);
     --color-border: #ececec;
     --color-surface: #f2f2f2;
+    --color-admin-input-border: #d1d5db;
+    --color-admin-danger: #b91c1c;
+    --color-admin-danger-bg: #fef2f2;
+    --color-admin-danger-bg-hover: #fee2e2;
     --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.05);
     --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.08);
 }
@@ -44,7 +48,7 @@ body {
     p {
         font-weight: 500;
         color: var(--color-paragraph);
-        font-size: clamp(14px, 1vw + 4px, 16px);
+        font-size: clamp(15px, 0.4vw + 14px, 17px);
     }
 
     li {
@@ -61,7 +65,7 @@ body {
 }
 
 .text-small {
-    font-size: clamp(13px, 0.9vw + 2px, 14px);
+    font-size: clamp(14px, 0.3vw + 13px, 15px);
 }
 
 .bg-brand-gradient {
@@ -350,4 +354,69 @@ body {
 
 .patent-nav-next {
     right: -16px;
+}
+
+
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Lightweight user motion */
+.motion-reveal {
+    opacity: 1;
+    transform: none;
+}
+
+.motion-ready .motion-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.motion-ready .motion-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.product-card,
+.patent-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+}
+
+.site-header {
+    transition: box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.site-header.is-scrolled {
+    background-color: color-mix(in srgb, var(--color-white) 96%, transparent);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-gallery-main] {
+    transition: opacity 0.2s ease;
+}
+
+[data-gallery-main].is-changing {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
 }

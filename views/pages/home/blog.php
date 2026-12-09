@@ -15,11 +15,11 @@ $isImageLeft = ((($index ?? 0) % 2) === 1);
         </div>
 
         <h3 class="mb-4 text-xl lg:text-2xl leading-snug">
-            <?= htmlspecialchars($post->title, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($post->title) ?>
         </h3>
 
         <p class="mb-7 leading-relaxed">
-            <?= htmlspecialchars($post->description, ENT_QUOTES, 'UTF-8') ?>
+            <?= e($post->description) ?>
         </p>
 
         <?php
@@ -37,8 +37,8 @@ $isImageLeft = ((($index ?? 0) % 2) === 1);
 
     <div class="lg:col-span-6 <?= $isImageLeft ? 'lg:order-1' : 'lg:order-2' ?>">
         <div class="w-full aspect-16/10 rounded-2xl img-zoom">
-            <img src="<?= htmlspecialchars($post->image, ENT_QUOTES, 'UTF-8') ?>"
-                alt="<?= htmlspecialchars($post->title, ENT_QUOTES, 'UTF-8') ?>" width="640" height="400" loading="lazy"
+            <img src="<?= e($post->image) ?>"
+                alt="<?= e($post->title) ?>" width="640" height="400" loading="lazy"
                 decoding="async">
         </div>
     </div>

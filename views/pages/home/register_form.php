@@ -4,8 +4,8 @@ $registerImageUrl = (string) $register->getMeta('imageUrl', '');
 ?>
 <div class="w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
     <div class="w-full h-full">
-        <a href="<?= htmlspecialchars($registerImageUrl, ENT_QUOTES, 'UTF-8') ?>" class="block w-full h-full">
-            <img src="<?= htmlspecialchars($register->image, ENT_QUOTES, 'UTF-8') ?>" alt="Đăng ký nhận tin"
+        <a href="<?= e($registerImageUrl) ?>" class="block w-full h-full">
+            <img src="<?= e($register->image) ?>" alt="Đăng ký nhận tin"
                 class="w-full h-full object-cover block" width="960" height="540" loading="lazy" decoding="async">
         </a>
     </div>

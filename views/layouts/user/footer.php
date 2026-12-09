@@ -15,18 +15,18 @@ $copyright = (string) $companyInfo->getMeta('copyright', '');
 <footer class="bg-brand-gradient text-white pt-12 overflow-hidden">
     <div class="max-w-7xl mx-auto px-4">
         <div class="flex flex-col items-center text-center mb-10">
-            <img src="<?= htmlspecialchars($companyInfo->image, ENT_QUOTES, 'UTF-8') ?>"
-                alt="<?= htmlspecialchars($companyInfo->title, ENT_QUOTES, 'UTF-8') ?>"
+            <img src="<?= e($companyInfo->image) ?>"
+                alt="<?= e($companyInfo->title) ?>"
                 class="h-14 w-auto mb-3 brightness-0 invert" width="140" height="56" loading="lazy" decoding="async">
             <h2 class="m-0 text-xl lg:text-2xl font-bold text-white">
-                <?= htmlspecialchars($companyInfo->title, ENT_QUOTES, 'UTF-8') ?>
+                <?= e($companyInfo->title) ?>
             </h2>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-8 lg:gap-12 pb-10">
             <div class="lg:col-span-6">
                 <h3 class="m-0 mb-5 text-base lg:text-lg font-bold uppercase text-white">
-                    <?= htmlspecialchars($companyInfo->subtitle, ENT_QUOTES, 'UTF-8') ?>
+                    <?= e($companyInfo->subtitle) ?>
                 </h3>
 
                 <div class="flex flex-col gap-3 mb-6">
@@ -52,8 +52,8 @@ $copyright = (string) $companyInfo->getMeta('copyright', '');
 
             <div class="lg:col-span-6">
                 <div class="w-full aspect-16/9 rounded-xl overflow-hidden shadow-md">
-                    <iframe src="<?= htmlspecialchars($mapEmbedUrl, ENT_QUOTES, 'UTF-8') ?>"
-                        title="Bản đồ <?= htmlspecialchars($companyInfo->title, ENT_QUOTES, 'UTF-8') ?>"
+                    <iframe src="<?= e($mapEmbedUrl) ?>"
+                        title="Bản đồ <?= e($companyInfo->title) ?>"
                         class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                         allowfullscreen></iframe>
                 </div>
@@ -62,7 +62,7 @@ $copyright = (string) $companyInfo->getMeta('copyright', '');
 
         <div class="border-t border-white/25 py-5 text-center">
             <p class="m-0 text-small text-white">
-                <?= htmlspecialchars($copyright, ENT_QUOTES, 'UTF-8') ?>
+                <?= e($copyright) ?>
             </p>
         </div>
     </div>
@@ -72,3 +72,4 @@ $copyright = (string) $companyInfo->getMeta('copyright', '');
         DKD BIOBARRIER
     </div>
 </footer>
+

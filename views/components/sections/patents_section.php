@@ -14,8 +14,8 @@
                 <?php foreach ($patents->getMeta('items', []) as $patent): ?>
                     <div class="patent-card">
                         <div class="w-full aspect-3/4 img-zoom">
-                            <img src="<?= htmlspecialchars($patent['image'], ENT_QUOTES, 'UTF-8') ?>"
-                                alt="<?= htmlspecialchars($patent['title'], ENT_QUOTES, 'UTF-8') ?>"
+                            <img src="<?= e($patent['image']) ?>"
+                                alt="<?= e($patent['title']) ?>"
                                 class="w-full h-full object-cover block"
                                 width="300" height="400" loading="lazy" decoding="async">
                         </div>
@@ -29,3 +29,4 @@
         </div>
     </div>
 </section>
+

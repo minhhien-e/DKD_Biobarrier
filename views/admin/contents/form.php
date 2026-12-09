@@ -1,63 +1,187 @@
 <?php
-$key = $section['section_key'];
-$paragraphs = json_decode((string) ($section['paragraphs'] ?? '[]'), true) ?: [];
-$buttonPretty = json_encode(json_decode((string) ($section['button'] ?? '[]'), true) ?: [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-$metaPretty = json_encode(json_decode((string) ($section['meta'] ?? '{}'), true) ?: [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+/**
+ * Form chỉnh sửa nội dung tĩnh tự động theo ContentSchema.
+ * @var array<string, mixed> $sectionData
+ * @var array<string, mixed> $schema
+ */
+$key = $sectionData['key'];
+$previewUrl = APP_URL . $schema['previewUrl'];
+
+$getNested = function (array $arr, string $dotPath, mixed $default = '') {
+    $cur = $arr;
+    foreach (explode('.', $dotPath) as $p) {
+        if (!is_array($cur) || !array_key_exists($p, $cur)) {
+            return $default;
+        }
+        $cur = $cur[$p];
+    }
+    return $cur;
+};
 ?>
-<div class="max-w-4xl bg-white rounded-xl border border-border p-6">
-    <form action="<?= APP_URL ?>/admin/contents/update/<?= e($key) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
-        <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+<div class="max-w-4xl">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 text-sm">
+        <span class="text-paragraph">
+            Cập nhật gần nhất: <strong class="text-dark"><?= e($sectionData['updated_at']) ?></strong>
+        </span>
+        <a href="<?= e($previewUrl) ?>" target="_blank" class="admin-btn-ghost text-xs px-3.5 py-1.5 no-underline">
+            Xem trước trên website ↗
+        </a>
+    </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-                <label class="block text-sm font-semibold text-dark mb-1.5">Title</label>
-                <input type="text" name="title" value="<?= e($section['title']) ?>"
-                    class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg outline-none focus:border-secondary">
+    <div class="admin-card p-6">
+        <form action="<?= APP_URL ?>/admin/contents/update/<?= e($key) ?>"
+            method="POST"
+            enctype="multipart/form-data"
+            data-content-form
+            class="flex flex-col gap-5">
+            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+
+            <div class="flex items-center justify-between p-4 rounded-xl bg-surface/60 border border-border">
+                <div>
+                    <p class="m-0 text-sm font-semibold text-dark">Trạng thái hiển thị trên website</p>
+                    <p class="m-0 text-xs text-paragraph">Tắt nếu bạn muốn tạm ẩn mục này khỏi giao diện người dùng.</p>
+                </div>
+                <select name="is_visible" class="admin-input w-auto font-semibold">
+                    <option value="1" <?= $sectionData['is_visible'] === 1 ? 'selected' : '' ?>>Đang hiển thị</option>
+                    <option value="0" <?= $sectionData['is_visible'] === 0 ? 'selected' : '' ?>>Đang ẩn</option>
+                </select>
             </div>
 
-            <div>
-                <label class="block text-sm font-semibold text-dark mb-1.5">Subtitle</label>
-                <input type="text" name="subtitle" value="<?= e($section['subtitle']) ?>"
-                    class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg outline-none focus:border-secondary">
-            </div>
-        </div>
+            <?php foreach ($schema['fields'] as $field): ?>
+                <?php
+                $fName = $field['name'];
+                $fLabel = $field['label'];
+                $fType = $field['type'];
+                $fReq = !empty($field['required']);
+                $isMeta = str_starts_with($fName, 'meta.');
+                $metaPath = $isMeta ? substr($fName, 5) : '';
+                ?>
 
-        <div>
-            <label class="block text-sm font-semibold text-dark mb-1.5">Các đoạn văn (Paragraphs — mỗi dòng 1 đoạn)</label>
-            <textarea name="paragraphs_text" rows="4"
-                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg outline-none focus:border-secondary"><?= e(implode("\n", $paragraphs)) ?></textarea>
-        </div>
+                <?php if ($fType === 'text'): ?>
+                    <?php
+                    $val = $isMeta ? (string) $getNested($sectionData['meta'], $metaPath) : (string) $sectionData[$fName];
+                    $inputName = $isMeta ? "meta_flat[{$metaPath}]" : $fName;
+                    ?>
+                    <div>
+                        <label class="admin-label">
+                            <?= e($fLabel) ?><?= $fReq ? ' <span class="text-red-500">*</span>' : '' ?>
+                        </label>
+                        <input type="text" name="<?= e($inputName) ?>" value="<?= e($val) ?>" <?= $fReq ? 'required' : '' ?> class="admin-input">
+                    </div>
 
-        <div>
-            <label class="block text-sm font-semibold text-dark mb-1.5">Trích dẫn (Quote)</label>
-            <textarea name="quote" rows="2"
-                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg outline-none focus:border-secondary"><?= e($section['quote']) ?></textarea>
-        </div>
+                <?php elseif ($fType === 'textarea'): ?>
+                    <?php
+                    $val = $isMeta ? (string) $getNested($sectionData['meta'], $metaPath) : (string) $sectionData[$fName];
+                    $inputName = $isMeta ? "meta_flat[{$metaPath}]" : $fName;
+                    ?>
+                    <div>
+                        <label class="admin-label">
+                            <?= e($fLabel) ?><?= $fReq ? ' <span class="text-red-500">*</span>' : '' ?>
+                        </label>
+                        <textarea name="<?= e($inputName) ?>" rows="3" <?= $fReq ? 'required' : '' ?> class="admin-input"><?= e($val) ?></textarea>
+                    </div>
 
-        <div>
-            <label class="block text-sm font-semibold text-dark mb-1.5">Ảnh đại diện</label>
-            <input type="file" name="image_file" accept="image/*" class="text-sm">
-            <input type="text" name="image" value="<?= e($section['image']) ?>" placeholder="VD: assets/images/banner.png"
-                class="mt-2 w-full px-4 py-2 text-sm border border-gray-300 rounded-lg outline-none focus:border-secondary">
-        </div>
+                <?php elseif ($fType === 'paragraphs'): ?>
+                    <div>
+                        <label class="admin-label">
+                            <?= e($fLabel) ?><?= $fReq ? ' <span class="text-red-500">*</span>' : '' ?>
+                        </label>
+                        <textarea name="paragraphs_text" rows="5" <?= $fReq ? 'required' : '' ?> class="admin-input"><?= e(implode("\n", $sectionData['paragraphs'])) ?></textarea>
+                    </div>
 
-        <div>
-            <label class="block text-sm font-semibold text-dark mb-1.5">Button (JSON)</label>
-            <textarea name="button_json" rows="3"
-                class="w-full px-4 py-2.5 text-xs font-mono border border-gray-300 rounded-lg outline-none focus:border-secondary"><?= e($buttonPretty) ?></textarea>
-        </div>
+                <?php elseif ($fType === 'image'): ?>
+                    <?php
+                    $pickerLabel = $fLabel;
+                    $pickerFileName = 'image_file';
+                    $pickerHiddenName = '';
+                    $pickerValue = (string) $sectionData[$fName];
+                    require VIEWS_PATH . '/admin/_components/image_picker.php';
+                    ?>
 
-        <div>
-            <label class="block text-sm font-semibold text-dark mb-1.5">Dữ liệu mở rộng (Meta JSON)</label>
-            <textarea name="meta_json" rows="12"
-                class="w-full px-4 py-2.5 text-xs font-mono border border-gray-300 rounded-lg outline-none focus:border-secondary"><?= e($metaPretty) ?></textarea>
-        </div>
+                <?php elseif ($fType === 'list'): ?>
+                    <?php $listItems = $getNested($sectionData['meta'], $metaPath, []); ?>
+                    <div class="flex flex-col gap-3" data-meta-list data-list-key="<?= e($metaPath) ?>">
+                        <p class="m-0 text-sm font-semibold text-dark"><?= e($fLabel) ?></p>
 
-        <div class="flex items-center gap-3 pt-2">
-            <button type="submit" class="px-6 py-2.5 rounded-lg bg-secondary text-white text-sm font-bold border-0 cursor-pointer">
-                Lưu thay đổi
-            </button>
-            <a href="<?= APP_URL ?>/admin/contents" class="px-5 py-2.5 rounded-lg bg-surface text-dark text-sm font-semibold no-underline">Quay lại</a>
-        </div>
-    </form>
+                        <?php foreach ($listItems as $rowIdx => $row): ?>
+                            <fieldset class="border border-border rounded-xl p-4 bg-surface/40 flex flex-col gap-3" data-meta-row>
+                                <legend class="px-2 text-xs font-bold uppercase text-secondary flex items-center gap-2">
+                                    <span data-row-label>Mục #<?= $rowIdx + 1 ?></span>
+                                    <button type="button" data-move-up title="Di chuyển lên" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↑</button>
+                                    <button type="button" data-move-down title="Di chuyển xuống" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↓</button>
+                                    <button type="button" data-remove-row class="px-2 py-0.5 text-[11px] rounded bg-red-100 text-red-700 border-0 cursor-pointer">Xóa</button>
+                                </legend>
+
+                                <?php if (!empty($row['dynamicChildren'])): ?>
+                                    <input type="hidden" name="meta_list[<?= e($metaPath) ?>][<?= $rowIdx ?>][dynamicChildren]" value="<?= e($row['dynamicChildren']) ?>">
+                                <?php endif; ?>
+
+                                <?php foreach ($field['itemFields'] as $sub): ?>
+                                    <?php
+                                    $subKey = $sub['key'];
+                                    $subLabel = $sub['label'];
+                                    $subType = $sub['type'];
+                                    $subVal = $row[$subKey] ?? ($subType === 'boolean' ? true : ($subType === 'paragraphs' ? [] : ''));
+                                    $fieldName = "meta_list[{$metaPath}][{$rowIdx}][{$subKey}]";
+                                    ?>
+
+                                    <?php if ($subType === 'image'): ?>
+                                        <?php
+                                        $pickerLabel = $subLabel;
+                                        $pickerFileName = "meta_list_files[{$metaPath}][{$rowIdx}][{$subKey}]";
+                                        $pickerHiddenName = $fieldName;
+                                        $pickerValue = (string) $subVal;
+                                        $pickerCompact = true;
+                                        require VIEWS_PATH . '/admin/_components/image_picker.php';
+                                        ?>
+
+                                    <?php elseif ($subType === 'boolean'): ?>
+                                        <div>
+                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                            <select name="<?= e($fieldName) ?>" class="admin-input w-auto">
+                                                <option value="1" <?= !empty($subVal) ? 'selected' : '' ?>>Có</option>
+                                                <option value="0" <?= empty($subVal) ? 'selected' : '' ?>>Không</option>
+                                            </select>
+                                        </div>
+
+                                    <?php elseif ($subType === 'paragraphs'): ?>
+                                        <div>
+                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                            <textarea name="<?= e($fieldName) ?>" rows="3" class="admin-input"><?= e(implode("\n", $subVal)) ?></textarea>
+                                        </div>
+
+                                    <?php elseif ($subType === 'textarea'): ?>
+                                        <div>
+                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                            <textarea name="<?= e($fieldName) ?>" rows="2" class="admin-input"><?= e((string) $subVal) ?></textarea>
+                                        </div>
+
+                                    <?php else: ?>
+                                        <div>
+                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                            <input type="text" name="<?= e($fieldName) ?>" value="<?= e((string) $subVal) ?>" class="admin-input">
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </fieldset>
+                        <?php endforeach; ?>
+
+                        <div>
+                            <button type="button" data-add-row class="admin-btn-edit">
+                                + Thêm mục mới
+                            </button>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+
+            <?php
+            $submitLabel = 'Lưu thay đổi';
+            $cancelUrl = APP_URL . '/admin/contents';
+            $cancelLabel = 'Quay lại';
+            $trackUnsaved = true;
+            require VIEWS_PATH . '/admin/_components/form_actions.php';
+            ?>
+        </form>
+    </div>
 </div>

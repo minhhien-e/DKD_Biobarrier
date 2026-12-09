@@ -2,15 +2,14 @@
 
 class AdminNewsController extends AdminBaseController
 {
-    private NewsRepository $newsRepository;
-    private UploadService $uploadService;
+    private AdminNewsRepositoryInterface $newsRepository;
+    private ImageUploader $uploadService;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        NewsRepository $newsRepository,
-        UploadService $uploadService
+        AdminNewsRepositoryInterface $newsRepository,
+        ImageUploader $uploadService
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->newsRepository = $newsRepository;
         $this->uploadService = $uploadService;
     }

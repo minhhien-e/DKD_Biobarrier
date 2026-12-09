@@ -1,6 +1,10 @@
 <?php
-$css = [];
-$js = [];
+$css = [
+    CSS_URL . '/admin.css',
+];
+$js = [
+    JS_URL . '/admin.js',
+];
 
 $navLinks = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => APP_URL . '/admin'],
@@ -12,11 +16,11 @@ $navLinks = [
     ['key' => 'leads', 'label' => 'Khách liên hệ', 'url' => APP_URL . '/admin/leads'],
 ];
 ?>
-<div class="min-h-screen flex bg-surface">
+<div class="min-h-screen flex bg-surface m-0 p-0">
     <!-- Sidebar -->
     <aside class="w-64 bg-dark text-white flex flex-col shrink-0">
-        <div class="px-6 py-5 border-b border-white/15">
-            <a href="<?= APP_URL ?>/admin" class="no-underline text-white font-bold text-lg tracking-wide block">
+        <div class="h-16 px-6 border-b border-white/15 flex flex-col justify-center">
+            <a href="<?= APP_URL ?>/admin" class="no-underline text-white font-bold text-lg leading-tight tracking-wide block">
                 <?= e(APP_NAME) ?>
             </a>
             <span class="text-xs text-primary">Trang quản trị</span>
@@ -42,7 +46,7 @@ $navLinks = [
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col min-w-0">
-        <header class="bg-white border-b border-border px-6 py-4 flex items-center justify-between">
+        <header class="h-16 bg-white border-b border-border px-6 flex items-center justify-between shrink-0">
             <h1 class="m-0 text-lg font-bold text-dark">
                 <?= e($pageHeading ?? 'Quản trị hệ thống') ?>
             </h1>

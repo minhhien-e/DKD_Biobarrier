@@ -6,6 +6,6 @@ if ($badgeText === '') {
 }
 ?>
 <span class="bg-secondary text-white text-xs font-semibold uppercase px-3 py-1 tracking-wide inline-block">
-    <?= htmlspecialchars($badgeText, ENT_QUOTES, 'UTF-8') ?>
+    <?= e($badgeText) ?>
 </span>
 <?php unset($badge); ?>

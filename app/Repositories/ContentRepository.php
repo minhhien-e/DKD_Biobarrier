@@ -1,6 +1,6 @@
 <?php
 
-class ContentRepository implements ContentRepositoryInterface
+class ContentRepository implements ContentRepositoryInterface, AdminContentRepositoryInterface
 {
     private PDO $pdo;
 
@@ -34,6 +34,12 @@ class ContentRepository implements ContentRepositoryInterface
         return $row ?: null;
     }
 
+    public function toggleVisibility(string $key): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE `site_contents` SET `is_visible` = IF(`is_visible` = 1, 0, 1) WHERE `section_key` = :key');
+        return $stmt->execute([':key' => $key]);
+    }
+
     /**
      * Cập nhật hoặc tạo mới 1 section tĩnh (dùng cho trang Admin).
      *
@@ -41,16 +47,16 @@ class ContentRepository implements ContentRepositoryInterface
      */
     public function upsert(string $key, array $data): bool
     {
-        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `button`, `meta`)
-                VALUES (:section_key, :title, :subtitle, :paragraphs, :quote, :image, :button, :meta)
+        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
+                VALUES (:section_key, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
                 ON DUPLICATE KEY UPDATE
                     `title` = VALUES(`title`),
                     `subtitle` = VALUES(`subtitle`),
                     `paragraphs` = VALUES(`paragraphs`),
                     `quote` = VALUES(`quote`),
                     `image` = VALUES(`image`),
-                    `button` = VALUES(`button`),
-                    `meta` = VALUES(`meta`)';
+                    `meta` = VALUES(`meta`),
+                    `is_visible` = VALUES(`is_visible`)';
 
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute([
@@ -60,8 +66,8 @@ class ContentRepository implements ContentRepositoryInterface
             ':paragraphs' => json_encode($data['paragraphs'] ?? [], JSON_UNESCAPED_UNICODE),
             ':quote' => $data['quote'] ?? '',
             ':image' => $data['image'] ?? '',
-            ':button' => json_encode($data['button'] ?? [], JSON_UNESCAPED_UNICODE),
             ':meta' => json_encode($data['meta'] ?? [], JSON_UNESCAPED_UNICODE),
+            ':is_visible' => isset($data['is_visible']) ? (int) $data['is_visible'] : 1,
         ]);
     }
 
@@ -71,10 +77,7 @@ class ContentRepository implements ContentRepositoryInterface
     private function hydrate(array $row): ContentSection
     {
         $paragraphs = json_decode((string) ($row['paragraphs'] ?? '[]'), true);
-        $button = json_decode((string) ($row['button'] ?? '[]'), true);
         $meta = json_decode((string) ($row['meta'] ?? '[]'), true);
-
-        $button = is_array($button) ? $this->resolveArrayUrls($button) : [];
         $meta = is_array($meta) ? $this->resolveArrayUrls($meta) : [];
 
         return new ContentSection(
@@ -84,7 +87,6 @@ class ContentRepository implements ContentRepositoryInterface
             paragraphs: is_array($paragraphs) ? $paragraphs : [],
             quote: (string) ($row['quote'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
-            button: $button,
             meta: $meta
         );
     }

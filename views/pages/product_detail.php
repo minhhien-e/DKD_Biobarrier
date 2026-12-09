@@ -13,16 +13,16 @@ $gallery = $product->gallery;
     <!-- Chi tiết sản phẩm: Trái thông tin & form, Phải ảnh + gallery tròn -->
     <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-8 lg:gap-12 py-6">
         <div class="lg:col-span-6 flex flex-col gap-5">
-            <h2 class="m-0 leading-tight uppercase">
-                <?= htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8') ?>
-            </h2>
+            <h1 class="m-0 leading-tight uppercase">
+                <?= e($product->name) ?>
+            </h1>
 
             <h2 class="m-0 uppercase text-dark">
-                <?= htmlspecialchars($product->getFormattedPrice(), ENT_QUOTES, 'UTF-8') ?>
+                <?= e($product->getFormattedPrice()) ?>
             </h2>
 
             <p class="m-0 leading-relaxed">
-                <?= htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8') ?>
+                <?= e($product->description) ?>
             </p>
 
             <div class="pt-2">
@@ -58,18 +58,18 @@ $gallery = $product->gallery;
 
         <div class="lg:col-span-6" data-product-gallery>
             <div class="relative w-full aspect-4/5 max-h-[560px] bg-surface overflow-hidden">
-                <img data-gallery-main src="<?= htmlspecialchars($gallery[0], ENT_QUOTES, 'UTF-8') ?>"
-                    alt="<?= htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8') ?>"
-                    class="w-full h-full object-contain block p-6" width="500" height="560" fetchpriority="high"
+                <img data-gallery-main src="<?= e($gallery[0]) ?>"
+                    alt="<?= e($product->name) ?>"
+                    class="w-full h-full object-cover block" width="500" height="560" fetchpriority="high"
                     decoding="async">
 
                 <?php if (count($gallery) > 1): ?>
                     <div class="absolute top-6 right-5 z-10 flex flex-col gap-3">
                         <?php foreach ($gallery as $idx => $thumb): ?>
-                            <button type="button" data-gallery-thumb="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>"
+                            <button type="button" data-gallery-thumb="<?= e($thumb) ?>"
                                 aria-label="Xem ảnh <?= $idx + 1 ?>"
                                 class="w-12 h-12 rounded-full overflow-hidden bg-white p-0.5 cursor-pointer border <?= $idx === 0 ? 'border-gray-900 ring-1 ring-gray-900' : 'border-gray-300 opacity-80 hover:opacity-100' ?> transition">
-                                <img src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>" alt=""
+                                <img src="<?= e($thumb) ?>" alt=""
                                     class="w-full h-full object-cover rounded-full block" width="48" height="48" loading="lazy"
                                     aria-hidden="true">
                             </button>
@@ -102,3 +102,4 @@ $gallery = $product->gallery;
         </div>
     </div>
 </section>
+

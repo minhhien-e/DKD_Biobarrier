@@ -2,13 +2,12 @@
 
 class AdminLeadController extends AdminBaseController
 {
-    private LeadRepository $leadRepository;
+    private AdminLeadRepositoryInterface $leadRepository;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        LeadRepository $leadRepository
+        AdminLeadRepositoryInterface $leadRepository
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->leadRepository = $leadRepository;
     }
 

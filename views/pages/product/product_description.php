@@ -12,7 +12,7 @@
         <div class="flex flex-col gap-4 leading-relaxed">
             <p class="m-0">
                 Khi làn da chịu nhiều áp lực từ môi trường và bắt đầu xuất hiện dấu hiệu lão hóa, xỉn màu,
-                <?= htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8') ?> mở ra hướng tiếp cận mới – tác động kép đa
+                <?= e($product->name) ?> mở ra hướng tiếp cận mới – tác động kép đa
                 tầng
                 giúp bảo vệ hàng rào lipid, dưỡng trắng chuyên biệt và phục hồi sức sống từ bên trong.
             </p>
@@ -20,7 +20,7 @@
             <div>
                 <p class="m-0 font-bold text-dark mb-1">Công dụng chính:</p>
                 <p class="m-0">
-                    <?= htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8') ?>
+                    <?= e($product->description) ?>
                     Sản phẩm ứng dụng công nghệ màng sinh học tiên tiến giúp cấp ẩm sâu, ức chế sự hình thành sắc tố
                     melanin gây sạm nám,
                     đồng thời hỗ trợ kháng viêm, làm dịu các vùng da mụn và kích thích quá trình tái tạo tế bào da mới
@@ -29,8 +29,8 @@
             </div>
 
             <div class="w-full rounded-xl overflow-hidden my-2">
-                <img src="<?= htmlspecialchars($product->gallery[1] ?? $product->image, ENT_QUOTES, 'UTF-8') ?>"
-                    alt="<?= htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8') ?>"
+                <img src="<?= e($product->gallery[1] ?? $product->image) ?>"
+                    alt="<?= e($product->name) ?>"
                     class="w-full h-auto object-cover block" width="760" height="420" loading="lazy" decoding="async">
             </div>
 

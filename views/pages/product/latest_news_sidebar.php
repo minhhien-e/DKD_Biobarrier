@@ -5,7 +5,7 @@
  */
 $sidebarTitle = $latestNewsTitle ?? 'Tin tức mới nhất';
 ?>
-<aside aria-label="<?= htmlspecialchars($sidebarTitle, ENT_QUOTES, 'UTF-8') ?>">
+<aside aria-label="<?= e($sidebarTitle) ?>">
     <?php
     $headingText = $sidebarTitle;
     $dividerWidth = 'w-1/2';

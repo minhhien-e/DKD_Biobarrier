@@ -1,8 +1,14 @@
 <?php
 
-class ReviewRepository extends BasePdoRepository implements ReviewRepositoryInterface, WritableRepositoryInterface
+class ReviewRepository extends BasePdoRepository implements ReviewRepositoryInterface, AdminReviewRepositoryInterface
 {
     protected string $table = 'reviews';
+
+    public function findById(int $id): ?Review
+    {
+        $row = $this->findRow('id', $id);
+        return $row === null ? null : $this->hydrate($row);
+    }
 
     protected function hydrate(array $row): Review
     {

@@ -2,57 +2,65 @@
 
 class AdminContentController extends AdminBaseController
 {
-    private const LABELS = [
-        'company_information' => 'Thông tin công ty & Footer',
-        'navigation_menu' => 'Menu chính (Header)',
-        'hero_banner' => 'Banner trang chủ',
-        'about_us' => 'Giới thiệu (Về DKD Bio Barrier)',
-        'skin_care_values' => 'Nâng niu làn da của bạn',
-        'newsletter_register' => 'Ảnh & link Đăng ký nhận tin',
-        'patents' => 'Bằng sáng chế',
-        'company_journey' => 'Hành trình DKD (Timeline)',
-        'vision_mission' => 'Tầm nhìn & Sứ mệnh',
-        'core_values' => 'Giá trị cốt lõi',
-        'superior_formulas' => 'Công thức vượt trội',
-    ];
-
-    private ContentRepository $contentRepository;
-    private UploadService $uploadService;
+    private AdminContentRepositoryInterface $contentRepository;
+    private ContentFormMapper $formMapper;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        ContentRepository $contentRepository,
-        UploadService $uploadService
+        AdminContentRepositoryInterface $contentRepository,
+        ContentFormMapper $formMapper
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->contentRepository = $contentRepository;
-        $this->uploadService = $uploadService;
+        $this->formMapper = $formMapper;
     }
 
     public function index(): void
     {
         $this->renderAdmin('admin/contents/index.php', [
-            'pageTitle' => 'Nội dung tĩnh - ' . APP_NAME,
-            'pageHeading' => 'Quản lý Nội dung tĩnh toàn web',
+            'pageTitle' => 'Quản lý Nội dung tĩnh - ' . APP_NAME,
+            'pageHeading' => 'Quản lý Nội dung tĩnh',
             'activeMenu' => 'contents',
             'sections' => $this->contentRepository->findAllRaw(),
-            'labels' => self::LABELS,
+            'schemas' => ContentSchema::all(),
         ]);
+    }
+
+    public function toggleVisibility(string $key): void
+    {
+        $this->verifyCsrf();
+        $this->contentRepository->toggleVisibility($key);
+        $this->flash('success', 'Đã cập nhật trạng thái hiển thị.');
+        $this->redirect('/admin/contents');
     }
 
     public function edit(string $key): void
     {
-        $section = $this->contentRepository->findRawByKey($key);
-        if ($section === null) {
-            $this->flash('error', 'Không tìm thấy mục nội dung.');
+        $row = $this->contentRepository->findRawByKey($key);
+        $schema = ContentSchema::get($key);
+
+        if ($row === null || $schema === null) {
+            $this->flash('error', 'Không tìm thấy mục nội dung cần chỉnh sửa.');
             $this->redirect('/admin/contents');
         }
 
+        $data = [
+            'key' => (string) $row['section_key'],
+            'title' => (string) ($row['title'] ?? ''),
+            'subtitle' => (string) ($row['subtitle'] ?? ''),
+            'paragraphs' => json_decode((string) ($row['paragraphs'] ?? '[]'), true) ?: [],
+            'quote' => (string) ($row['quote'] ?? ''),
+            'image' => (string) ($row['image'] ?? ''),
+            'meta' => json_decode((string) ($row['meta'] ?? '{}'), true) ?: [],
+            'is_visible' => (int) ($row['is_visible'] ?? 1),
+            'updated_at' => (string) ($row['updated_at'] ?? ''),
+        ];
+
         $this->renderAdmin('admin/contents/form.php', [
-            'pageTitle' => 'Sửa nội dung - ' . APP_NAME,
-            'pageHeading' => 'Chỉnh sửa: ' . (self::LABELS[$key] ?? $key),
+            'pageTitle' => 'Chỉnh sửa: ' . $schema['label'] . ' - ' . APP_NAME,
+            'pageHeading' => 'Chỉnh sửa: ' . $schema['label'],
             'activeMenu' => 'contents',
-            'section' => $section,
+            'sectionData' => $data,
+            'schema' => $schema,
         ]);
     }
 
@@ -60,35 +68,22 @@ class AdminContentController extends AdminBaseController
     {
         $this->verifyCsrf();
 
-        $uploaded = $this->uploadService->upload($_FILES['image_file'] ?? null);
-        $image = $uploaded ?: trim((string) ($_POST['image'] ?? ''));
-
-        $paragraphLines = preg_split('/\r\n|\r|\n/', trim((string) ($_POST['paragraphs_text'] ?? '')));
-        $paragraphs = array_values(array_filter(array_map('trim', $paragraphLines ?: [])));
-
-        $button = json_decode((string) ($_POST['button_json'] ?? '[]'), true);
-        if (!is_array($button)) {
-            $this->flash('error', 'JSON của trường Button không hợp lệ.');
-            $this->redirect('/admin/contents/edit/' . $key);
+        $existing = $this->contentRepository->findRawByKey($key);
+        $schema = ContentSchema::get($key);
+        if ($existing === null || $schema === null) {
+            $this->flash('error', 'Không tìm thấy mục nội dung.');
+            $this->redirect('/admin/contents');
         }
 
-        $meta = json_decode((string) ($_POST['meta_json'] ?? '{}'), true);
-        if (!is_array($meta)) {
-            $this->flash('error', 'JSON của trường Meta không hợp lệ.');
-            $this->redirect('/admin/contents/edit/' . $key);
+        try {
+            $payload = $this->formMapper->buildPayload($schema, $existing, $_POST, $_FILES);
+            $this->contentRepository->upsert($key, $payload);
+            $this->flash('success', 'Đã lưu thay đổi thành công!');
+        } catch (Throwable $e) {
+            $this->flash('error', 'Lưu thất bại: ' . $e->getMessage());
         }
 
-        $this->contentRepository->upsert($key, [
-            'title' => trim((string) ($_POST['title'] ?? '')),
-            'subtitle' => trim((string) ($_POST['subtitle'] ?? '')),
-            'paragraphs' => $paragraphs,
-            'quote' => trim((string) ($_POST['quote'] ?? '')),
-            'image' => $image,
-            'button' => $button,
-            'meta' => $meta,
-        ]);
-
-        $this->flash('success', 'Đã lưu thay đổi nội dung.');
-        $this->redirect('/admin/contents');
+        // Giữ nguyên ở trang chỉnh sửa để người dùng thấy ngay dữ liệu vừa cập nhật
+        $this->redirect('/admin/contents/edit/' . $key);
     }
 }

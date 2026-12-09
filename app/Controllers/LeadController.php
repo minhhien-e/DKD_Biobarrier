@@ -2,9 +2,9 @@
 
 class LeadController
 {
-    private LeadRepository $leadRepository;
+    private LeadSubmissionRepositoryInterface $leadRepository;
 
-    public function __construct(LeadRepository $leadRepository)
+    public function __construct(LeadSubmissionRepositoryInterface $leadRepository)
     {
         $this->leadRepository = $leadRepository;
     }

@@ -1,8 +1,20 @@
 <?php
 
-class CategoryRepository extends BasePdoRepository implements CategoryRepositoryInterface, WritableRepositoryInterface
+class CategoryRepository extends BasePdoRepository implements CategoryRepositoryInterface, AdminCategoryRepositoryInterface
 {
     protected string $table = 'categories';
+
+    public function findById(int $id): ?Category
+    {
+        $row = $this->findRow('id', $id);
+        return $row === null ? null : $this->hydrate($row);
+    }
+
+    public function findBySlug(string $slug): ?Category
+    {
+        $row = $this->findRow('slug', $slug);
+        return $row === null ? null : $this->hydrate($row);
+    }
 
     protected function hydrate(array $row): Category
     {

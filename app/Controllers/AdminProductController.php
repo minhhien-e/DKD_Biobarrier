@@ -2,17 +2,16 @@
 
 class AdminProductController extends AdminBaseController
 {
-    private ProductRepository $productRepository;
-    private CategoryRepository $categoryRepository;
-    private UploadService $uploadService;
+    private AdminProductRepositoryInterface $productRepository;
+    private CategoryRepositoryInterface $categoryRepository;
+    private ImageUploader $uploadService;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        ProductRepository $productRepository,
-        CategoryRepository $categoryRepository,
-        UploadService $uploadService
+        AdminProductRepositoryInterface $productRepository,
+        CategoryRepositoryInterface $categoryRepository,
+        ImageUploader $uploadService
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->productRepository = $productRepository;
         $this->categoryRepository = $categoryRepository;
         $this->uploadService = $uploadService;

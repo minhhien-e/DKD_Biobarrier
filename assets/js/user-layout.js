@@ -1,4 +1,29 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.documentElement.classList.add('motion-ready');
+
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+        const revealItems = document.querySelectorAll('main > section, .product-card, .patent-card');
+        revealItems.forEach((item) => item.classList.add('motion-reveal'));
+
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -32px' });
+
+        revealItems.forEach((item) => revealObserver.observe(item));
+    }
+});
+
+// Header elevation while scrolling.
+document.addEventListener('scroll', () => {
+    document.querySelector('.site-header')?.classList.toggle('is-scrolled', window.scrollY > 12);
+}, { passive: true });
+
+document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-slider]').forEach((slider) => {
         const track = slider.querySelector('[data-slider-track]');
         const prevBtn = slider.querySelector('[data-slider-prev]');
@@ -118,10 +143,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const prevBtn = root.querySelector('[data-timeline-prev]');
         const nextBtn = root.querySelector('[data-timeline-next]');
 
-        const render = (index) => {
-            current = (index + items.length) % items.length;
-            const item = items[current];
+        const animatedEls = [yearEl, titleEl, paraWrap, imgEl].filter(Boolean);
+        animatedEls.forEach((el) => {
+            el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+        });
 
+        const applyContent = (item) => {
             if (yearEl) yearEl.textContent = item.year || '';
             if (titleEl) titleEl.textContent = item.title || '';
             if (imgEl && item.image) {
@@ -154,9 +181,67 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
-        dots.forEach((dot, idx) => dot.addEventListener('click', () => render(idx)));
-        prevBtn?.addEventListener('click', () => render(current - 1));
-        nextBtn?.addEventListener('click', () => render(current + 1));
+        let switchTimer = null;
+        const render = (index, direction = 1) => {
+            const nextIndex = (index + items.length) % items.length;
+            const dir = direction >= 0 ? 1 : -1;
+            current = nextIndex;
+            const item = items[current];
+
+            // Trượt nội dung cũ ra theo hướng chuyển (trái <-> phải)
+            animatedEls.forEach((el) => {
+                el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                el.style.opacity = '0';
+                el.style.transform = `translateX(${-dir * 32}px)`;
+            });
+
+            clearTimeout(switchTimer);
+            switchTimer = setTimeout(() => {
+                applyContent(item);
+
+                // Đặt nội dung mới ở phía đối diện rồi trượt mượt vào giữa
+                animatedEls.forEach((el) => {
+                    el.style.transition = 'none';
+                    el.style.transform = `translateX(${dir * 32}px)`;
+                });
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        animatedEls.forEach((el) => {
+                            el.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+                            el.style.opacity = '1';
+                            el.style.transform = 'translateX(0)';
+                        });
+                    });
+                });
+            }, 240);
+        };
+
+        let autoTimer = null;
+        const startAuto = () => {
+            clearInterval(autoTimer);
+            autoTimer = setInterval(() => render(current + 1, 1), 4500);
+        };
+        const stopAuto = () => clearInterval(autoTimer);
+
+        dots.forEach((dot, idx) => dot.addEventListener('click', () => {
+            if (idx === current) return;
+            render(idx, idx > current ? 1 : -1);
+            startAuto();
+        }));
+        prevBtn?.addEventListener('click', () => {
+            render(current - 1, -1);
+            startAuto();
+        });
+        nextBtn?.addEventListener('click', () => {
+            render(current + 1, 1);
+            startAuto();
+        });
+
+        root.addEventListener('mouseenter', stopAuto);
+        root.addEventListener('mouseleave', startAuto);
+
+        startAuto();
     });
 });
 
@@ -171,7 +256,15 @@ document.addEventListener('DOMContentLoaded', () => {
         thumbs.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const src = btn.getAttribute('data-gallery-thumb');
-                if (src) mainImg.src = src;
+                if (src && src !== mainImg.src) {
+                    mainImg.classList.add('is-changing');
+                    const showImage = () => {
+                        mainImg.src = src;
+                        mainImg.classList.remove('is-changing');
+                    };
+                    mainImg.addEventListener('transitionend', showImage, { once: true });
+                    window.setTimeout(showImage, 220);
+                }
 
                 thumbs.forEach((t) => {
                     const isActive = t === btn;

@@ -1,10 +1,9 @@
 <?php
 
-abstract class AdminBaseController extends BaseController
+abstract class AdminBaseController extends ViewController
 {
-    public function __construct(LayoutServiceInterface $layoutService)
+    public function __construct()
     {
-        parent::__construct($layoutService);
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
@@ -71,6 +70,6 @@ abstract class AdminBaseController extends BaseController
             'activeMenu' => $data['activeMenu'] ?? 'dashboard',
         ], $data);
 
-        $this->render($view, $data, $layout);
+        $this->renderView($view, $data, $layout);
     }
 }

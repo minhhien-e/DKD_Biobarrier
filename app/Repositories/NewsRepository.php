@@ -1,8 +1,20 @@
 <?php
 
-class NewsRepository extends BasePdoRepository implements NewsRepositoryInterface, WritableRepositoryInterface
+class NewsRepository extends BasePdoRepository implements NewsRepositoryInterface, AdminNewsRepositoryInterface
 {
     protected string $table = 'news';
+
+    public function findById(int $id): ?News
+    {
+        $row = $this->findRow('id', $id);
+        return $row === null ? null : $this->hydrate($row);
+    }
+
+    public function findBySlug(string $slug): ?News
+    {
+        $row = $this->findRow('slug', $slug);
+        return $row === null ? null : $this->hydrate($row);
+    }
 
     protected function hydrate(array $row): News
     {

@@ -1,6 +1,6 @@
 <?php
 
-class LeadRepository
+class LeadRepository implements LeadSubmissionRepositoryInterface, AdminLeadRepositoryInterface
 {
     private PDO $pdo;
 

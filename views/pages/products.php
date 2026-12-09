@@ -10,7 +10,7 @@
     <?php require VIEWS_PATH . '/components/ui/breadcrumb.php'; ?>
 
     <h1 class="mb-8 font-bold text-secondary text-[clamp(24px,3vw,40px)]">
-        <?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?>
+        <?= e($heading) ?>
     </h1>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">

@@ -44,6 +44,21 @@ define('IMAGES_URL', ASSETS_URL . '/images');
 define('UPLOAD_URL', ASSETS_URL . '/uploads');
 
 // ========================================
+// 2.1 CẤU HÌNH UPLOAD ẢNH
+// ========================================
+
+$uploadExtensions = getenv('UPLOAD_ALLOWED_EXTENSIONS');
+$uploadExtensions = $uploadExtensions !== false && trim($uploadExtensions) !== ''
+    ? array_values(array_filter(array_map(
+        static fn(string $extension): string => strtolower(trim($extension)),
+        explode(',', $uploadExtensions)
+    )))
+    : ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'];
+
+define('UPLOAD_ALLOWED_EXTENSIONS', $uploadExtensions);
+define('UPLOAD_MAX_BYTES', max(1, (int) (getenv('UPLOAD_MAX_BYTES') ?: 5 * 1024 * 1024)));
+
+// ========================================
 // 3. THÔNG TIN ỨNG DỤNG
 // ========================================
 

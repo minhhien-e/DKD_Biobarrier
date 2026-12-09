@@ -24,6 +24,7 @@ class HomeController extends BaseController
     public function index(): void
     {
         $this->render('home/index.php', [
+            'metaDescription' => APP_NAME . ' - giải pháp chăm sóc và bảo vệ làn da chuyên sâu.',
             'banner' => $this->contentService->getSection('hero_banner'),
             'about' => $this->contentService->getSection('about_us'),
             'skinCategories' => $this->categoryService->getCategoriesWithProducts(3, 2),

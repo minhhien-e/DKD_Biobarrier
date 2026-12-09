@@ -2,15 +2,14 @@
 
 class AdminReviewController extends AdminBaseController
 {
-    private ReviewRepository $reviewRepository;
-    private UploadService $uploadService;
+    private AdminReviewRepositoryInterface $reviewRepository;
+    private ImageUploader $uploadService;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        ReviewRepository $reviewRepository,
-        UploadService $uploadService
+        AdminReviewRepositoryInterface $reviewRepository,
+        ImageUploader $uploadService
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->reviewRepository = $reviewRepository;
         $this->uploadService = $uploadService;
     }

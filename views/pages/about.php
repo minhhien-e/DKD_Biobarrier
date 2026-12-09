@@ -6,9 +6,9 @@
  */
 ?>
 <section class="w-full overflow-hidden leading-none">
-    <h1 class="sr-only">Giới thiệu - <?= htmlspecialchars(APP_NAME, ENT_QUOTES, 'UTF-8') ?></h1>
-    <img src="<?= htmlspecialchars($banner->image, ENT_QUOTES, 'UTF-8') ?>"
-        alt="Giới thiệu <?= htmlspecialchars(APP_NAME, ENT_QUOTES, 'UTF-8') ?>"
+    <h1 class="sr-only">Giới thiệu - <?= e(APP_NAME) ?></h1>
+    <img src="<?= e($banner->image) ?>"
+        alt="Giới thiệu <?= e(APP_NAME) ?>"
         class="w-full h-auto block object-cover object-center" width="1920" height="720" fetchpriority="high"
         decoding="async">
 </section>

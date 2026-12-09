@@ -56,7 +56,18 @@ $container->singleton(ProductRepositoryInterface::class, ProductRepository::clas
 $container->singleton(ReviewRepositoryInterface::class, ReviewRepository::class);
 $container->singleton(NewsRepositoryInterface::class, NewsRepository::class);
 
+$container->singleton(LeadRepository::class, LeadRepository::class);
+$container->singleton(LeadSubmissionRepositoryInterface::class, fn(Container $c) => $c->make(LeadRepository::class));
+$container->singleton(AdminLeadRepositoryInterface::class, fn(Container $c) => $c->make(LeadRepository::class));
+$container->singleton(AdminContentRepositoryInterface::class, ContentRepository::class);
+$container->singleton(DashboardStatsProvider::class, PdoDashboardStatsProvider::class);
+$container->singleton(AdminProductRepositoryInterface::class, ProductRepository::class);
+$container->singleton(AdminCategoryRepositoryInterface::class, CategoryRepository::class);
+$container->singleton(AdminNewsRepositoryInterface::class, NewsRepository::class);
+$container->singleton(AdminReviewRepositoryInterface::class, ReviewRepository::class);
+
 // Services
+$container->singleton(ImageUploader::class, UploadService::class);
 $container->singleton(ContentServiceInterface::class, ContentService::class);
 $container->singleton(CategoryServiceInterface::class, CategoryService::class);
 $container->singleton(ProductServiceInterface::class, ProductService::class);

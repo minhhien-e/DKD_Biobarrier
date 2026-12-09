@@ -2,4 +2,8 @@
 
 interface ReviewRepositoryInterface extends ReadableRepositoryInterface
 {
+    /** @return Review[] */
+    public function findAll(?int $limit = null): array;
+
+    public function findById(int $id): ?Review;
 }

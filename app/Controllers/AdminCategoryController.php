@@ -2,15 +2,14 @@
 
 class AdminCategoryController extends AdminBaseController
 {
-    private CategoryRepository $categoryRepository;
-    private UploadService $uploadService;
+    private AdminCategoryRepositoryInterface $categoryRepository;
+    private ImageUploader $uploadService;
 
     public function __construct(
-        LayoutServiceInterface $layoutService,
-        CategoryRepository $categoryRepository,
-        UploadService $uploadService
+        AdminCategoryRepositoryInterface $categoryRepository,
+        ImageUploader $uploadService
     ) {
-        parent::__construct($layoutService);
+        parent::__construct();
         $this->categoryRepository = $categoryRepository;
         $this->uploadService = $uploadService;
     }
