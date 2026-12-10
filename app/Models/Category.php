@@ -1,6 +1,6 @@
 <?php
 
-class Category extends BaseEntity
+class Category extends BaseTreeEntity
 {
     use HasName;
     use HasDescription;
@@ -19,9 +19,10 @@ class Category extends BaseEntity
         string $description = '',
         string $image = '',
         string $slug = '',
-        array $products = []
+        array $products = [],
+        ?int $parentId = null
     ) {
-        parent::__construct($id);
+        parent::__construct($id, $parentId);
         $this->name = $name;
         $this->description = $description;
         $this->image = $image;

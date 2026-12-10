@@ -65,8 +65,7 @@ class ContentFormMapper
 
                         if ($subType === 'image') {
                             $file = $this->extractNestedFile($listFiles, $metaPath, $rowIdx, $subKey);
-                            $uploaded = $this->uploadService->upload($file);
-                            $cleanRow[$subKey] = $uploaded ?: trim((string) ($rowValues[$subKey] ?? ''));
+                            $cleanRow[$subKey] = $this->uploadService->uploadOrKeep($file, $rowValues[$subKey] ?? '');
                         } elseif ($subType === 'boolean') {
                             $cleanRow[$subKey] = (($rowValues[$subKey] ?? '0') === '1');
                         } elseif (in_array($subType, ['paragraphs', 'richtext'], true)) {

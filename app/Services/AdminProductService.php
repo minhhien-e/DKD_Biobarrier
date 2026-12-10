@@ -6,7 +6,9 @@ class AdminProductService
 
     public function __construct(
         private AdminProductRepositoryInterface $productRepository,
-        private CategoryRepositoryInterface $categoryRepository
+        private CategoryRepositoryInterface $categoryRepository,
+        private ImageUploader $uploads,
+        private AdminSeoEditor $seoEditor
     ) {
     }
 
@@ -23,12 +25,7 @@ class AdminProductService
 
     public function validatedSlug(mixed $name, mixed $slug, ?int $productId = null): string
     {
-        $result = $this->checkSlug($name, $slug, $productId);
-        if ($result['error'] !== null) {
-            throw new ValidationException($result['error'], ['slug' => $result['error']]);
-        }
-
-        return $result['slug'];
+        return SlugGenerator::requireAvailable($this->checkSlug($name, $slug, $productId));
     }
 
     public function save(array $data, ?int $id = null): int
@@ -46,6 +43,59 @@ class AdminProductService
             }
             throw new ValidationException(self::SLUG_CONFLICT, ['slug' => self::SLUG_CONFLICT]);
         }
+    }
+
+    public function saveForm(array $input, array $files, ?int $id = null): void
+    {
+        $product = $id === null ? null : $this->productRepository->findById($id);
+        if ($id !== null && $product === null) {
+            throw new NotFoundException('Sản phẩm', $id);
+        }
+        $name = $input['name'] ?? '';
+        $slug = $this->validatedSlug($name, $input['slug'] ?? '', $id);
+        $price = InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', 'Giá');
+        $category = $input['category_id'] ?? $product?->categoryId ?? '';
+        $categoryId = $category === '' ? null : filter_var($category, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($categoryId === false || ($categoryId !== null && $this->categoryRepository->findById($categoryId) === null)) {
+            throw new ValidationException('Danh mục không hợp lệ.', ['category_id' => 'Hãy chọn một danh mục sản phẩm hiện có.']);
+        }
+        $sku = $input['sku'] ?? $product?->sku ?? '';
+        if (!is_string($sku) || mb_strlen(trim($sku), 'UTF-8') > 100) {
+            throw new ValidationException('SKU không hợp lệ.', ['sku' => 'SKU phải là văn bản tối đa 100 ký tự.']);
+        }
+
+        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $sku): void {
+            $image = $this->uploads->uploadOrKeep($files['image_file'] ?? null, $input['image'] ?? $product?->image ?? '');
+            $gallery = array_key_exists('gallery_text', $input)
+                ? preg_split('/\R/', trim((string) $input['gallery_text']))
+                : ($product?->gallery ?? []);
+            $gallery = array_values(array_unique(array_merge(
+                array_filter(array_map('trim', $gallery ?: [])),
+                $this->uploads->uploadMultiple($files['gallery_files'] ?? null)
+            )));
+            if ($gallery === [] && $image !== '') {
+                $gallery[] = $image;
+            }
+
+            $data = [
+                'category_id' => $categoryId,
+                'name' => trim($name),
+                'slug' => $slug,
+                'sku' => trim($sku),
+                'description' => trim((string) ($input['description'] ?? '')),
+                'short_description' => trim((string) ($input['short_description'] ?? '')),
+                'image' => $image,
+                'price' => $price,
+                'is_new' => (int) !empty($input['is_new']),
+                'is_hot' => (int) !empty($input['is_hot']),
+                'gallery' => json_encode($gallery, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            ];
+            if ($id === null) {
+                $this->seoEditor->createWithDefaults(SeoSchemaType::Product, fn(): int => $this->save($data));
+            } else {
+                $this->save($data, $id);
+            }
+        });
     }
 
     /**
@@ -93,21 +143,13 @@ class AdminProductService
             throw new ValidationException('Tên sản phẩm không hợp lệ.', ['name' => 'Nhập tên sản phẩm tối đa 255 ký tự.']);
         }
 
-        if (!is_string($slug)) {
-            throw new ValidationException('Slug không hợp lệ.', ['slug' => 'Slug phải là chuỗi ký tự.']);
-        }
-        $candidate = trim($slug) ?: SlugGenerator::fromText($name);
-        if (strlen($candidate) > 255 || !preg_match('/^[a-z0-9][a-z0-9._-]*$/iD', $candidate)) {
-            throw new ValidationException('Slug không hợp lệ.', ['slug' => 'Chỉ dùng chữ không dấu, số, dấu chấm, gạch dưới và gạch ngang. Tối đa 255 ký tự.']);
-        }
-
-        return $candidate;
+        return SlugGenerator::candidate($slug, $name);
     }
 
     private function slugConflict(string $slug, ?int $productId): ?string
     {
         if (
-            in_array(strtolower($slug), ['admin', 'gioi-thieu', 'san-pham', 'index.php', 'robots.txt'], true)
+            SlugGenerator::isReservedPublicSlug($slug)
             || $this->categoryRepository->findBySlug($slug) !== null
         ) {
             return self::SLUG_CONFLICT;

@@ -17,8 +17,6 @@ class AboutController extends BaseController
     public function index(): void
     {
         $this->render('about.php', [
-            'pageTitle' => 'Giới thiệu - ' . APP_NAME,
-            'metaDescription' => 'Tìm hiểu về ' . APP_NAME . ', hành trình phát triển và các giải pháp chăm sóc da.',
             'breadcrumbs' => [
                 ['name' => 'Trang chủ', 'url' => APP_URL . '/'],
                 ['name' => 'Giới thiệu'],

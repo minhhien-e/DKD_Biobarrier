@@ -26,7 +26,6 @@ class HomeController extends BaseController
     public function index(): void
     {
         $this->render('home/index.php', [
-            'metaDescription' => HOME_META_DESCRIPTION,
             'banner' => $this->contentService->getSection('hero_banner'),
             'about' => $this->contentService->getSection('about_us'),
             'skinCategories' => $this->categoryService->getCategoriesWithProducts(3, 2),

@@ -3,28 +3,35 @@
 class AdminCategoryController extends AdminBaseController
 {
     private AdminCategoryRepositoryInterface $categoryRepository;
-    private ImageUploader $uploadService;
 
     public function __construct(
         AdminCategoryRepositoryInterface $categoryRepository,
-        ImageUploader $uploadService,
         private ProductRepositoryInterface $productRepository,
-        private SeoSchemaService $seoSchemaService,
-        private SeoMetaServiceInterface $seoMetaService
+        private AdminSeoEditor $seoEditor,
+        private CategoryServiceInterface $categoryService,
+        private AdminCategorySlugService $slugService,
+        private AdminCategoryService $adminCategoryService,
+        private AdminBatchDeleteService $deleteService
     ) {
         parent::__construct();
         $this->categoryRepository = $categoryRepository;
-        $this->uploadService = $uploadService;
     }
 
     public function index(): void
     {
         $search = $this->searchTerm();
+        $rootId = $this->queryId('category_id');
+        $list = AdminCategoryList::build(
+            $this->categoryService->getCategoryTree(),
+            $search,
+            $rootId,
+            $this->categoryRepository->search(...)
+        );
         $this->renderAdmin('admin/categories/index.php', [
             'pageTitle' => 'Quản lý Danh mục - ' . APP_NAME,
             'pageHeading' => 'Quản lý Danh mục',
             'activeMenu' => 'categories',
-            'categories' => $search === '' ? $this->categoryRepository->findAll() : $this->categoryRepository->search($search),
+            ...$list,
             'searchTerm' => $search,
             'searchLabel' => 'Tên danh mục',
         ]);
@@ -37,29 +44,21 @@ class AdminCategoryController extends AdminBaseController
             'pageHeading' => 'Thêm Danh mục mới',
             'activeMenu' => 'categories',
             'category' => null,
+            'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
+    }
+
+    public function checkSlug(): void
+    {
+        $this->respondToSlugCheck(
+            $this->slugService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'))
+        );
     }
 
     public function store(): void
     {
         $this->verifyCsrf();
-        InputValidator::required($_POST, ['name' => 'Tên danh mục']);
-
-        $name = trim((string) ($_POST['name'] ?? ''));
-        $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
-        $image = $this->uploadService->upload($_FILES['image_file'] ?? null) ?: trim((string) ($_POST['image'] ?? ''));
-
-        $newId = $this->categoryRepository->create([
-            'name' => $name,
-            'slug' => $slug,
-            'description' => trim((string) ($_POST['description'] ?? '')),
-            'image' => $image,
-        ]);
-
-        $created = $this->categoryRepository->findById($newId);
-        if ($created !== null) {
-            $this->seoMetaService->generateDefaultsForEntity(SeoSchemaType::Category, $created);
-        }
+        $this->adminCategoryService->saveForm($_POST, $_FILES);
 
         $this->flash('success', 'Đã thêm danh mục mới.');
         $this->redirect('/admin/categories');
@@ -79,28 +78,15 @@ class AdminCategoryController extends AdminBaseController
             'pageHeading' => 'Chỉnh sửa Danh mục',
             'activeMenu' => 'categories',
             'category' => $category,
-            'schemaEntry' => $this->seoSchemaService->findForTarget(SeoSchemaType::Category, (string) $category->id),
-            'metadataEntry' => $this->seoMetaService->findForTarget(SeoSchemaType::Category, (string) $category->id, $category->slug),
-            'jsonLdDefaults' => $this->seoSchemaService->build(SeoSchemaType::Category, $category),
+            'categoryTree' => $this->categoryService->getCategoryTree(),
+            ...$this->seoEditor->viewData(SeoSchemaType::Category, (string) $category->id, $category),
         ]);
     }
 
     public function update(string $id): void
     {
         $this->verifyCsrf();
-        InputValidator::required($_POST, ['name' => 'Tên danh mục']);
-
-        $name = trim((string) ($_POST['name'] ?? ''));
-        $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
-        $uploaded = $this->uploadService->upload($_FILES['image_file'] ?? null);
-        $image = $uploaded ?: trim((string) ($_POST['image'] ?? ''));
-
-        $this->categoryRepository->update((int) $id, [
-            'name' => $name,
-            'slug' => $slug,
-            'description' => trim((string) ($_POST['description'] ?? '')),
-            'image' => $image,
-        ]);
+        $this->adminCategoryService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', 'Đã cập nhật danh mục.');
         $this->redirect('/admin/categories');
@@ -109,8 +95,7 @@ class AdminCategoryController extends AdminBaseController
     public function delete(string $id): void
     {
         $this->verifyCsrf();
-        $categoryId = (int) $id;
-        $this->categoryRepository->delete($categoryId);
+        $this->deleteService->delete('categories', [$id]);
         $this->flash('success', 'Đã xóa danh mục.');
         $this->redirect('/admin/categories');
     }

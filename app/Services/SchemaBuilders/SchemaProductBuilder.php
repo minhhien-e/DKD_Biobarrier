@@ -14,7 +14,7 @@ class SchemaProductBuilder implements SchemaBuilder
             throw new InvalidArgumentException('SchemaProductBuilder requires a Product.');
         }
 
-        $url = SlugController::url($entity);
+        $url = entity_url($entity);
         $images = array_values(array_filter(array_map('seo_absolute_url', $entity->gallery ?: [$entity->image])));
 
         $document = array_filter([

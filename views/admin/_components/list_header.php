@@ -24,5 +24,7 @@
 </div>
 <?php if (($searchTerm ?? '') !== '' && $total === 0): ?>
     <p class="mb-3 text-sm text-paragraph">Không tìm thấy kết quả cho “<?= e($searchTerm) ?>”.</p>
+<?php elseif (($listFilter['selected'] ?? null) !== null && $total === 0): ?>
+    <p class="mb-3 text-sm text-paragraph">Không có kết quả cho bộ lọc đã chọn.</p>
 <?php endif; ?>
 <?php unset($createUrl, $createLabel); ?>

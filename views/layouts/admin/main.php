@@ -5,17 +5,21 @@ $css = [
 $js = [
     'https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js',
     JS_URL . '/admin.js',
+    JS_URL . '/admin-seo.js',
+    JS_URL . '/admin-product-flags.js',
 ];
 
 $navLinks = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => APP_URL . '/admin'],
-    ['key' => 'categories', 'label' => 'Danh mục', 'url' => APP_URL . '/admin/categories'],
+    ['key' => 'categories', 'label' => 'Danh mục sản phẩm', 'url' => APP_URL . '/admin/categories'],
     ['key' => 'products', 'label' => 'Sản phẩm', 'url' => APP_URL . '/admin/products'],
     ['key' => 'news', 'label' => 'Tin tức / Blog', 'url' => APP_URL . '/admin/news'],
+    ['key' => 'news-categories', 'label' => 'Danh mục tin tức', 'url' => APP_URL . AdminNewsCategoryController::PATH],
     ['key' => 'reviews', 'label' => 'Đánh giá', 'url' => APP_URL . '/admin/reviews'],
     ['key' => 'contents', 'label' => 'Nội dung tĩnh', 'url' => APP_URL . '/admin/contents'],
     ['key' => 'leads', 'label' => 'Khách liên hệ', 'url' => APP_URL . '/admin/leads'],
-    ['key' => 'schema-page', 'label' => 'Schema Page', 'url' => APP_URL . '/admin/schema-page'],
+    ['key' => 'seo', 'label' => 'SEO', 'url' => APP_URL . SeoAdminQuery::PATH],
+    ['key' => 'schema-page', 'label' => 'SEO trang cố định', 'url' => APP_URL . '/admin/schema-page'],
 ];
 ?>
 <div class="min-h-screen flex bg-surface m-0 p-0">

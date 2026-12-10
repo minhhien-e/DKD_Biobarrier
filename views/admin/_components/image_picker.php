@@ -35,11 +35,15 @@ $hasImage = $previewSrc !== '';
                 Chọn ảnh mới từ máy tính
                 <input type="file"
                        name="<?= e($pickerFileName) ?>"
-                       accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                       accept="<?= e(implode(',', array_unique(UPLOAD_IMAGE_TYPES))) ?>"
+                       data-image-max-bytes="<?= (int) UPLOAD_MAX_BYTES ?>"
                        data-image-input
                        class="hidden">
             </label>
-            <p class="text-xs text-slate-500 m-0">Hỗ trợ JPG, PNG, WebP, GIF, SVG (tối đa 5MB). Bỏ trống để giữ ảnh hiện tại.</p>
+            <p class="text-xs text-slate-500 m-0">
+                <?= e(strtoupper(implode(', ', array_keys(UPLOAD_IMAGE_TYPES)))) ?>, tối đa <?= e(round(UPLOAD_MAX_BYTES / 1048576, 2)) ?> MB.
+                Bỏ trống để giữ ảnh hiện tại.
+            </p>
             <p data-image-error class="text-xs text-red-600 font-medium hidden m-0"></p>
         </div>
     </div>

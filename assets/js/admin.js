@@ -1,8 +1,6 @@
 // ========================================================
 // 2. Xem trước ảnh ngay lập tức & kiểm tra định dạng / 5MB
 // ========================================================
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
 document.addEventListener('DOMContentLoaded', () => {
     if (!window.tinymce) return;
@@ -77,12 +75,18 @@ document.addEventListener('submit', async (event) => {
     }
 });
 
-document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
-    const name = form.elements.name;
+document.addEventListener('change', (event) => {
+    const filter = event.target.closest('select[data-admin-auto-filter]');
+    filter?.form?.requestSubmit();
+});
+
+document.querySelectorAll('[data-slug-check]').forEach((form) => {
+    const sourceField = form.dataset.slugSource;
+    const source = form.elements.namedItem(sourceField);
     const slug = form.elements.slug;
-    const message = form.querySelector('[data-product-slug-message]');
-    let lastName = name.value.trim();
-    let automatic = true;
+    const message = form.querySelector('[data-slug-message]');
+    let lastSource = source.value.trim();
+    let automatic = !slug.value.trim();
     let revision = 0;
     let pending = null;
     let waitingToSubmit = false;
@@ -105,14 +109,14 @@ document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
     };
 
     const checkSlug = (candidate = '') => {
-        const productName = name.value.trim();
-        if (!productName) return;
+        const title = source.value.trim();
+        if (!title && !candidate) return;
 
         const requestId = ++revision;
-        const url = new URL(form.dataset.productSlugCheck, window.location.href);
-        url.searchParams.set('name', productName);
+        const url = new URL(form.dataset.slugCheck, window.location.href);
+        url.searchParams.set(sourceField, title);
         if (candidate) url.searchParams.set('slug', candidate);
-        if (form.dataset.productId) url.searchParams.set('id', form.dataset.productId);
+        if (form.dataset.slugEntityId) url.searchParams.set('id', form.dataset.slugEntityId);
 
         pending = fetch(url, { headers: { Accept: 'application/json' } })
             .then(async (response) => {
@@ -123,7 +127,7 @@ document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
                     slug.value = result.slug;
                     showError(result.error || '');
                 } else if (response.status === 422) {
-                    showError(result.errors?.slug || result.errors?.name || result.detail || 'Slug không hợp lệ.');
+                    showError(result.errors?.slug || result.errors?.[sourceField] || result.detail || 'Slug không hợp lệ.');
                 } else {
                     showError('Chưa kiểm tra được slug. Server sẽ kiểm tra khi lưu.', false);
                 }
@@ -136,11 +140,11 @@ document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
             });
     };
 
-    name.addEventListener('input', clearCheck);
-    name.addEventListener('blur', () => {
-        const current = name.value.trim();
-        if (current === lastName) return;
-        lastName = current;
+    source.addEventListener('input', clearCheck);
+    source.addEventListener('blur', () => {
+        const current = source.value.trim();
+        if (current === lastSource && slug.value.trim()) return;
+        lastSource = current;
         checkSlug(automatic ? '' : slug.value.trim());
     });
 
@@ -149,7 +153,7 @@ document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
         clearCheck();
     });
     slug.addEventListener('blur', () => {
-        if (!automatic) checkSlug(slug.value.trim());
+        checkSlug(slug.value.trim());
     });
 
     form.addEventListener('submit', async (event) => {
@@ -180,18 +184,18 @@ document.addEventListener('change', (e) => {
     const file = input.files?.[0];
     if (!file) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    if (file.type && !input.accept.split(',').includes(file.type)) {
         if (errorEl) {
-            errorEl.textContent = 'Định dạng ảnh không hợp lệ. Vui lòng chọn JPG, PNG, WebP, SVG hoặc GIF.';
+            errorEl.textContent = 'Định dạng ảnh không được hỗ trợ.';
             errorEl.classList.remove('hidden');
         }
         input.value = '';
         return;
     }
 
-    if (file.size > MAX_SIZE_BYTES) {
+    if (file.size > Number(input.dataset.imageMaxBytes)) {
         if (errorEl) {
-            errorEl.textContent = 'Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh nhẹ hơn.';
+            errorEl.textContent = 'Dung lượng ảnh vượt quá giới hạn.';
             errorEl.classList.remove('hidden');
         }
         input.value = '';

@@ -4,9 +4,15 @@ class ReviewRepository extends BasePdoRepository implements ReviewRepositoryInte
 {
     protected string $table = 'reviews';
 
-    public function search(string $term): array
+    public function search(string $term, ?int $productId = null): array
     {
-        return $this->findTextMatches('author', $term);
+        return $this->findTextMatches('author', $term, 'product_id', $productId === null ? null : [$productId]);
+    }
+
+    protected function selectSql(): string
+    {
+        return 'SELECT reviews.*, products.name AS product_name
+                FROM reviews LEFT JOIN products ON products.id = reviews.product_id';
     }
 
     public function findById(int $id): ?Review
@@ -35,7 +41,8 @@ class ReviewRepository extends BasePdoRepository implements ReviewRepositoryInte
             author: (string) $row['author'],
             customer_type: (string) ($row['customer_type'] ?? ''),
             rating: (int) ($row['rating'] ?? 5),
-            productId: isset($row['product_id']) ? (int) $row['product_id'] : null
+            productId: isset($row['product_id']) ? (int) $row['product_id'] : null,
+            productName: (string) ($row['product_name'] ?? '')
         );
     }
 }

@@ -17,8 +17,8 @@ class LeadRepository implements LeadSubmissionRepositoryInterface, AdminLeadRepo
                 LEFT JOIN `products` p ON p.id = l.product_id';
         $params = [];
         if ($searchTerm !== '') {
-            $sql .= " WHERE l.fullname LIKE :search ESCAPE '!'";
-            $params['search'] = SqlLike::contains($searchTerm);
+            $sql .= ' WHERE ' . SqlLike::match('l.fullname');
+            $params[] = SqlLike::contains($searchTerm);
         }
 
         $statement = $this->pdo->prepare($sql . ' ORDER BY l.created_at DESC, l.id DESC');

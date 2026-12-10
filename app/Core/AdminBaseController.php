@@ -45,9 +45,13 @@ abstract class AdminBaseController extends ViewController
         exit;
     }
 
-    protected function slugify(string $text): string
+    /** @param array{slug: string, error: ?string} $result */
+    protected function respondToSlugCheck(array $result): void
     {
-        return SlugGenerator::fromText($text);
+        http_response_code($result['error'] === null ? 200 : 409);
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
     }
 
     protected function searchTerm(): string
@@ -55,6 +59,12 @@ abstract class AdminBaseController extends ViewController
         $query = $_GET['q'] ?? '';
 
         return is_string($query) ? trim($query) : '';
+    }
+
+    protected function queryId(string $name): ?int
+    {
+        $id = filter_var($_GET[$name] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : $id;
     }
 
     protected function renderAdmin(string $view, array $data = [], ?string $layout = 'layouts/admin/main.php'): void

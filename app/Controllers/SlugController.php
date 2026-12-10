@@ -5,14 +5,9 @@ class SlugController
     public function __construct(
         private CategoryRepositoryInterface $categoryRepository,
         private ProductController $productController,
-        private ProductDetailController $productDetailController
+        private ProductDetailController $productDetailController,
+        private NewsRepositoryInterface $newsRepository
     ) {
-    }
-
-    public static function url(object|string $target): string
-    {
-        $slug = is_string($target) ? $target : (string) $target->slug;
-        return url($slug);
     }
 
     public function resolve(string $slug): void
@@ -22,6 +17,14 @@ class SlugController
             return;
         }
 
-        $this->productDetailController->index($slug);
+        try {
+            $this->productDetailController->index($slug);
+        } catch (NotFoundException $exception) {
+            $news = $this->newsRepository->findBySlug(rawurldecode($slug));
+            if ($news === null) {
+                throw $exception;
+            }
+            header('Location: ' . entity_url($news), true, 301);
+        }
     }
 }

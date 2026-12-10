@@ -37,12 +37,36 @@ abstract class BasePdoRepository
         return "SELECT * FROM `{$this->table}`";
     }
 
-    protected function findTextMatches(string $column, string $term): array
+    /** @param int[]|null $filterIds */
+    protected function findTextMatches(
+        string $column,
+        string $term,
+        ?string $filterColumn = null,
+        ?array $filterIds = null
+    ): array
     {
-        $statement = $this->pdo->prepare(
-            $this->selectSql() . " WHERE `{$this->table}`.`{$column}` LIKE :search ESCAPE '!' ORDER BY `{$this->table}`.id ASC"
-        );
-        $statement->execute(['search' => SqlLike::contains($term)]);
+        if ($filterIds === []) {
+            return [];
+        }
+
+        $where = [];
+        $params = [];
+        if ($term !== '') {
+            $where[] = SqlLike::match("`{$this->table}`.`{$column}`");
+            $params[] = SqlLike::contains($term);
+        }
+        if ($filterColumn !== null && $filterIds !== null) {
+            $placeholders = implode(', ', array_fill(0, count($filterIds), '?'));
+            $where[] = "`{$this->table}`.`{$filterColumn}` IN ({$placeholders})";
+            array_push($params, ...$filterIds);
+        }
+        if ($where === []) {
+            return $this->findAll();
+        }
+
+        $sql = $this->selectSql() . ' WHERE ' . implode(' AND ', $where) . " ORDER BY `{$this->table}`.id ASC";
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
 
         return array_map($this->hydrate(...), $statement->fetchAll());
     }

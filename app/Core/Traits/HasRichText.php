@@ -4,7 +4,7 @@ trait HasRichText
 {
     public static function sanitizeRichText(string $html): string
     {
-        return trim($html);
+        return RichText::sanitize(trim($html));
     }
 
     public static function richTextToPlainText(string $html): string

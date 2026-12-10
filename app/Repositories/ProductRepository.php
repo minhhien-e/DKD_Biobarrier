@@ -4,15 +4,25 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
 {
     protected string $table = 'products';
 
-    public function search(string $term): array
+    public function search(string $term, ?array $categoryIds = null): array
     {
-        return $this->findTextMatches('name', $term);
+        return $this->findTextMatches('name', $term, 'category_id', $categoryIds);
     }
 
     protected function selectSql(): string
     {
         return 'SELECT products.*, categories.name AS category_name
                 FROM products LEFT JOIN categories ON categories.id = products.category_id';
+    }
+
+    public function searchCatalog(string $term): array
+    {
+        $condition = SqlLike::any(['products.name', 'products.short_description'], accentSensitive: true);
+        $stmt = $this->pdo->prepare($this->selectSql() . ' WHERE ' . $condition . ' ORDER BY products.id ASC');
+        $pattern = SqlLike::contains($term);
+        $stmt->execute([$pattern, $pattern]);
+
+        return array_map($this->hydrate(...), $stmt->fetchAll());
     }
 
     public function findByCategoryId(int $categoryId, ?int $limit = null): array
@@ -69,8 +79,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             return 0;
         }
 
-        $this->pdo->beginTransaction();
-        try {
+        return PdoTransaction::run($this->pdo, function () use ($items): int {
             $updated = 0;
             foreach ($items as $item) {
                 $fields = $item['fields'];
@@ -80,12 +89,8 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
                 $this->update((int) $item['id'], $fields);
                 $updated++;
             }
-            $this->pdo->commit();
             return $updated;
-        } catch (Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
-        }
+        });
     }
 
     protected function hydrate(array $row): Product

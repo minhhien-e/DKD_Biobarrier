@@ -13,7 +13,6 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Services/SchemaBuilders/',
         APP_PATH . '/Services/Interfaces/',
         APP_PATH . '/Exceptions/',
-        APP_PATH . '/Exceptions/',
         APP_PATH . '/Repositories/',
         APP_PATH . '/Repositories/Interfaces/',
         APP_PATH . '/Helpers/',
@@ -33,6 +32,7 @@ require_once APP_PATH . '/Helpers/url.php';
 
 $container = new Container();
 $container->instance(Container::class, $container);
+$container->singleton(Router::class, Router::class);
 
 // ========================================
 // ĐĂNG KÝ DEPENDENCIES (Interface -> Class)

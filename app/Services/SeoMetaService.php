@@ -13,11 +13,35 @@ class SeoMetaService implements SeoMetaServiceInterface
         return $meta?->isActive ? $meta : null;
     }
 
-    public function findForTarget(SeoSchemaType $type, string $key, ?string $legacyPath = null): ?SeoMeta
+    public function findForTarget(SeoSchemaType $type, string $key, ?string $legacyPath = null, ?BaseEntity $entity = null): ?SeoMeta
     {
         $meta = $this->repository->findForTarget($type, $key);
         if ($meta === null && $type !== SeoSchemaType::Page && $legacyPath !== null && $legacyPath !== '') {
-            return $this->repository->findForTarget(SeoSchemaType::Page, $legacyPath);
+            $meta = $this->repository->findForTarget(SeoSchemaType::Page, $legacyPath);
+        }
+
+        return $this->resolveEntry($meta, $type, $entity);
+    }
+
+    public function findForTargets(array $targets): array
+    {
+        $stored = $this->repository->findAllByTarget();
+        $result = [];
+        foreach ($targets as $target) {
+            $type = $target->type->value;
+            $meta = $stored[$type][$target->key] ?? $stored[SeoSchemaType::Page->value][$target->legacyKey() ?? ''] ?? null;
+            $result[$type][$target->key] = $this->resolveEntry($meta, $target->type, $target->entity);
+        }
+        return $result;
+    }
+
+    private function resolveEntry(?SeoMeta $meta, SeoSchemaType $type, ?BaseEntity $entity): ?SeoMeta
+    {
+        if ($meta?->isGenerated && $entity !== null) {
+            $defaults = $this->buildDefaults($type, $entity);
+            $defaults->id = $meta->id;
+            $defaults->isActive = $meta->isActive;
+            return $defaults;
         }
 
         return $meta;
@@ -60,24 +84,40 @@ class SeoMetaService implements SeoMetaServiceInterface
             return false;
         }
 
+        $meta = $this->buildDefaults($type, $entity);
+        return $this->repository->saveForTarget($type, $meta->targetKey, [
+            'title' => $meta->title,
+            'description' => $meta->description,
+            'canonical_url' => $meta->canonicalUrl,
+            'robots' => $meta->robots,
+            'og_title' => $meta->ogTitle,
+            'og_description' => $meta->ogDescription,
+            'og_image' => $meta->ogImage,
+            'is_active' => 1,
+            'is_generated' => 1,
+        ]);
+    }
+
+    public function buildDefaults(SeoSchemaType $type, BaseEntity $entity): SeoMeta
+    {
         [$name, $rawDescription, $rawImage, $url] = match (true) {
             $entity instanceof Product => [
                 $entity->name,
                 $entity->shortDescription !== '' ? $entity->shortDescription : $entity->getDescriptionText(),
                 $entity->image,
-                SlugController::url($entity),
+                entity_url($entity),
             ],
             $entity instanceof Category => [
                 $entity->name,
                 $entity->description,
                 $entity->image,
-                SlugController::url($entity),
+                entity_url($entity),
             ],
             $entity instanceof News => [
                 $entity->title,
                 $entity->description !== '' ? $entity->description : trim(strip_tags($entity->content)),
                 $entity->image,
-                SlugController::url($entity),
+                entity_url($entity),
             ],
             default => ['', '', '', ''],
         };
@@ -89,16 +129,17 @@ class SeoMetaService implements SeoMetaServiceInterface
         $canonicalUrl = seo_absolute_url($url, allowFragment: false) ?? '';
         $ogImage = $rawImage !== '' ? (seo_absolute_url($rawImage, allowFragment: true) ?? '') : '';
 
-        return $this->saveForTarget($type, (string) $entity->id, [
-            'title' => $title,
-            'description' => $description,
-            'canonical_url' => $this->truncate($canonicalUrl, 500),
-            'robots' => 'index,follow',
-            'og_title' => $ogTitle,
-            'og_description' => $description,
-            'og_image' => $this->truncate($ogImage, 500),
-            'is_active' => '1',
-        ]);
+        return new SeoMeta(
+            targetKey: (string) $entity->id,
+            title: $title,
+            description: $description,
+            canonicalUrl: $this->truncate($canonicalUrl, 500),
+            ogTitle: $ogTitle,
+            ogDescription: $description,
+            ogImage: $this->truncate($ogImage, 500),
+            type: $type,
+            isGenerated: true
+        );
     }
 
     private function truncate(string $value, int $limit): string

@@ -36,18 +36,24 @@ class SeoSchemaService
             return null;
         }
 
-        foreach ($this->builders as $key => $builder) {
-            if ($key === $type->value && $builder->getType() === $type) {
-                return $builder->build($entity, $targetKey);
-            }
-        }
-
-        return null;
+        $builder = $this->builders[$type->value] ?? null;
+        return $builder?->getType() === $type ? $builder->build($entity, $targetKey) : null;
     }
 
     public function findForTarget(SeoSchemaType $type, string $targetKey): ?SeoSchema
     {
         return $this->isValidTarget($type, $targetKey) ? $this->repository->findForTarget($type, $targetKey) : null;
+    }
+
+    public function findAllByTarget(): array
+    {
+        return $this->repository->findAllByTarget();
+    }
+
+    public function isValidDocument(string $jsonLd): bool
+    {
+        $document = $this->decodeDocument($jsonLd);
+        return $document !== null && $this->encodeDocument($document) !== null;
     }
 
     public function saveForTarget(SeoSchemaType $type, string $targetKey, string $jsonLd): bool
@@ -57,6 +63,11 @@ class SeoSchemaService
             && $document !== null
             && $this->encodeDocument($document) !== null
             && $this->repository->saveForTarget($type, $targetKey, $jsonLd);
+    }
+
+    public function useGeneratedForTarget(SeoSchemaType $type, string $targetKey): bool
+    {
+        return $this->isValidTarget($type, $targetKey) && $this->repository->deleteForTarget($type, $targetKey);
     }
 
     private function isValidTarget(SeoSchemaType $type, string $targetKey): bool

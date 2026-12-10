@@ -4,9 +4,7 @@ class AdminSeoSchemaController extends AdminBaseController
 {
     public function __construct(
         private SeoSchemaService $service,
-        private CategoryRepositoryInterface $categoryRepository,
-        private NewsRepositoryInterface $newsRepository,
-        private SeoMetaServiceInterface $seoMetaService
+        private AdminSeoEditor $editor
     ) {
         parent::__construct();
     }
@@ -26,9 +24,7 @@ class AdminSeoSchemaController extends AdminBaseController
             'schemaPages' => $pages,
             'schemaPageKey' => $pageKey,
             'schemaContentKey' => $page['section'],
-            'schemaEntry' => $this->service->findForTarget(SeoSchemaType::Page, $pageKey),
-            'metadataEntry' => $this->seoMetaService->findForTarget(SeoSchemaType::Page, $pageKey),
-            'jsonLdDefaults' => $this->service->build(SeoSchemaType::Page, targetKey: $pageKey),
+            ...$this->editor->viewData(SeoSchemaType::Page, $pageKey),
         ]);
     }
 
@@ -41,7 +37,7 @@ class AdminSeoSchemaController extends AdminBaseController
         }
 
         $this->saveSchema(SeoSchemaType::Page, $pageKey);
-        $this->redirect('/admin/schema-page/' . $pageKey);
+        $this->redirect(SeoAdminQuery::editorPath('/admin/schema-page/' . $pageKey, SeoAdminQuery::context($_POST['seo_context'] ?? ''), 'entity-json-ld'));
     }
 
     public function updateEntity(string $type, string $id): void
@@ -49,11 +45,7 @@ class AdminSeoSchemaController extends AdminBaseController
         $this->verifyCsrf();
         $schemaType = SeoSchemaType::tryFrom($type);
         $entityId = (int) $id;
-        [$entity, $section] = match ($schemaType) {
-            SeoSchemaType::Category => [$this->categoryRepository->findById($entityId), 'categories'],
-            SeoSchemaType::News => [$this->newsRepository->findById($entityId), 'news'],
-            default => [null, null],
-        };
+        [$entity, $section] = $this->editor->resolveEntity($schemaType, $entityId);
 
         if ($entity === null || $section === null) {
             $this->flash('error', 'Không tìm thấy đối tượng để lưu JSON-LD.');
@@ -61,13 +53,33 @@ class AdminSeoSchemaController extends AdminBaseController
         }
 
         $this->saveSchema($schemaType, (string) $entity->id);
-        $this->redirect('/admin/' . $section . '/edit/' . $entity->id . '#entity-json-ld');
+        $anchor = $schemaType === SeoSchemaType::Product ? 'product-json-ld' : 'entity-json-ld';
+        $this->redirect(SeoAdminQuery::editorPath('/admin/' . $section . '/edit/' . $entity->id, SeoAdminQuery::context($_POST['seo_context'] ?? ''), $anchor));
+    }
+
+    public function updateProduct(string $id): void
+    {
+        $this->updateEntity(SeoSchemaType::Product->value, $id);
     }
 
     private function saveSchema(SeoSchemaType $type, string $key): void
     {
+        if (($_POST['schema_mode'] ?? '') === 'auto') {
+            $saved = $this->service->useGeneratedForTarget($type, $key);
+            if ($saved) {
+                unset($_SESSION['_seo_schema_draft']);
+            }
+            $this->flash($saved ? 'success' : 'error', $saved ? 'Đã chuyển sang schema tự sinh.' : 'Không thể đổi sang schema tự sinh.');
+            return;
+        }
+
         $jsonLd = $_POST['json_ld'] ?? '';
         $saved = is_string($jsonLd) && $this->service->saveForTarget($type, $key, trim($jsonLd));
+        if ($saved) {
+            unset($_SESSION['_seo_schema_draft']);
+        } elseif (is_string($jsonLd) && strlen($jsonLd) <= 65536) {
+            $_SESSION['_seo_schema_draft'] = ['type' => $type->value, 'key' => $key, 'value' => $jsonLd];
+        }
         $this->flash(
             $saved ? 'success' : 'error',
             $saved ? 'Đã lưu JSON-LD.' : 'Không lưu được. Hãy nhập JSON-LD hợp lệ.'

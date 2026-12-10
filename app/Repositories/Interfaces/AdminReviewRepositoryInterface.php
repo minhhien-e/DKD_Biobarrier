@@ -5,5 +5,5 @@ interface AdminReviewRepositoryInterface extends ReadableRepositoryInterface, Wr
     public function findById(int $id): ?Review;
 
     /** @return Review[] */
-    public function search(string $term): array;
+    public function search(string $term, ?int $productId = null): array;
 }

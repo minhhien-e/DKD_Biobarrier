@@ -7,7 +7,8 @@ class InputValidator
     {
         $errors = [];
         foreach ($rules as $field => $label) {
-            if (trim((string) ($input[$field] ?? '')) === '') {
+            $value = $input[$field] ?? '';
+            if (!is_scalar($value) || trim((string) $value) === '') {
                 $errors[$field] = "{$label} là bắt buộc.";
             }
         }

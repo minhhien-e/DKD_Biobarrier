@@ -2,6 +2,37 @@
 
 class SlugGenerator
 {
+    public static function isReservedPublicSlug(string $slug): bool
+    {
+        return in_array(strtolower($slug), ['admin', 'gioi-thieu', 'san-pham', 'tin-tuc', 'index.php', 'robots.txt', 'sitemap.xml'], true);
+    }
+
+    public static function candidate(mixed $slug, string $source): string
+    {
+        if (!is_string($slug)) {
+            throw new ValidationException('Slug không hợp lệ.', ['slug' => 'Nhập slug dưới dạng văn bản.']);
+        }
+        $candidate = trim($slug);
+        if ($candidate === '') {
+            $candidate = rtrim(substr(self::fromText($source), 0, 255), '-');
+        }
+        if (strlen($candidate) > 255 || !preg_match('/^[a-z0-9][a-z0-9._-]*$/iD', $candidate)) {
+            throw new ValidationException('Slug không hợp lệ.', [
+                'slug' => 'Chỉ dùng chữ không dấu, số, dấu chấm, gạch dưới và gạch ngang. Tối đa 255 ký tự.',
+            ]);
+        }
+        return $candidate;
+    }
+
+    /** @param array{slug: string, error: ?string} $result */
+    public static function requireAvailable(array $result): string
+    {
+        if ($result['error'] !== null) {
+            throw new ValidationException($result['error'], ['slug' => $result['error']]);
+        }
+        return $result['slug'];
+    }
+
     public static function fromText(string $text): string
     {
         $map = [

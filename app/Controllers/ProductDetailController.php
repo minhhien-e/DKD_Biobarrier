@@ -11,6 +11,7 @@ class ProductDetailController extends BaseController
         ProductServiceInterface $productService,
         NewsServiceInterface $newsService,
         private ReviewServiceInterface $reviewService,
+        private CategoryServiceInterface $categoryService,
         ?SeoSchemaService $seoSchemaService = null
     ) {
         parent::__construct($layoutService, $seoMetaService, $seoSchemaService);
@@ -24,14 +25,10 @@ class ProductDetailController extends BaseController
         $product->reviews = $this->reviewService->getProductReviews((int) $product->id);
 
         $this->render('product_detail.php', [
-            'pageTitle' => $product->name . ' - ' . APP_NAME,
-            'metaDescription' => $product->shortDescription !== ''
-                ? $product->shortDescription
-                : 'Thông tin chi tiết sản phẩm ' . $product->name . ' của ' . APP_NAME . '.',
-            'ogImage' => $product->image,
             'breadcrumbs' => [
                 ['name' => 'Trang chủ', 'url' => APP_URL . '/'],
                 ['name' => 'Sản phẩm', 'url' => APP_URL . '/san-pham'],
+                ...$this->categoryService->getCategoryBreadcrumbs($product->getCategoryId()),
                 ['name' => $product->name],
             ],
             'product' => $product,

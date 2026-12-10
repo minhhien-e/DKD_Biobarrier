@@ -41,6 +41,13 @@ if (!function_exists('normalize_request_path')) {
     }
 }
 
+function entity_url(Category|Product|News $entity): string
+{
+    return $entity instanceof News
+        ? APP_URL . '/tin-tuc/' . rawurlencode($entity->slug)
+        : url($entity->slug);
+}
+
 function seo_absolute_url(string $value, bool $allowFragment = true): ?string
 {
     $value = trim($value);

@@ -18,7 +18,8 @@ class Review extends BaseEntity
         string $author = '',
         string $customer_type = '',
         int $rating = 5,
-        public ?int $productId = null
+        public ?int $productId = null,
+        public string $productName = ''
     ) {
         parent::__construct($id);
         $this->image = $image;

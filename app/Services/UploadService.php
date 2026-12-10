@@ -2,14 +2,35 @@
 
 class UploadService implements ImageUploader
 {
-    /** @var string[] */
-    private array $allowedExtensions;
-    private int $maxBytes;
+    /** @var string[]|null */
+    private ?array $pendingFiles = null;
 
-    public function __construct()
+    public function uploadOrKeep(?array $file, mixed $existing): string
     {
-        $this->allowedExtensions = UPLOAD_ALLOWED_EXTENSIONS;
-        $this->maxBytes = UPLOAD_MAX_BYTES;
+        if (!is_string($existing)) {
+            throw new ValidationException('Đường dẫn ảnh không hợp lệ.', ['image' => 'Giá trị ảnh phải là văn bản.']);
+        }
+        return $this->upload($file) ?? trim($existing);
+    }
+
+    public function withRollback(callable $operation): mixed
+    {
+        if ($this->pendingFiles !== null) {
+            return $operation();
+        }
+        $this->pendingFiles = [];
+        try {
+            return $operation();
+        } catch (Throwable $exception) {
+            foreach ($this->pendingFiles as $path) {
+                if (is_file($path) && !unlink($path)) {
+                    error_log('Could not remove failed image upload: ' . $path);
+                }
+            }
+            throw $exception;
+        } finally {
+            $this->pendingFiles = null;
+        }
     }
 
     /**
@@ -19,36 +40,44 @@ class UploadService implements ImageUploader
      */
     public function upload(?array $file): ?string
     {
-        if (empty($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($error === UPLOAD_ERR_NO_FILE) {
             return null;
         }
+        if ($error !== UPLOAD_ERR_OK) {
+            throw new ValidationException('Không thể nhận ảnh tải lên.', ['image' => 'Kiểm tra dung lượng hoặc chọn lại tệp.']);
+        }
 
-        if (($file['size'] ?? 0) > $this->maxBytes) {
-            $maxMegabytes = rtrim(rtrim(number_format($this->maxBytes / 1024 / 1024, 2, '.', ''), '0'), '.');
+        if (($file['size'] ?? 0) > UPLOAD_MAX_BYTES) {
+            $maxMegabytes = round(UPLOAD_MAX_BYTES / 1048576, 2);
             throw new ValidationException("Ảnh vượt quá dung lượng tối đa {$maxMegabytes}MB.", [
                 'image' => 'Dung lượng ảnh vượt quá giới hạn cho phép.',
             ]);
         }
 
         $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
-        if (!in_array($ext, $this->allowedExtensions, true)) {
+        $source = (string) ($file['tmp_name'] ?? '');
+        if (!isset(UPLOAD_IMAGE_TYPES[$ext]) || !is_uploaded_file($source)
+            || (new finfo(FILEINFO_MIME_TYPE))->file($source) !== UPLOAD_IMAGE_TYPES[$ext]) {
             throw new InvalidDataException(
-                'Định dạng ảnh không hợp lệ (chỉ hỗ trợ ' . implode(', ', $this->allowedExtensions) . ').'
+                'Định dạng ảnh không hợp lệ (chỉ hỗ trợ ' . implode(', ', array_keys(UPLOAD_IMAGE_TYPES)) . ').'
             );
         }
 
-        $uploadDir = ROOT_PATH . '/assets/uploads';
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0775, true);
+        if (!is_dir(UPLOAD_PATH) && !mkdir(UPLOAD_PATH, 0775, true) && !is_dir(UPLOAD_PATH)) {
+            throw new InvalidDataException('Không thể tạo thư mục lưu ảnh.');
         }
 
         $filename = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $target = $uploadDir . '/' . $filename;
+        $target = UPLOAD_PATH . '/' . $filename;
 
-        if (!move_uploaded_file((string) $file['tmp_name'], $target)) {
+        if (!move_uploaded_file($source, $target)) {
             throw new InvalidDataException('Không thể lưu file tải lên.');
         }
 
+        if ($this->pendingFiles !== null) {
+            $this->pendingFiles[] = $target;
+        }
         return 'assets/uploads/' . $filename;
     }
 

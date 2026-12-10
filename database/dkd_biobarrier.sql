@@ -18,6 +18,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS `categories`;
 CREATE TABLE `categories` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `parent_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
     `description` TEXT NOT NULL,
@@ -25,7 +26,9 @@ CREATE TABLE `categories` (
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_categories_slug` (`slug`)
+    UNIQUE KEY `uq_categories_slug` (`slug`),
+    KEY `idx_categories_parent_id` (`parent_id`),
+    CONSTRAINT `fk_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `image`) VALUES
@@ -67,8 +70,24 @@ INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `sku`, `short_descr
 -- 3. BẢNG NEWS (Blog làm đẹp / Tin tức)
 -- ========================================================
 DROP TABLE IF EXISTS `news`;
+DROP TABLE IF EXISTS `news_categories`;
+CREATE TABLE `news_categories` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `parent_id` INT UNSIGNED NULL,
+    `name` VARCHAR(255) NOT NULL,
+    `slug` VARCHAR(255) NOT NULL,
+    `description` TEXT NOT NULL,
+    `image` VARCHAR(500) NOT NULL DEFAULT '',
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_news_categories_slug` (`slug`),
+    KEY `idx_news_categories_parent_id` (`parent_id`),
+    CONSTRAINT `fk_news_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `news` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `category_id` INT UNSIGNED NULL,
     `title` VARCHAR(500) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
     `description` TEXT NOT NULL,
@@ -78,7 +97,9 @@ CREATE TABLE `news` (
     `location` VARCHAR(150) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_news_slug` (`slug`)
+    UNIQUE KEY `uq_news_slug` (`slug`),
+    KEY `idx_news_category_id` (`category_id`),
+    CONSTRAINT `fk_news_article_category` FOREIGN KEY (`category_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `news` (`id`, `title`, `slug`, `description`, `content`, `image`, `published_at`, `location`) VALUES
@@ -122,7 +143,7 @@ CREATE TABLE `site_contents` (
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `subtitle` VARCHAR(255) NOT NULL DEFAULT '',
     `paragraphs` JSON NULL,
-    `quote` TEXT NOT NULL DEFAULT '',
+    `quote` TEXT NOT NULL DEFAULT (''),
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `meta` JSON NULL,
     `is_visible` TINYINT(1) NOT NULL DEFAULT 1,
@@ -210,6 +231,7 @@ CREATE TABLE `seo_metas` (
     `og_description` VARCHAR(320) NOT NULL DEFAULT '',
     `og_image` VARCHAR(500) NOT NULL DEFAULT '',
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `is_generated` TINYINT(1) NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),

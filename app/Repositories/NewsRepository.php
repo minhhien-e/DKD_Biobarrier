@@ -4,9 +4,15 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
 {
     protected string $table = 'news';
 
-    public function search(string $term): array
+    public function search(string $term, ?array $categoryIds = null): array
     {
-        return $this->findTextMatches('title', $term);
+        return $this->findTextMatches('title', $term, 'category_id', $categoryIds);
+    }
+
+    protected function selectSql(): string
+    {
+        return 'SELECT news.*, news_categories.name AS category_name
+                FROM news LEFT JOIN news_categories ON news_categories.id = news.category_id';
     }
 
     public function findById(int $id): ?News
@@ -31,7 +37,9 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
             slug: (string) $row['slug'],
             publishedAt: (string) ($row['published_at'] ?? ''),
             location: (string) ($row['location'] ?? ''),
-            content: (string) ($row['content'] ?? '')
+            content: (string) ($row['content'] ?? ''),
+            categoryId: isset($row['category_id']) ? (int) $row['category_id'] : null,
+            categoryName: (string) ($row['category_name'] ?? '')
         );
     }
 }

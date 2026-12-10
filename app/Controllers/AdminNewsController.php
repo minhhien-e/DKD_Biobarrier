@@ -3,29 +3,32 @@
 class AdminNewsController extends AdminBaseController
 {
     private AdminNewsRepositoryInterface $newsRepository;
-    private ImageUploader $uploadService;
 
     public function __construct(
         AdminNewsRepositoryInterface $newsRepository,
-        ImageUploader $uploadService,
-        private SeoSchemaService $seoSchemaService,
-        private SeoMetaServiceInterface $seoMetaService
+        private AdminSeoEditor $seoEditor,
+        private NewsCategoryService $categoryService,
+        private AdminNewsService $adminNewsService,
+        private AdminBatchDeleteService $deleteService
     ) {
         parent::__construct();
         $this->newsRepository = $newsRepository;
-        $this->uploadService = $uploadService;
     }
 
     public function index(): void
     {
         $search = $this->searchTerm();
+        $rootId = $this->queryId('category_id');
+        $roots = $this->categoryService->getRootCategoryTree();
+        $categoryIds = $rootId === null ? null : ($roots[$rootId] ?? null)?->getSubtreeIds() ?? [];
         $this->renderAdmin('admin/news/index.php', [
             'pageTitle' => 'Quản lý Tin tức - ' . APP_NAME,
             'pageHeading' => 'Quản lý Tin tức / Blog',
             'activeMenu' => 'news',
-            'newsList' => $search === '' ? $this->newsRepository->findAll() : $this->newsRepository->search($search),
+            'newsList' => $this->newsRepository->search($search, $categoryIds),
             'searchTerm' => $search,
             'searchLabel' => 'Tiêu đề bài viết',
+            'listFilter' => AdminCategoryList::filter($roots, $rootId),
         ]);
     }
 
@@ -36,32 +39,21 @@ class AdminNewsController extends AdminBaseController
             'pageHeading' => 'Thêm bài viết mới',
             'activeMenu' => 'news',
             'news' => null,
+            'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
+    }
+
+    public function checkSlug(): void
+    {
+        $this->respondToSlugCheck(
+            $this->adminNewsService->checkSlug($_GET['title'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'))
+        );
     }
 
     public function store(): void
     {
         $this->verifyCsrf();
-        InputValidator::required($_POST, ['title' => 'Tiêu đề', 'content' => 'Nội dung']);
-
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($title);
-        $image = $this->uploadService->upload($_FILES['image_file'] ?? null) ?: trim((string) ($_POST['image'] ?? ''));
-
-        $newId = $this->newsRepository->create([
-            'title' => $title,
-            'slug' => $slug,
-            'description' => trim((string) ($_POST['description'] ?? '')),
-            'content' => trim((string) ($_POST['content'] ?? '')),
-            'image' => $image,
-            'published_at' => trim((string) ($_POST['published_at'] ?? '')),
-            'location' => trim((string) ($_POST['location'] ?? '')),
-        ]);
-
-        $created = $this->newsRepository->findById($newId);
-        if ($created !== null) {
-            $this->seoMetaService->generateDefaultsForEntity(SeoSchemaType::News, $created);
-        }
+        $this->adminNewsService->saveForm($_POST, $_FILES);
 
         $this->flash('success', 'Đã thêm bài viết mới.');
         $this->redirect('/admin/news');
@@ -80,31 +72,15 @@ class AdminNewsController extends AdminBaseController
             'pageHeading' => 'Chỉnh sửa bài viết',
             'activeMenu' => 'news',
             'news' => $news,
-            'schemaEntry' => $this->seoSchemaService->findForTarget(SeoSchemaType::News, (string) $news->id),
-            'metadataEntry' => $this->seoMetaService->findForTarget(SeoSchemaType::News, (string) $news->id, $news->slug),
-            'jsonLdDefaults' => $this->seoSchemaService->build(SeoSchemaType::News, $news),
+            'categoryTree' => $this->categoryService->getCategoryTree(),
+            ...$this->seoEditor->viewData(SeoSchemaType::News, (string) $news->id, $news),
         ]);
     }
 
     public function update(string $id): void
     {
         $this->verifyCsrf();
-        InputValidator::required($_POST, ['title' => 'Tiêu đề', 'content' => 'Nội dung']);
-
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($title);
-        $uploaded = $this->uploadService->upload($_FILES['image_file'] ?? null);
-        $image = $uploaded ?: trim((string) ($_POST['image'] ?? ''));
-
-        $this->newsRepository->update((int) $id, [
-            'title' => $title,
-            'slug' => $slug,
-            'description' => trim((string) ($_POST['description'] ?? '')),
-            'content' => trim((string) ($_POST['content'] ?? '')),
-            'image' => $image,
-            'published_at' => trim((string) ($_POST['published_at'] ?? '')),
-            'location' => trim((string) ($_POST['location'] ?? '')),
-        ]);
+        $this->adminNewsService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', 'Đã cập nhật bài viết.');
         $this->redirect('/admin/news');
@@ -113,8 +89,7 @@ class AdminNewsController extends AdminBaseController
     public function delete(string $id): void
     {
         $this->verifyCsrf();
-        $newsId = (int) $id;
-        $this->newsRepository->delete($newsId);
+        $this->deleteService->delete('news', [$id]);
         $this->flash('success', 'Đã xóa bài viết.');
         $this->redirect('/admin/news');
     }

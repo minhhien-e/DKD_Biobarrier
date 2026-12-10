@@ -1,13 +1,19 @@
 <?php
 /** @var Product|null $product */
-/** @var Category[] $categories */
+/** @var Category[] $categoryTree */
 $isEdit = $product !== null;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
 ?>
+<?php if ($isEdit): ?>
+    <div class="mb-3">
+        <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost">Đánh giá sản phẩm</a>
+    </div>
+<?php endif; ?>
 <div class="max-w-3xl admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
-        data-product-slug-check="<?= e(APP_URL . '/admin/products/check-slug') ?>"
-        data-product-id="<?= e($product?->id ?? '') ?>">
+        data-slug-check="<?= e(APP_URL . '/admin/products/check-slug') ?>"
+        data-slug-source="name"
+        data-slug-entity-id="<?= e($product?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -21,20 +27,19 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
                 <input type="text" id="product-slug" name="slug" maxlength="255"
                     value="<?= e($isEdit ? $product->slug : '') ?>" class="admin-input"
                     aria-describedby="product-slug-message">
-                <p id="product-slug-message" class="admin-field-error" data-product-slug-message aria-live="polite" hidden></p>
+                <p id="product-slug-message" class="admin-field-error" data-slug-message aria-live="polite" hidden></p>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label">Danh mục</label>
-                <select name="category_id" class="admin-input">
+                <label for="product-category" class="admin-label">Danh mục</label>
+                <select id="product-category" name="category_id" class="admin-input">
                     <option value="">-- Chọn danh mục --</option>
-                    <?php foreach ($categories as $cat): ?>
-                        <option value="<?= (int) $cat->id ?>" <?= ($isEdit && $product->categoryId === $cat->id) ? 'selected' : '' ?>>
-                            <?= e($cat->name) ?>
-                        </option>
-                    <?php endforeach; ?>
+                    <?php
+                    $selectedCategoryId = $product?->categoryId;
+                    require VIEWS_PATH . '/admin/_components/category_options.php';
+                    ?>
                 </select>
             </div>
 
@@ -81,7 +86,7 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
 
         <div>
             <label class="admin-label">Thư viện ảnh (chọn nhiều ảnh mới hoặc mỗi dòng 1 URL)</label>
-            <input type="file" name="gallery_files[]" accept="image/*" multiple class="text-sm mb-2">
+            <input type="file" name="gallery_files[]" accept="<?= e(implode(',', array_unique(UPLOAD_IMAGE_TYPES))) ?>" multiple class="text-sm mb-2">
             <textarea name="gallery_text" rows="3" placeholder="Mỗi dòng 1 đường dẫn ảnh" class="admin-input"><?= e($isEdit ? implode("\n", $product->gallery) : '') ?></textarea>
         </div>
 
@@ -93,7 +98,7 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
     </form>
 </div>
 <?php if ($isEdit):
-    $schemaAction = APP_URL . '/admin/products/schema/' . $product->id;
+    $schemaAction = APP_URL . '/admin/seo-schema/entity/product/' . $product->id;
     $metadataAction = APP_URL . '/admin/seo-schema/entity/product/' . $product->id . '/metadata';
     $schemaSectionId = 'product-json-ld';
     require VIEWS_PATH . '/admin/_components/seo.php';

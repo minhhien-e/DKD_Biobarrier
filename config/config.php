@@ -14,7 +14,7 @@ define('STORAGE_PATH', ROOT_PATH . '/storage');
 define('LOG_PATH', STORAGE_PATH . '/logs');
 define('CACHE_PATH', STORAGE_PATH . '/cache');
 
-define('PUBLIC_PATH', ROOT_PATH . '/public');
+define('PUBLIC_PATH', ROOT_PATH);
 define('ASSETS_PATH', PUBLIC_PATH . '/assets');
 
 define('CSS_PATH', ASSETS_PATH . '/css');
@@ -53,9 +53,10 @@ $uploadExtensions = $uploadExtensions !== false && trim($uploadExtensions) !== '
         static fn(string $extension): string => strtolower(trim($extension)),
         explode(',', $uploadExtensions)
     )))
-    : ['jpg', 'jpeg', 'png', 'webp', 'svg', 'gif'];
+    : ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
-define('UPLOAD_ALLOWED_EXTENSIONS', $uploadExtensions);
+$imageMimeTypes = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif'];
+define('UPLOAD_IMAGE_TYPES', array_intersect_key($imageMimeTypes, array_flip($uploadExtensions)));
 define('UPLOAD_MAX_BYTES', max(1, (int) (getenv('UPLOAD_MAX_BYTES') ?: 5 * 1024 * 1024)));
 
 // ========================================

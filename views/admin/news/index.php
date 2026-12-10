@@ -20,6 +20,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                 <th>ID</th>
                 <th>Ảnh</th>
                 <th>Tiêu đề</th>
+                <th>Danh mục</th>
                 <th>Ngày / Địa điểm</th>
                 <th class="text-right">Thao tác</th>
             </tr>
@@ -35,6 +36,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                         <img src="<?= e($item->image) ?>" alt="" class="w-14 h-10 rounded-lg object-cover block" width="56" height="40">
                     </td>
                     <td class="font-semibold text-dark max-w-md"><?= e($item->title) ?></td>
+                    <td class="text-paragraph"><?= e($item->categoryName ?: '—') ?></td>
                     <td class="text-paragraph whitespace-nowrap">
                         <?= e($item->publishedAt) ?><br>
                         <span class="text-xs"><?= e($item->location) ?></span>

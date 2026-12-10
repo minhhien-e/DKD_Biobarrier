@@ -13,6 +13,21 @@
         <?= e($heading) ?>
     </h1>
 
+    <?php if (!empty($subcategories)): ?>
+        <nav aria-label="Danh mục con" class="mb-8">
+            <ul class="flex flex-wrap gap-3">
+                <?php foreach ($subcategories as $subcategory): ?>
+                    <li>
+                        <a href="<?= e(entity_url($subcategory)) ?>"
+                            class="inline-block rounded-lg border border-gray-300 px-4 py-2 text-dark transition-colors hover:text-secondary">
+                            <?= e($subcategory->name) ?>
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+    <?php endif; ?>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
         <?php foreach ($products as $product): ?>
             <?php require VIEWS_PATH . '/components/cards/product_card.php'; ?>

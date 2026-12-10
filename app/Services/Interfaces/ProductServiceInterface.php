@@ -5,6 +5,9 @@ interface ProductServiceInterface
     /** @return Product[] */
     public function getAllProducts(): array;
 
+    /** @return Product[] */
+    public function searchCatalog(string $term): array;
+
     public function getProductById(int $id): Product;
 
     public function getProductBySlug(string $slug): Product;

@@ -33,6 +33,22 @@ class SeoSchemaRepository
         ]);
     }
 
+    /** @return array<string, array<string, SeoSchema>> */
+    public function findAllByTarget(): array
+    {
+        $entries = [];
+        foreach ($this->pdo->query('SELECT id, type, target_key, json_ld, is_active FROM seo_schema') as $row) {
+            $entries[$row['type']][$row['target_key']] = $this->hydrate($row);
+        }
+        return $entries;
+    }
+
+    public function deleteForTarget(SeoSchemaType $type, string $targetKey): bool
+    {
+        $statement = $this->pdo->prepare('DELETE FROM seo_schema WHERE type = ? AND target_key = ?');
+        return $statement->execute([$type->value, $targetKey]);
+    }
+
     private function hydrate(array $row): SeoSchema
     {
         return new SeoSchema(

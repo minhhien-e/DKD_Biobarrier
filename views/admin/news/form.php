@@ -2,31 +2,47 @@
 /** @var News|null $news */
 $isEdit = $news !== null;
 $action = $isEdit ? APP_URL . '/admin/news/update/' . (int) $news->id : APP_URL . '/admin/news/store';
+$publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
 ?>
 <div class="max-w-3xl admin-card p-6">
-    <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
+    <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
+        data-slug-check="<?= e(APP_URL . '/admin/news/check-slug') ?>" data-slug-source="title"
+        data-slug-entity-id="<?= e($news?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
         <div>
             <label class="admin-label">Tiêu đề bài viết *</label>
-            <input type="text" name="title" required value="<?= e($isEdit ? $news->title : '') ?>" class="admin-input">
+            <input type="text" name="title" required maxlength="500" value="<?= e($isEdit ? $news->title : '') ?>" class="admin-input">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-                <label class="admin-label">Slug (tự tạo nếu trống)</label>
-                <input type="text" name="slug" value="<?= e($isEdit ? $news->slug : '') ?>" class="admin-input">
+                <label class="admin-label" for="news-slug">Slug (tự tạo nếu trống)</label>
+                <input type="text" id="news-slug" name="slug" maxlength="255"
+                    value="<?= e($news?->slug ?? '') ?>" class="admin-input" aria-describedby="news-slug-message">
+                <p id="news-slug-message" class="admin-field-error" data-slug-message aria-live="polite" hidden></p>
             </div>
 
             <div>
-                <label class="admin-label">Ngày đăng</label>
-                <input type="text" name="published_at" placeholder="VD: 22 tháng 11, 2025" value="<?= e($isEdit ? $news->publishedAt : '') ?>" class="admin-input">
+                <label class="admin-label" for="news-published-at">Ngày đăng</label>
+                <input type="date" id="news-published-at" name="published_at" value="<?= e($publishedDate) ?>" class="admin-input">
             </div>
 
             <div>
                 <label class="admin-label">Địa điểm</label>
                 <input type="text" name="location" placeholder="VD: TP Hồ Chí Minh" value="<?= e($isEdit ? $news->location : '') ?>" class="admin-input">
             </div>
+        </div>
+
+        <div>
+            <label for="news-category" class="admin-label">Danh mục tin tức</label>
+            <select id="news-category" name="category_id" class="admin-input">
+                <option value="">Chưa gán danh mục</option>
+                <?php
+                $selectedCategoryId = $news?->categoryId;
+                require VIEWS_PATH . '/admin/_components/category_options.php';
+                ?>
+            </select>
         </div>
 
         <div>

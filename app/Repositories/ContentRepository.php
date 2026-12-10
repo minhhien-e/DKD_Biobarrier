@@ -26,7 +26,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
         }
 
         $pattern = SqlLike::contains($searchTerm);
-        $sql = "SELECT * FROM `site_contents` WHERE title LIKE ? ESCAPE '!'";
+        $sql = 'SELECT * FROM `site_contents` WHERE ' . SqlLike::match('title');
         $params = [$pattern];
         if ($labels !== []) {
             $cases = [];
@@ -35,7 +35,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
                 $params[] = $key;
                 $params[] = $label;
             }
-            $sql .= ' OR (CASE section_key ' . implode(' ', $cases) . " END) LIKE ? ESCAPE '!'";
+            $sql .= ' OR ' . SqlLike::match('CASE section_key ' . implode(' ', $cases) . ' END');
             $params[] = $pattern;
         }
         $statement = $this->pdo->prepare($sql . ' ORDER BY id ASC');

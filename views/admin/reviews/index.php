@@ -1,7 +1,8 @@
 <?php
 $total = count($reviews);
 $unitLabel = 'đánh giá';
-$createUrl = APP_URL . '/admin/reviews/create';
+$createUrl = APP_URL . '/admin/reviews/create'
+    . ($selectedProductId !== null ? '?product_id=' . $selectedProductId : '');
 $createLabel = '+ Thêm đánh giá';
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
@@ -20,6 +21,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                 <th>ID</th>
                 <th>Avatar</th>
                 <th>Khách hàng</th>
+                <th>Sản phẩm</th>
                 <th>Nội dung</th>
                 <th>Sao</th>
                 <th class="text-right">Thao tác</th>
@@ -38,6 +40,15 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                     <td class="whitespace-nowrap">
                         <strong class="text-dark"><?= e($rv->author) ?></strong><br>
                         <span class="text-xs text-secondary"><?= e($rv->customer_type) ?></span>
+                    </td>
+                    <td>
+                        <?php if ($rv->productId !== null): ?>
+                            <a class="text-secondary font-semibold" href="<?= e(APP_URL . '/admin/products/edit/' . $rv->productId) ?>">
+                                <?= e($rv->productName) ?>
+                            </a>
+                        <?php else: ?>
+                            <span class="text-paragraph">Đánh giá chung</span>
+                        <?php endif; ?>
                     </td>
                     <td class="max-w-md text-paragraph"><?= e($rv->content) ?></td>
                     <td class="font-bold text-secondary"><?= (int) $rv->rating ?> ★</td>

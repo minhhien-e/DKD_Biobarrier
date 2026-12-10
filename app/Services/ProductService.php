@@ -11,6 +11,11 @@ class ProductService implements ProductServiceInterface
         return $this->productRepository->findAll();
     }
 
+    public function searchCatalog(string $term): array
+    {
+        return $term === '' ? $this->getAllProducts() : $this->productRepository->searchCatalog($term);
+    }
+
     public function getProductById(int $id): Product
     {
         $product = $this->productRepository->findById($id);
@@ -40,7 +45,6 @@ class ProductService implements ProductServiceInterface
             return $this->productRepository->findExcludingId($product->id, $limit);
         }
 
-        // Preserve array_slice behavior for callers that pass a negative limit.
         $related = array_filter(
             $this->productRepository->findAll(),
             fn(Product $item) => $item->id !== $product->id

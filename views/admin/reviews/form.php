@@ -1,6 +1,7 @@
 <?php
 /** @var Review|null $review */
 $isEdit = $review !== null;
+$selectedProductId = $isEdit ? $review->productId : ($selectedProductId ?? null);
 $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP_URL . '/admin/reviews/store';
 ?>
 <div class="max-w-2xl admin-card p-6">
@@ -24,7 +25,7 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
             <select name="product_id" class="admin-input">
                 <option value="">Đánh giá chung</option>
                 <?php foreach ($products as $product): ?>
-                    <option value="<?= (int) $product->id ?>" <?= $review?->productId === $product->id ? 'selected' : '' ?>>
+                    <option value="<?= (int) $product->id ?>" <?= $selectedProductId === $product->id ? 'selected' : '' ?>>
                         <?= e($product->name) ?>
                     </option>
                 <?php endforeach; ?>
@@ -51,7 +52,7 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
 
         <?php
         $submitLabel = $isEdit ? 'Cập nhật' : 'Lưu đánh giá';
-        $cancelUrl = APP_URL . '/admin/reviews';
+        $cancelUrl = APP_URL . '/admin/reviews' . ($selectedProductId !== null ? '?product_id=' . $selectedProductId : '');
         require VIEWS_PATH . '/admin/_components/form_actions.php';
         ?>
     </form>

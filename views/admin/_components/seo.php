@@ -1,155 +1,145 @@
 <?php
-/**
- * Unified SEO Card: Metadata (SEO) + Schema JSON-LD
- * @var string $schemaAction
- * @var string|null $metadataAction
- * @var SeoSchema|null $schemaEntry
- * @var SeoMeta|null $metadataEntry
- * @var array|null $jsonLdDefaults
- */
 $jsonLdValue = $schemaEntry?->jsonLd ?? '';
 $jsonLdIsActive = $schemaEntry?->isActive;
+$jsonLdDraft = $seoSchemaDraft;
 $jsonLdSubmitLabel = 'Lưu JSON-LD';
 $meta = $metadataEntry ?? null;
 $metaAction = $metadataAction ?? ($schemaAction . '/metadata');
 $schemaAnchor = $schemaSectionId ?? 'entity-json-ld';
+$overviewUrl = APP_URL . SeoAdminQuery::PATH . ($seoContext === '' ? '' : '?' . $seoContext);
+$checkUrl = APP_URL . SeoAdminQuery::PATH . '/check?' . http_build_query([
+    'type' => $seoTarget->type->value, 'key' => $seoTarget->key, 'seo_context' => $seoContext,
+]);
+
+$fieldGroups = [
+    'general' => [
+        'title' => ['Tiêu đề SEO', 'title', 'pageTitle', 255, false],
+        'description' => ['Mô tả SEO', 'description', 'metaDescription', 320, true],
+    ],
+    'open-graph' => [
+        'og_title' => ['Tiêu đề chia sẻ (og:title)', 'ogTitle', 'ogTitle', 255, false],
+        'og_description' => ['Mô tả chia sẻ (og:description)', 'ogDescription', 'ogDescription', 320, true],
+        'og_image' => ['URL ảnh chia sẻ (og:image)', 'ogImage', 'ogImage', 500, false],
+    ],
+    'advanced' => [
+        'canonical_url' => ['URL chuẩn (canonical)', 'canonicalUrl', 'canonicalUrl', 500, false],
+        'robots' => ['Robots', 'robots', 'metaRobots', 100, false],
+    ],
+];
+$draftActive = $seoMetaDraft['active'] ?? $meta?->isActive ?? true;
+$editableMeta = $meta?->isGenerated ? null : $meta;
+$baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 ?>
 <section id="<?= e($schemaAnchor) ?>" class="<?= e($schemaCardWidth ?? 'max-w-3xl') ?> mt-6 admin-card admin-seo-card" data-seo-card>
     <div class="admin-seo-card-header">
         <div>
             <h2>SEO</h2>
+            <a href="<?= e($seoTarget->url) ?>" class="admin-seo-url" target="_blank" rel="noopener">Xem website</a>
+            · <a href="<?= e($checkUrl) ?>" class="admin-seo-url">Kiểm tra HTML</a>
+            · <a href="<?= e($overviewUrl) ?>" class="admin-seo-url">Về Tổng quan</a>
         </div>
         <div class="admin-seo-tabs" role="tablist" aria-label="Cấu hình SEO">
-            <button type="button" role="tab" class="admin-seo-tab is-active" data-seo-tab="metadata" aria-selected="true">
+            <button type="button" role="tab" id="seo-metadata-tab" class="admin-seo-tab is-active" data-seo-tab="metadata" aria-controls="seo-metadata" aria-selected="true">
                 Metadata
             </button>
-            <button type="button" role="tab" class="admin-seo-tab" data-seo-tab="schema" aria-selected="false">
+            <button type="button" role="tab" id="<?= e($schemaAnchor . '-tab') ?>" class="admin-seo-tab" data-seo-tab="schema"
+                aria-controls="<?= e($schemaAnchor . '-panel') ?>" aria-selected="false" tabindex="-1">
                 Schema JSON-LD
             </button>
         </div>
     </div>
-
-    <!-- Tab 1: SEO Metadata -->
-    <div id="seo-metadata" data-seo-panel="metadata">
-        <form method="POST" action="<?= e($metaAction) ?>">
+    <div id="seo-metadata" data-seo-panel="metadata" role="tabpanel" aria-labelledby="seo-metadata-tab">
+        <form method="POST" action="<?= e($metaAction) ?>" data-seo-metadata="<?= e($baselineJson) ?>"
+            data-seo-base="<?= e(APP_URL . '/') ?>" <?= $seoMetaDraft === null ? '' : 'data-seo-draft' ?>>
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <input type="hidden" name="seo_context" value="<?= e($seoContext) ?>">
 
             <div class="admin-schema-header">
-                <div>
-                    <h2>SEO Metadata</h2>
-                    <p>Tùy chỉnh thẻ tiêu đề, mô tả tìm kiếm, Canonical và Open Graph chia sẻ mạng xã hội.</p>
-                </div>
+                <h2>Metadata</h2>
                 <span class="admin-schema-state">
-                    <?= $meta === null ? 'Mặc định' : ($meta->isActive ? 'Đang bật' : 'Đang tắt') ?>
+                    <?= ($meta?->isActive ?? true) ? (($meta?->isGenerated ?? true) ? 'Tự động' : 'Tùy chỉnh') : 'Đang tắt bản tùy chỉnh' ?>
                 </span>
             </div>
-
-            <div class="admin-schema-body flex flex-col gap-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="admin-label">Tiêu đề SEO (Title)</label>
-                        <input type="text" name="title" maxlength="255"
-                            value="<?= e($meta?->title ?? '') ?>"
-                            placeholder="Để trống để dùng tiêu đề mặc định"
-                            class="admin-input">
-                    </div>
-
-                    <div>
-                        <label class="admin-label">Robots</label>
-                        <input type="text" name="robots" maxlength="100"
-                            value="<?= e($meta?->robots ?? 'index,follow') ?>"
-                            placeholder="index,follow"
-                            class="admin-input">
-                    </div>
+            <div class="admin-schema-body admin-seo-editor">
+                <div class="admin-seo-fields">
+                    <button type="button" class="admin-btn-ghost"
+                        data-seo-suggest="<?= e(json_encode($seoSuggestions, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) ?>">
+                        Điền gợi ý từ nội dung
+                    </button>
+                    <?php foreach ($fieldGroups as $groupKey => $group): ?>
+                        <?php if ($groupKey === 'open-graph'): ?>
+                            <fieldset class="admin-seo-open-graph" id="seo-open-graph">
+                                <legend>Open Graph · Chia sẻ mạng xã hội</legend>
+                        <?php elseif ($groupKey === 'advanced'): ?>
+                            <details class="admin-seo-advanced" <?= array_intersect_key($seoMetaDraft['errors'] ?? [], $group) ? 'open' : '' ?>>
+                                <summary>Nâng cao · canonical và robots</summary>
+                        <?php endif; ?>
+                        <?php foreach ($group as $field => [$label, $property, $headKey, $limit, $multiline]): ?>
+                            <?php
+                            $id = 'seo-field-' . $field;
+                            $value = $seoMetaDraft['values'][$field] ?? $editableMeta?->$property ?? '';
+                            $fieldError = $seoMetaDraft['errors'][$field] ?? null;
+                            $effective = $seoEffective[$headKey] ?: ($field === 'robots' ? 'Mặc định của trình thu thập dữ liệu' : 'Không xuất thẻ');
+                            ?>
+                            <div>
+                                <label for="<?= e($id) ?>" class="admin-label"><?= e($label) ?></label>
+                                <?php if ($multiline): ?>
+                                    <textarea id="<?= e($id) ?>" name="<?= e($field) ?>" maxlength="<?= (int) $limit ?>"
+                                        rows="3" class="admin-input" aria-describedby="<?= e($id . '-hint') ?>"
+                                        <?= $fieldError === null ? '' : 'aria-invalid="true"' ?>><?= e($value) ?></textarea>
+                                <?php else: ?>
+                                    <input id="<?= e($id) ?>" name="<?= e($field) ?>" maxlength="<?= (int) $limit ?>"
+                                        type="text" value="<?= e($value) ?>" class="admin-input" aria-describedby="<?= e($id . '-hint') ?>"
+                                        <?= $fieldError === null ? '' : 'aria-invalid="true"' ?>>
+                                <?php endif; ?>
+                                <p id="<?= e($id . '-hint') ?>" class="admin-seo-field-hint">
+                                    <?php if ($fieldError !== null): ?>
+                                        <span class="admin-field-error"><?= e($fieldError) ?></span>
+                                    <?php endif; ?>
+                                    <span>Website đang dùng <?= e($effective) ?></span>
+                                </p>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($groupKey === 'open-graph'): ?>
+                            </fieldset>
+                        <?php elseif ($groupKey === 'advanced'): ?>
+                            </details>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                    <label class="flex items-center gap-2 text-sm font-semibold text-dark">
+                        <input type="checkbox" name="is_active" value="1" <?= $draftActive ? 'checked' : '' ?>>
+                        Dùng metadata tùy chỉnh trên website
+                    </label>
                 </div>
-
-                <div>
-                    <label class="admin-label">Mô tả SEO (Meta Description)</label>
-                    <textarea name="description" rows="3" maxlength="320"
-                        placeholder="Mô tả ngắn hiển thị trên kết quả tìm kiếm Google (tối đa 320 ký tự)"
-                        class="admin-input"><?= e($meta?->description ?? '') ?></textarea>
+                <div class="admin-seo-previews">
+                    <section class="admin-seo-preview" aria-label="Mô phỏng kết quả tìm kiếm">
+                        <h3>Mô phỏng kết quả tìm kiếm</h3>
+                        <p class="admin-seo-preview-title" data-seo-preview="pageTitle"><?= e($seoEffective['pageTitle']) ?></p>
+                        <p class="admin-seo-url" data-seo-preview="canonicalUrl"><?= e($seoEffective['canonicalUrl']) ?></p>
+                        <p data-seo-preview="metaDescription"><?= e($seoEffective['metaDescription']) ?></p>
+                    </section>
+                    <section class="admin-seo-preview" aria-label="Mô phỏng chia sẻ">
+                        <h3>Mô phỏng Open Graph</h3>
+                        <?php $shareImage = seo_absolute_url($seoEffective['ogImage']); ?>
+                        <img data-seo-preview="ogImage" <?= $shareImage !== null ? 'src="' . e($shareImage) . '"' : 'hidden' ?> alt="" loading="lazy">
+                        <p class="admin-seo-preview-title" data-seo-preview="ogTitle"><?= e($seoEffective['ogTitle']) ?></p>
+                        <p data-seo-preview="ogDescription"><?= e($seoEffective['ogDescription']) ?></p>
+                    </section>
+                    <p class="admin-seo-field-hint" data-seo-preview-state aria-live="polite">Đang xem dữ liệu đã lưu.</p>
                 </div>
-
-                <div>
-                    <label class="admin-label">URL chuẩn (Canonical URL)</label>
-                    <input type="text" name="canonical_url" maxlength="500"
-                        value="<?= e($meta?->canonicalUrl ?? '') ?>"
-                        placeholder="Để trống để tự dùng URL hiện tại của trang"
-                        class="admin-input">
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="admin-label">Open Graph Title (og:title)</label>
-                        <input type="text" name="og_title" maxlength="255"
-                            value="<?= e($meta?->ogTitle ?? '') ?>"
-                            placeholder="Để trống sẽ dùng Tiêu đề SEO"
-                            class="admin-input">
-                    </div>
-
-                    <div>
-                        <label class="admin-label">Ảnh chia sẻ (og:image)</label>
-                        <input type="text" name="og_image" maxlength="500"
-                            value="<?= e($meta?->ogImage ?? '') ?>"
-                            placeholder="URL ảnh chia sẻ Facebook / Zalo"
-                            class="admin-input">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="admin-label">Open Graph Description (og:description)</label>
-                    <textarea name="og_description" rows="2" maxlength="320"
-                        placeholder="Để trống sẽ dùng Mô tả SEO"
-                        class="admin-input"><?= e($meta?->ogDescription ?? '') ?></textarea>
-                </div>
-
-                <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
-                    <input type="checkbox" name="is_active" value="1" <?= ($meta === null || $meta->isActive) ? 'checked' : '' ?>>
-                    Kích hoạt Metadata này trên website
-                </label>
             </div>
-
             <footer class="admin-schema-footer justify-end border-t border-border">
                 <button type="submit" class="admin-btn-primary">Lưu Metadata</button>
             </footer>
         </form>
     </div>
-
-    <!-- Tab 2: Schema JSON-LD -->
-    <div data-seo-panel="schema" hidden>
+    <div id="<?= e($schemaAnchor . '-panel') ?>" data-seo-panel="schema" role="tabpanel" aria-labelledby="<?= e($schemaAnchor . '-tab') ?>" hidden>
         <form method="POST" action="<?= e($schemaAction) ?>">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <input type="hidden" name="seo_context" value="<?= e($seoContext) ?>">
             <?php require VIEWS_PATH . '/admin/_components/json_ld_editor.php'; ?>
         </form>
     </div>
 </section>
 
-<script>
-(() => {
-    const card = document.currentScript.previousElementSibling;
-    const tabs = Array.from(card.querySelectorAll('[data-seo-tab]'));
-    const panels = Array.from(card.querySelectorAll('[data-seo-panel]'));
-
-    const activate = (name) => {
-        tabs.forEach((tab) => {
-            const active = tab.dataset.seoTab === name;
-            tab.classList.toggle('is-active', active);
-            tab.setAttribute('aria-selected', String(active));
-        });
-        panels.forEach((panel) => {
-            panel.hidden = panel.dataset.seoPanel !== name;
-        });
-    };
-
-    tabs.forEach((tab) => {
-        tab.addEventListener('click', () => activate(tab.dataset.seoTab));
-    });
-
-    if (window.location.hash === '#seo-metadata') {
-        activate('metadata');
-    } else if (window.location.hash === '#<?= e($schemaAnchor) ?>') {
-        activate('schema');
-    }
-})();
-</script>
 <?php unset($metadataAction, $schemaSectionId, $schemaCardWidth); ?>

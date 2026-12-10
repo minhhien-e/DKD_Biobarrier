@@ -7,7 +7,8 @@ class AdminContentController extends AdminBaseController
 
     public function __construct(
         AdminContentRepositoryInterface $contentRepository,
-        ContentFormMapper $formMapper
+        ContentFormMapper $formMapper,
+        private ImageUploader $uploads
     ) {
         parent::__construct();
         $this->contentRepository = $contentRepository;
@@ -42,13 +43,13 @@ class AdminContentController extends AdminBaseController
         $row = $this->contentRepository->findRawByKey($key);
         $schema = ContentSchema::get($key);
 
-        if ($row === null || $schema === null) {
+        if ($schema === null) {
             $this->flash('error', 'Không tìm thấy mục nội dung cần chỉnh sửa.');
             $this->redirect('/admin/contents');
         }
 
         $data = [
-            'key' => (string) $row['section_key'],
+            'key' => $key,
             'title' => (string) ($row['title'] ?? ''),
             'subtitle' => (string) ($row['subtitle'] ?? ''),
             'paragraphs' => json_decode((string) ($row['paragraphs'] ?? '[]'), true) ?: [],
@@ -71,18 +72,22 @@ class AdminContentController extends AdminBaseController
     {
         $this->verifyCsrf();
 
-        $existing = $this->contentRepository->findRawByKey($key);
+        $existing = $this->contentRepository->findRawByKey($key) ?? [];
         $schema = ContentSchema::get($key);
-        if ($existing === null || $schema === null) {
+        if ($schema === null) {
             $this->flash('error', 'Không tìm thấy mục nội dung.');
             $this->redirect('/admin/contents');
         }
 
         try {
-            $payload = $this->formMapper->buildPayload($schema, $existing, $_POST, $_FILES);
-            $this->contentRepository->upsert($key, $payload);
+            $this->uploads->withRollback(function () use ($key, $schema, $existing): void {
+                $payload = $this->formMapper->buildPayload($schema, $existing, $_POST, $_FILES);
+                if (!$this->contentRepository->upsert($key, $payload)) {
+                    throw new RuntimeException('Không thể lưu nội dung.');
+                }
+            });
             $this->flash('success', 'Đã lưu thay đổi thành công!');
-        } catch (Throwable $e) {
+        } catch (AppException $e) {
             $this->flash('error', 'Lưu thất bại: ' . $e->getMessage());
         }
 

@@ -5,7 +5,8 @@ class AdminLeadController extends AdminBaseController
     private AdminLeadRepositoryInterface $leadRepository;
 
     public function __construct(
-        AdminLeadRepositoryInterface $leadRepository
+        AdminLeadRepositoryInterface $leadRepository,
+        private AdminBatchDeleteService $deleteService
     ) {
         parent::__construct();
         $this->leadRepository = $leadRepository;
@@ -36,7 +37,7 @@ class AdminLeadController extends AdminBaseController
     public function delete(string $id): void
     {
         $this->verifyCsrf();
-        $this->leadRepository->delete((int) $id);
+        $this->deleteService->delete('leads', [$id]);
         $this->flash('success', 'Đã xóa liên hệ.');
         $this->redirect('/admin/leads');
     }

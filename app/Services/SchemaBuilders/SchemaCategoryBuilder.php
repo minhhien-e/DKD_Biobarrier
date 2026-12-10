@@ -19,7 +19,7 @@ class SchemaCategoryBuilder implements SchemaBuilder
             '@type' => 'CollectionPage',
             'name' => $entity->name,
             'description' => $entity->description,
-            'url' => SlugController::url($entity),
+            'url' => entity_url($entity),
             'image' => seo_absolute_url($entity->image),
         ], static fn($value) => $value !== null && $value !== '');
 
@@ -30,7 +30,7 @@ class SchemaCategoryBuilder implements SchemaBuilder
                     '@type' => 'ListItem',
                     'position' => count($items) + 1,
                     'name' => $product->name,
-                    'url' => SlugController::url($product),
+                    'url' => entity_url($product),
                 ];
             }
 

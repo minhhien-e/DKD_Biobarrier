@@ -2,7 +2,7 @@
 /** @var Category $category */
 ?>
 <article class="relative overflow-hidden bg-white">
-    <a href="<?= e(SlugController::url($category)) ?>" class="block no-underline text-inherit">
+    <a href="<?= e(entity_url($category)) ?>" class="block no-underline text-inherit">
         <div class="w-full aspect-4/5 img-zoom">
             <img src="<?= e($category->image) ?>"
                 alt="<?= e($category->name) ?>" width="400" height="500"

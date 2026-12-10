@@ -15,6 +15,7 @@ $savedDocument = $hasSavedJsonLd ? json_decode($savedJsonLd) : null;
 $editorJsonLd = $hasSavedJsonLd
     ? ($savedDocument === null ? $savedJsonLd : (json_encode($savedDocument, $editorJsonFlags) ?: $savedJsonLd))
     : ($hasGeneratedJsonLd ? $generatedJsonLd : '');
+$hasDraft = isset($jsonLdDraft);
 $schemaState = match (true) {
     ($jsonLdIsActive ?? null) === false => 'Đang tắt',
     $hasSavedJsonLd => 'Bản tùy chỉnh',
@@ -28,21 +29,30 @@ $schemaDescription = match (true) {
     default => 'Chưa có JSON-LD cho mục này.',
 };
 ?>
-<section class="admin-card admin-schema-editor">
+<section class="admin-card admin-schema-editor" data-json-ld-editor <?= $hasDraft ? 'data-json-ld-draft' : '' ?>>
     <header class="admin-schema-header">
         <div>
             <h2>Schema JSON-LD</h2>
             <p><?= e($schemaDescription) ?></p>
         </div>
-        <span class="admin-schema-state" data-json-ld-state><?= e($schemaState) ?></span>
+        <span class="admin-schema-state" data-json-ld-state <?= $hasDraft ? 'data-draft' : '' ?>>
+            <?= e($hasDraft ? 'Bản nháp chưa lưu' : $schemaState) ?>
+        </span>
     </header>
 
     <div class="admin-schema-body">
         <textarea name="<?= e($jsonLdFieldName ?? 'json_ld') ?>" rows="9"
             data-json-ld-value class="admin-input admin-schema-input" aria-label="Mã JSON-LD"
-            spellcheck="false" autocapitalize="off" autocomplete="off"><?= e($editorJsonLd) ?></textarea>
+            spellcheck="false" autocapitalize="off" autocomplete="off"><?= e($jsonLdDraft ?? $editorJsonLd) ?></textarea>
     </div>
     <p data-json-ld-status role="status" class="admin-schema-feedback" hidden></p>
+
+    <?php if ($hasGeneratedJsonLd): ?>
+        <details class="admin-seo-advanced admin-seo-template">
+            <summary>Xem mẫu JSON-LD tự sinh</summary>
+            <pre><?= e($generatedJsonLd) ?></pre>
+        </details>
+    <?php endif; ?>
 
     <?php if ($hasGeneratedJsonLd || isset($jsonLdSubmitLabel)): ?>
         <footer class="admin-schema-footer">
@@ -51,67 +61,13 @@ $schemaDescription = match (true) {
                     class="admin-btn-ghost">Tạo từ dữ liệu đã lưu</button>
             <?php endif; ?>
             <?php if (isset($jsonLdSubmitLabel)): ?>
-                <button type="submit" data-json-ld-save class="admin-btn-primary" disabled><?= e($jsonLdSubmitLabel) ?></button>
+                <button type="submit" data-json-ld-save class="admin-btn-primary" <?= $hasDraft ? '' : 'disabled' ?>><?= e($jsonLdSubmitLabel) ?></button>
+                <?php if ($hasSavedJsonLd && $hasGeneratedJsonLd): ?>
+                    <button type="submit" name="schema_mode" value="auto" data-json-ld-auto class="admin-btn-ghost">
+                        Dùng schema tự động
+                    </button>
+                <?php endif; ?>
             <?php endif; ?>
         </footer>
     <?php endif; ?>
 </section>
-<script>
-(() => {
-    const component = document.currentScript.previousElementSibling;
-    const generator = component.querySelector('[data-json-ld-generate]');
-    const editor = component.querySelector('[data-json-ld-value]');
-    const status = component.querySelector('[data-json-ld-status]');
-    const state = component.querySelector('[data-json-ld-state]');
-    const save = component.querySelector('[data-json-ld-save]');
-    const initialValue = editor.value;
-    const savedState = state.textContent;
-
-    const showStatus = (message, error = false) => {
-        status.textContent = message;
-        status.toggleAttribute('data-error', error);
-        status.hidden = false;
-    };
-
-    editor.addEventListener('input', () => {
-        const changed = editor.value !== initialValue;
-        state.textContent = changed ? 'Chưa lưu' : savedState;
-        state.toggleAttribute('data-draft', changed);
-        if (save) save.disabled = !changed;
-        editor.removeAttribute('aria-invalid');
-        status.hidden = true;
-    });
-
-    generator?.addEventListener('click', () => {
-        const value = generator.dataset.jsonLdGenerate.replace(/\r\n?/g, '\n');
-        if (editor.value === value) {
-            showStatus('Mẫu tự sinh đã có trong ô JSON-LD.');
-            return;
-        }
-        if (editor.value.trim() && editor.value !== initialValue
-            && !window.confirm('Thay nội dung chưa lưu trong ô JSON-LD bằng mẫu tự sinh?')) return;
-        editor.value = value;
-        editor.dispatchEvent(new Event('input', { bubbles: true }));
-        editor.focus();
-        editor.setSelectionRange(0, 0);
-        editor.scrollTop = 0;
-        showStatus(value === initialValue ? 'Đã khôi phục mẫu tự sinh.' : 'Đã điền mẫu tự sinh vào ô JSON-LD.');
-    });
-
-    editor.form?.addEventListener('submit', (event) => {
-        try {
-            const document = JSON.parse(editor.value);
-            const nodes = Array.isArray(document) ? document : [document];
-            if (!nodes.length || !nodes.every(node => node && typeof node === 'object'
-                && !Array.isArray(node) && Object.keys(node).length > 0)) {
-                throw new Error();
-            }
-        } catch {
-            event.preventDefault();
-            editor.setAttribute('aria-invalid', 'true');
-            showStatus('JSON-LD chưa hợp lệ. Kiểm tra cú pháp trước khi lưu.', true);
-            editor.focus();
-        }
-    });
-})();
-</script>

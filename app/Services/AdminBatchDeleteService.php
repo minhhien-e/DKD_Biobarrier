@@ -8,17 +8,18 @@ class AdminBatchDeleteService
         private AdminCategoryRepositoryInterface $categoryRepository,
         private AdminNewsRepositoryInterface $newsRepository,
         private AdminReviewRepositoryInterface $reviewRepository,
-        private AdminLeadRepositoryInterface $leadRepository
+        private AdminLeadRepositoryInterface $leadRepository,
+        private NewsCategoryRepository $newsCategoryRepository
     ) {
     }
 
     /** @param array<int, mixed> $rawIds */
     public function delete(string $entity, array $rawIds): int
     {
-        $ids = array_values(array_unique(array_filter(
-            array_map('intval', $rawIds),
-            static fn(int $id): bool => $id > 0
-        )));
+        $ids = array_values(array_unique(array_filter(array_map(
+            static fn(mixed $id): int|false => filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]),
+            $rawIds
+        ))));
 
         if ($ids === []) {
             return 0;
@@ -28,6 +29,7 @@ class AdminBatchDeleteService
             'products' => [$this->productRepository, SeoSchemaType::Product],
             'categories' => [$this->categoryRepository, SeoSchemaType::Category],
             'news' => [$this->newsRepository, SeoSchemaType::News],
+            'news_categories' => [$this->newsCategoryRepository, null],
             'reviews' => [$this->reviewRepository, null],
             'leads' => [$this->leadRepository, null],
             default => [null, null],
@@ -37,20 +39,15 @@ class AdminBatchDeleteService
             return 0;
         }
 
-        $this->pdo->beginTransaction();
-        try {
+        return PdoTransaction::run($this->pdo, function () use ($repository, $seoType, $ids): int {
             $deleted = $repository->deleteMany($ids);
 
             if ($seoType !== null && $deleted > 0) {
                 $this->cleanupSeoRecords($seoType, $ids);
             }
 
-            $this->pdo->commit();
             return $deleted;
-        } catch (Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
-        }
+        });
     }
 
     /** @param int[] $ids */

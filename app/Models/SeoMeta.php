@@ -12,7 +12,8 @@ class SeoMeta extends BaseEntity
         public string $ogDescription = '',
         public string $ogImage = '',
         public bool $isActive = true,
-        public SeoSchemaType $type = SeoSchemaType::Page
+        public SeoSchemaType $type = SeoSchemaType::Page,
+        public bool $isGenerated = false
     ) {
         parent::__construct($id);
     }

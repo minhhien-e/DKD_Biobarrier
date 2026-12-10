@@ -4,6 +4,9 @@ interface AdminCategoryRepositoryInterface extends ReadableRepositoryInterface, 
 {
     public function findById(int $id): ?Category;
 
-    /** @return Category[] */
-    public function search(string $term): array;
+    /**
+     * @param int[]|null $ids
+     * @return Category[]
+     */
+    public function search(string $term, ?array $ids = null): array;
 }

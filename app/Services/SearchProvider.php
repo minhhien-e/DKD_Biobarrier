@@ -8,35 +8,22 @@ class SearchProvider implements SearchProviderInterface
 
     public function search(string $table, array $columns, string $term, int $limit): array
     {
-        $allowedTables = ['products', 'categories', 'news'];
-        if (!in_array($table, $allowedTables, true) || $columns === []) {
+        $allowedColumns = [
+            'products' => ['name', 'slug', 'description', 'short_description'],
+            'categories' => ['name', 'slug', 'description'],
+            'news' => ['title', 'slug', 'description', 'content'],
+        ];
+        if (!isset($allowedColumns[$table]) || $columns === [] || $limit < 1 || array_diff($columns, $allowedColumns[$table])) {
             return [];
         }
 
-        $conditions = implode(' OR ', array_map(
-            static fn(string $column): string => "`$column` LIKE :term",
-            $columns
-        ));
-        try {
-            $stmt = $this->pdo->prepare(
-                "SELECT * FROM `$table` WHERE $conditions ORDER BY `id` DESC LIMIT :limit"
-            );
-        } catch (PDOException $exception) {
-            // Cho phép autocomplete hoạt động trước khi migration bổ sung cột mới được chạy.
-            if ($table !== 'products' || !in_array('short_description', $columns, true)) {
-                throw $exception;
-            }
-            $columns = array_values(array_diff($columns, ['short_description']));
-            $conditions = implode(' OR ', array_map(
-                static fn(string $column): string => "`$column` LIKE :term",
-                $columns
-            ));
-            $stmt = $this->pdo->prepare(
-                "SELECT * FROM `products` WHERE $conditions ORDER BY `id` DESC LIMIT :limit"
-            );
+        $conditions = SqlLike::any(array_map(static fn(string $column): string => "`$column`", $columns));
+        $stmt = $this->pdo->prepare("SELECT * FROM `$table` WHERE $conditions ORDER BY `id` DESC LIMIT ?");
+        $pattern = SqlLike::contains($term);
+        for ($i = 1; $i <= count($columns); $i++) {
+            $stmt->bindValue($i, $pattern, PDO::PARAM_STR);
         }
-        $stmt->bindValue(':term', '%' . $term . '%', PDO::PARAM_STR);
-        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(count($columns) + 1, $limit, PDO::PARAM_INT);
         $stmt->execute();
 
         return $stmt->fetchAll();
