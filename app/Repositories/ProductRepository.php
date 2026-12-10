@@ -4,6 +4,11 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
 {
     protected string $table = 'products';
 
+    public function search(string $term): array
+    {
+        return $this->findTextMatches('name', $term);
+    }
+
     protected function selectSql(): string
     {
         return 'SELECT products.*, categories.name AS category_name
@@ -57,6 +62,32 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
         return $row === null ? null : $this->hydrate($row);
     }
 
+    /** @param array<int, array{id: int, fields: array<string, mixed>}> $items */
+    public function batchUpdate(array $items): int
+    {
+        if ($items === []) {
+            return 0;
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            $updated = 0;
+            foreach ($items as $item) {
+                $fields = $item['fields'];
+                if ($fields === []) {
+                    continue;
+                }
+                $this->update((int) $item['id'], $fields);
+                $updated++;
+            }
+            $this->pdo->commit();
+            return $updated;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
     protected function hydrate(array $row): Product
     {
         $rawGallery = json_decode((string) ($row['gallery'] ?? '[]'), true);
@@ -76,7 +107,8 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             isNew: (bool) $row['is_new'],
             isHot: (bool) $row['is_hot'],
             gallery: $gallery,
-            categoryName: (string) ($row['category_name'] ?? '')
+            categoryName: (string) ($row['category_name'] ?? ''),
+            sku: (string) ($row['sku'] ?? '')
         );
     }
 }

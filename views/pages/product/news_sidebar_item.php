@@ -2,7 +2,7 @@
 /** @var News $newsItem */
 ?>
 <article>
-    <a href="<?= e($newsItem->getUrl()) ?>"
+    <a href="<?= e(SlugController::url($newsItem)) ?>"
         class="group flex items-start gap-4 no-underline">
         <div class="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface img-zoom">
             <img src="<?= e($newsItem->image) ?>"

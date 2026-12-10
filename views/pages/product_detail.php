@@ -21,6 +21,10 @@ $gallery = $product->gallery;
                 <?= e($product->getFormattedPrice()) ?>
             </h2>
 
+            <?php if ($product->sku !== ''): ?>
+                <p class="m-0 text-small">SKU <?= e($product->sku) ?></p>
+            <?php endif; ?>
+
             <div class="m-0 leading-relaxed">
                 <?= e($product->shortDescription) ?>
             </div>
@@ -58,10 +62,12 @@ $gallery = $product->gallery;
 
         <div class="lg:col-span-6" data-product-gallery>
             <div class="relative w-full aspect-4/5 max-h-[560px] bg-surface overflow-hidden">
-                <img data-gallery-main src="<?= e($gallery[0]) ?>"
-                    alt="<?= e($product->name) ?>"
-                    class="w-full h-full object-cover block" width="500" height="560" fetchpriority="high"
-                    decoding="async">
+                <?php if ($gallery !== []): ?>
+                    <img data-gallery-main src="<?= e($gallery[0]) ?>"
+                        alt="<?= e($product->name) ?>"
+                        class="w-full h-full object-cover block" width="500" height="560" fetchpriority="high"
+                        decoding="async">
+                <?php endif; ?>
 
                 <?php if (count($gallery) > 1): ?>
                     <div class="absolute top-6 right-5 z-10 flex flex-col gap-3">
@@ -90,6 +96,13 @@ $gallery = $product->gallery;
             <?php require __DIR__ . '/product/latest_news_sidebar.php'; ?>
         </div>
     </div>
+
+    <?php if (($reviewsSummary = $product->getReviewSummary()) !== null):
+        $reviews = $product->reviews;
+        $reviewsTitle = 'Đánh giá sản phẩm';
+        $reviewsSingleRow = false;
+        require VIEWS_PATH . '/components/sections/reviews_section.php';
+    endif; ?>
 
     <!-- Sản phẩm liên quan -->
     <div class="pt-12 lg:pt-16">

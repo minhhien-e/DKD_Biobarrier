@@ -4,11 +4,13 @@
 
 // Dashboard
 $router->get('/admin', [AdminDashboardController::class, 'index']);
-$router->get('/admin/seo-metas', [AdminSeoMetaController::class, 'index']);
-$router->get('/admin/seo-metas/create', [AdminSeoMetaController::class, 'create']);
-$router->post('/admin/seo-metas/store', [AdminSeoMetaController::class, 'store']);
-$router->get('/admin/seo-metas/edit/{id}', [AdminSeoMetaController::class, 'edit']);
-$router->post('/admin/seo-metas/update/{id}', [AdminSeoMetaController::class, 'update']);
+$router->post('/admin/api/batch-delete', [AdminBatchApiController::class, 'delete']);
+$router->get('/admin/schema-page', [AdminSeoSchemaController::class, 'index']);
+$router->get('/admin/schema-page/{pageKey}', [AdminSeoSchemaController::class, 'index']);
+$router->post('/admin/schema-page/{pageKey}', [AdminSeoSchemaController::class, 'updatePage']);
+$router->post('/admin/schema-page/{pageKey}/metadata', [AdminSeoMetaController::class, 'updatePage']);
+$router->post('/admin/seo-schema/entity/{type}/{id}', [AdminSeoSchemaController::class, 'updateEntity']);
+$router->post('/admin/seo-schema/entity/{type}/{id}/metadata', [AdminSeoMetaController::class, 'updateEntity']);
 
 // Categories CRUD
 $router->get('/admin/categories', [AdminCategoryController::class, 'index']);
@@ -21,9 +23,12 @@ $router->post('/admin/categories/delete/{id}', [AdminCategoryController::class, 
 // Products CRUD
 $router->get('/admin/products', [AdminProductController::class, 'index']);
 $router->get('/admin/products/create', [AdminProductController::class, 'create']);
+$router->get('/admin/products/check-slug', [AdminProductController::class, 'checkSlug']);
 $router->post('/admin/products/store', [AdminProductController::class, 'store']);
 $router->get('/admin/products/edit/{id}', [AdminProductController::class, 'edit']);
 $router->post('/admin/products/update/{id}', [AdminProductController::class, 'update']);
+$router->post('/admin/products/schema/{id}', [AdminProductController::class, 'updateSchema']);
+$router->post('/admin/products/batch-flags', [AdminProductApiController::class, 'batchUpdateFlags']);
 $router->post('/admin/products/delete/{id}', [AdminProductController::class, 'delete']);
 
 // News CRUD

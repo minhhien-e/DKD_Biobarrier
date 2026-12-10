@@ -42,6 +42,8 @@ CREATE TABLE `products` (
     `category_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
+    `sku` VARCHAR(100) NOT NULL DEFAULT '',
+    `short_description` TEXT NOT NULL,
     `description` TEXT NOT NULL,
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `price` DECIMAL(12, 0) NOT NULL DEFAULT 0,
@@ -55,11 +57,11 @@ CREATE TABLE `products` (
     CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `description`, `image`, `price`, `is_new`, `is_hot`, `gallery`) VALUES
-(1, 1, 'Serum làm sáng da dành cho da nhạy cảm', 'serum-lam-sang-da-nhay-cam', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'assets/images/product.png', 300000, 0, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png","assets/images/product.png","assets/images/chamda.png"]'),
-(2, 1, 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'kem-duong-phuc-hoi-bio-barrier', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'assets/images/product.png', 450000, 1, 0, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png","assets/images/product.png"]'),
-(3, 2, 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'sua-rua-mat-can-bang-ph', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'assets/images/product.png', 280000, 1, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png"]'),
-(4, 3, 'Tinh chất tái tạo phục hồi sau liệu trình DKD', 'tinh-chat-tai-tao-phuc-hoi-dkd', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'assets/images/product.png', 795000, 1, 1, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png"]');
+INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `sku`, `short_description`, `description`, `image`, `price`, `is_new`, `is_hot`, `gallery`) VALUES
+(1, 1, 'Serum làm sáng da dành cho da nhạy cảm', 'serum-lam-sang-da-nhay-cam', 'DKD-SRM-01', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'assets/images/product.png', 300000, 0, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png","assets/images/product.png","assets/images/chamda.png"]'),
+(2, 1, 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'kem-duong-phuc-hoi-bio-barrier', 'DKD-CRM-02', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'assets/images/product.png', 450000, 1, 0, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png","assets/images/product.png"]'),
+(3, 2, 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'sua-rua-mat-can-bang-ph', 'DKD-CLN-03', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'assets/images/product.png', 280000, 1, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png"]'),
+(4, 3, 'Tinh chất tái tạo phục hồi sau liệu trình DKD', 'tinh-chat-tai-tao-phuc-hoi-dkd', 'DKD-ESS-04', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'assets/images/product.png', 795000, 1, 1, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png"]');
 
 -- ========================================================
 -- 3. BẢNG NEWS (Blog làm đẹp / Tin tức)
@@ -91,6 +93,7 @@ INSERT INTO `news` (`id`, `title`, `slug`, `description`, `content`, `image`, `p
 DROP TABLE IF EXISTS `reviews`;
 CREATE TABLE `reviews` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `product_id` INT UNSIGNED NULL,
     `author` VARCHAR(150) NOT NULL,
     `customer_type` VARCHAR(200) NOT NULL DEFAULT '',
     `avatar` VARCHAR(500) NOT NULL DEFAULT '',
@@ -98,7 +101,9 @@ CREATE TABLE `reviews` (
     `content` TEXT NOT NULL,
     `rating` TINYINT UNSIGNED NOT NULL DEFAULT 5,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`)
+    PRIMARY KEY (`id`),
+    KEY `idx_reviews_product_id` (`product_id`),
+    CONSTRAINT `fk_reviews_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `reviews` (`id`, `author`, `customer_type`, `avatar`, `image`, `content`, `rating`) VALUES
@@ -127,6 +132,9 @@ CREATE TABLE `site_contents` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`) VALUES
+('home_schema', '', '', '[]', '', '', '{}', 1),
+('about_schema', '', '', '[]', '', '', '{}', 1),
+('products_schema', '', '', '[]', '', '', '{}', 1),
 ('hero_banner', 'DKD Bio Barrier', 'Giải pháp dược mỹ phẩm chuẩn y khoa phục hồi màng sinh học tự nhiên của làn da.', '[]', '', 'assets/images/banner.png', '{"buttonText":"Khám phá sản phẩm","buttonUrl":"/san-pham"}', 1),
 
 ('about_us', 'Về DKD Bio Barrier', 'Khoa học da liễu & Màng sinh học tự nhiên',
@@ -185,14 +193,14 @@ INSERT INTO `leads` (`id`, `type`, `fullname`, `phone`, `email`, `description`, 
 (1, 'product_consultation', 'Nguyễn Minh Anh', '0909123456', 'minhanh@example.com', 'Cần tư vấn liệu trình phục hồi cho da nhạy cảm dễ đỏ rát.', 1, 'new'),
 (2, 'newsletter', 'Trần Thị Lan', '0918765432', 'lan.tran@example.com', 'Đăng ký nhận thông tin workshop và ưu đãi mới nhất từ DKD.', NULL, 'contacted');
 
-SET FOREIGN_KEY_CHECKS = 1;
-
 -- ========================================================
--- SEO METADATA
+-- 7. BẢNG SEO_METAS (SEO Metadata theo page / entity)
 -- ========================================================
+DROP TABLE IF EXISTS `seo_metas`;
 CREATE TABLE `seo_metas` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `page_key` VARCHAR(150) NOT NULL,
+    `type` ENUM('product', 'category', 'news', 'page') NOT NULL DEFAULT 'page',
+    `target_key` VARCHAR(150) NOT NULL,
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `description` VARCHAR(320) NOT NULL DEFAULT '',
     `keywords` VARCHAR(500) NOT NULL DEFAULT '',
@@ -205,5 +213,33 @@ CREATE TABLE `seo_metas` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_seo_metas_page_key` (`page_key`)
+    UNIQUE KEY `uq_seo_metas_target` (`type`, `target_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `seo_metas` (`type`, `target_key`, `title`, `description`, `robots`, `og_title`, `og_description`, `is_active`) VALUES
+('page', 'home', 'DKD Bio Barrier - Dược mỹ phẩm phục hồi Skin Barrier', 'Giải pháp dược mỹ phẩm chuẩn y khoa giúp phục hồi và bảo vệ hàng rào da.', 'index,follow', 'DKD Bio Barrier', 'Giải pháp dược mỹ phẩm chuẩn y khoa giúp phục hồi và bảo vệ hàng rào da.', 1),
+('page', 'gioi-thieu', 'Giới thiệu DKD Bio Barrier', 'Tìm hiểu về DKD Bio Barrier, nền tảng khoa học da liễu và công nghệ màng sinh học.', 'index,follow', 'Giới thiệu DKD Bio Barrier', 'Tìm hiểu về DKD Bio Barrier, nền tảng khoa học da liễu và công nghệ màng sinh học.', 1),
+('page', 'san-pham', 'Sản phẩm DKD Bio Barrier', 'Khám phá các sản phẩm dược mỹ phẩm chăm sóc và phục hồi làn da.', 'index,follow', 'Sản phẩm DKD Bio Barrier', 'Khám phá các sản phẩm dược mỹ phẩm chăm sóc và phục hồi làn da.', 1),
+('category', '1', 'Da nhạy cảm & mỏng yếu - DKD Biobarrier', 'Tăng cường sức đề kháng, làm dịu tức thì các triệu chứng mẩn đỏ, kích ứng.', 'index,follow', 'Da nhạy cảm & mỏng yếu', 'Tăng cường sức đề kháng, làm dịu tức thì các triệu chứng mẩn đỏ, kích ứng.', 1),
+('category', '2', 'Da khô & thiếu ẩm - DKD Biobarrier', 'Cấp ẩm chuyên sâu, khóa ẩm bền vững giúp khôi phục độ đàn hồi và làn da căng mịn.', 'index,follow', 'Da khô & thiếu ẩm', 'Cấp ẩm chuyên sâu, khóa ẩm bền vững giúp khôi phục độ đàn hồi và làn da căng mịn.', 1),
+('category', '3', 'Da tổn thương sau liệu trình - DKD Biobarrier', 'Hỗ trợ phục hồi hàng rào bảo vệ da nhanh chóng, giảm nguy cơ tăng sắc tố.', 'index,follow', 'Da tổn thương sau liệu trình', 'Hỗ trợ phục hồi hàng rào bảo vệ da nhanh chóng, giảm nguy cơ tăng sắc tố.', 1),
+('product', '1', 'Serum làm sáng da dành cho da nhạy cảm - DKD Biobarrier', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'index,follow', 'Serum làm sáng da dành cho da nhạy cảm', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 1),
+('product', '2', 'Kem dưỡng phục hồi màng sinh học Bio Barrier - DKD Biobarrier', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'index,follow', 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 1),
+('product', '3', 'Sữa rửa mặt cân bằng pH cho da nhạy cảm - DKD Biobarrier', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'index,follow', 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 1),
+('product', '4', 'Tinh chất tái tạo phục hồi sau liệu trình DKD - DKD Biobarrier', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn.', 'index,follow', 'Tinh chất tái tạo phục hồi sau liệu trình DKD', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn.', 1);
+
+-- ========================================================
+-- 8. BẢNG SEO_SCHEMA (JSON-LD tùy chỉnh theo page / entity)
+-- ========================================================
+DROP TABLE IF EXISTS `seo_schema`;
+CREATE TABLE `seo_schema` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `type` ENUM('product', 'category', 'news', 'page') NOT NULL,
+    `target_key` VARCHAR(190) COLLATE utf8mb4_bin NOT NULL COMMENT 'Page key for pages, entity ID for other types',
+    `json_ld` LONGTEXT NOT NULL,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_seo_schema_target` (`type`, `target_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

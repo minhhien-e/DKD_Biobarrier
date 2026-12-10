@@ -6,10 +6,17 @@ $createLabel = '+ Thêm bài viết';
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
-<div class="admin-card overflow-x-auto">
+<div class="admin-card overflow-x-auto"
+    data-bulk-table
+    data-bulk-entity="news"
+    data-bulk-url="<?= e(APP_URL . '/admin/api/batch-delete') ?>"
+    data-csrf="<?= e($csrfToken) ?>">
     <table class="admin-table">
         <thead>
             <tr>
+                <th class="w-10">
+                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                </th>
                 <th>ID</th>
                 <th>Ảnh</th>
                 <th>Tiêu đề</th>
@@ -20,6 +27,9 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <tbody>
             <?php foreach ($newsList as $item): ?>
                 <tr>
+                    <td>
+                        <input type="checkbox" data-bulk-item value="<?= (int) $item->id ?>" aria-label="Chọn bài viết #<?= (int) $item->id ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                    </td>
                     <td><?= (int) $item->id ?></td>
                     <td>
                         <img src="<?= e($item->image) ?>" alt="" class="w-14 h-10 rounded-lg object-cover block" width="56" height="40">

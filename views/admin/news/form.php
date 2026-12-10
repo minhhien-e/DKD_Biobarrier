@@ -54,3 +54,8 @@ $action = $isEdit ? APP_URL . '/admin/news/update/' . (int) $news->id : APP_URL 
         ?>
     </form>
 </div>
+<?php if ($isEdit):
+    $schemaAction = APP_URL . '/admin/seo-schema/entity/news/' . $news->id;
+    $metadataAction = APP_URL . '/admin/seo-schema/entity/news/' . $news->id . '/metadata';
+    require VIEWS_PATH . '/admin/_components/seo.php';
+endif; ?>

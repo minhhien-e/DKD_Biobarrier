@@ -3,38 +3,25 @@
 /** @var Category[] $categories */
 $isEdit = $product !== null;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
-$jsonLdPreview = $isEdit ? [
-    '@context' => 'https://schema.org',
-    '@type' => 'Product',
-    'name' => $product->name,
-    'description' => $product->shortDescription !== '' ? $product->shortDescription : $product->getDescriptionText(),
-    'image' => array_values($product->gallery ?: [$product->image]),
-    'url' => $product->getUrl(),
-    'brand' => ['@type' => 'Brand', 'name' => APP_NAME],
-    'category' => $product->categoryName,
-    'sku' => $product->slug,
-    'offers' => [
-        '@type' => 'Offer',
-        'priceCurrency' => 'VND',
-        'price' => number_format($product->price, 0, '.', ''),
-        'availability' => 'https://schema.org/InStock',
-        'url' => $product->getUrl(),
-    ],
-] : null;
 ?>
 <div class="max-w-3xl admin-card p-6">
-    <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
+    <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
+        data-product-slug-check="<?= e(APP_URL . '/admin/products/check-slug') ?>"
+        data-product-id="<?= e($product?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
                 <label class="admin-label">Tên sản phẩm *</label>
-                <input type="text" name="name" required value="<?= e($isEdit ? $product->name : '') ?>" class="admin-input">
+                <input type="text" name="name" required maxlength="255" value="<?= e($isEdit ? $product->name : '') ?>" class="admin-input">
             </div>
 
             <div>
-                <label class="admin-label">Slug (bỏ trống sẽ tự tạo)</label>
-                <input type="text" name="slug" value="<?= e($isEdit ? $product->slug : '') ?>" class="admin-input">
+                <label class="admin-label" for="product-slug">Slug</label>
+                <input type="text" id="product-slug" name="slug" maxlength="255"
+                    value="<?= e($isEdit ? $product->slug : '') ?>" class="admin-input"
+                    aria-describedby="product-slug-message">
+                <p id="product-slug-message" class="admin-field-error" data-product-slug-message aria-live="polite" hidden></p>
             </div>
         </div>
 
@@ -56,6 +43,11 @@ $jsonLdPreview = $isEdit ? [
                 <input type="number" name="price" min="0" step="1000" required value="<?= e($isEdit ? $product->price : 0) ?>" class="admin-input">
             </div>
         </div>
+
+        <label>
+            <span class="admin-label">SKU</span>
+            <input type="text" name="sku" maxlength="100" value="<?= e($product?->sku ?? '') ?>" class="admin-input">
+        </label>
 
         <div class="flex items-center gap-6">
             <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
@@ -79,13 +71,6 @@ $jsonLdPreview = $isEdit ? [
             <textarea name="description" rows="10" data-rich-text class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
         </div>
 
-        <?php if ($jsonLdPreview !== null): ?>
-            <details class="admin-card p-4">
-                <summary class="font-semibold text-dark cursor-pointer">Xem JSON-LD sản phẩm</summary>
-                <pre class="mt-3 p-3 bg-surface rounded-lg overflow-x-auto text-xs leading-relaxed" aria-label="JSON-LD preview"><?= e(json_encode($jsonLdPreview, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)) ?></pre>
-            </details>
-        <?php endif; ?>
-
         <?php
         $pickerLabel = 'Ảnh đại diện';
         $pickerFileName = 'image_file';
@@ -107,3 +92,9 @@ $jsonLdPreview = $isEdit ? [
         ?>
     </form>
 </div>
+<?php if ($isEdit):
+    $schemaAction = APP_URL . '/admin/products/schema/' . $product->id;
+    $metadataAction = APP_URL . '/admin/seo-schema/entity/product/' . $product->id . '/metadata';
+    $schemaSectionId = 'product-json-ld';
+    require VIEWS_PATH . '/admin/_components/seo.php';
+endif; ?>

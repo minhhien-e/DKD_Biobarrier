@@ -14,6 +14,7 @@
 </section>
 
 <section class="max-w-7xl mx-auto px-4">
+    <?php require VIEWS_PATH . '/components/ui/breadcrumb.php'; ?>
     <?php require VIEWS_PATH . '/components/sections/about_section.php'; ?>
 </section>
 

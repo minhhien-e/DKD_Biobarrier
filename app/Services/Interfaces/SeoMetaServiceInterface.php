@@ -1,2 +1,12 @@
 <?php
-interface SeoMetaServiceInterface { public function all(): array; public function find(int $id): ?SeoMeta; public function findByPageKey(string $key): ?SeoMeta; public function save(array $data, ?int $id=null): bool; public function delete(int $id): bool; }
+
+interface SeoMetaServiceInterface
+{
+    public function findByPageKey(string $key): ?SeoMeta;
+
+    public function findForTarget(SeoSchemaType $type, string $key, ?string $legacyPath = null): ?SeoMeta;
+
+    public function saveForTarget(SeoSchemaType $type, string $key, array $input): bool;
+
+    public function generateDefaultsForEntity(SeoSchemaType $type, BaseEntity $entity): bool;
+}

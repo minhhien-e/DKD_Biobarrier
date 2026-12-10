@@ -1,18 +1,4 @@
 // ========================================================
-// 1. Tìm nhanh mục nội dung trên trang danh sách
-// ========================================================
-document.addEventListener('input', (e) => {
-    const search = e.target.closest('[data-content-search]');
-    if (!search) return;
-
-    const q = search.value.trim().toLowerCase();
-    document.querySelectorAll('[data-content-row]').forEach((row) => {
-        const text = (row.getAttribute('data-search-text') || '').toLowerCase();
-        row.style.display = text.includes(q) ? '' : 'none';
-    });
-});
-
-// ========================================================
 // 2. Xem trước ảnh ngay lập tức & kiểm tra định dạng / 5MB
 // ========================================================
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'];
@@ -62,6 +48,7 @@ function showProblemDetails(form, problem) {
 }
 
 document.addEventListener('submit', async (event) => {
+    if (event.defaultPrevented) return;
     const form = event.target.closest('form[enctype="multipart/form-data"]');
     if (!form) return;
 
@@ -88,6 +75,92 @@ document.addEventListener('submit', async (event) => {
     } finally {
         if (submit) submit.disabled = false;
     }
+});
+
+document.querySelectorAll('[data-product-slug-check]').forEach((form) => {
+    const name = form.elements.name;
+    const slug = form.elements.slug;
+    const message = form.querySelector('[data-product-slug-message]');
+    let lastName = name.value.trim();
+    let automatic = true;
+    let revision = 0;
+    let pending = null;
+    let waitingToSubmit = false;
+
+    const showError = (error = '', blocking = true) => {
+        slug.setCustomValidity(blocking ? error : '');
+        if (error && blocking) {
+            slug.setAttribute('aria-invalid', 'true');
+        } else {
+            slug.removeAttribute('aria-invalid');
+        }
+        message.textContent = error;
+        message.hidden = !error;
+    };
+
+    const clearCheck = () => {
+        revision++;
+        pending = null;
+        showError();
+    };
+
+    const checkSlug = (candidate = '') => {
+        const productName = name.value.trim();
+        if (!productName) return;
+
+        const requestId = ++revision;
+        const url = new URL(form.dataset.productSlugCheck, window.location.href);
+        url.searchParams.set('name', productName);
+        if (candidate) url.searchParams.set('slug', candidate);
+        if (form.dataset.productId) url.searchParams.set('id', form.dataset.productId);
+
+        pending = fetch(url, { headers: { Accept: 'application/json' } })
+            .then(async (response) => {
+                const result = await response.json();
+                if (requestId !== revision) return;
+
+                if (response.ok || response.status === 409) {
+                    slug.value = result.slug;
+                    showError(result.error || '');
+                } else if (response.status === 422) {
+                    showError(result.errors?.slug || result.errors?.name || result.detail || 'Slug không hợp lệ.');
+                } else {
+                    showError('Chưa kiểm tra được slug. Server sẽ kiểm tra khi lưu.', false);
+                }
+            })
+            .catch(() => {
+                if (requestId === revision) showError('Chưa kiểm tra được slug. Server sẽ kiểm tra khi lưu.', false);
+            })
+            .finally(() => {
+                if (requestId === revision) pending = null;
+            });
+    };
+
+    name.addEventListener('input', clearCheck);
+    name.addEventListener('blur', () => {
+        const current = name.value.trim();
+        if (current === lastName) return;
+        lastName = current;
+        checkSlug(automatic ? '' : slug.value.trim());
+    });
+
+    slug.addEventListener('input', () => {
+        automatic = slug.value.trim() === '';
+        clearCheck();
+    });
+    slug.addEventListener('blur', () => {
+        if (!automatic) checkSlug(slug.value.trim());
+    });
+
+    form.addEventListener('submit', async (event) => {
+        if (!pending && !waitingToSubmit) return;
+        event.preventDefault();
+        if (waitingToSubmit) return;
+        waitingToSubmit = true;
+        while (pending) await pending;
+        waitingToSubmit = false;
+        form.requestSubmit(event.submitter ?? undefined);
+    });
 });
 
 document.addEventListener('change', (e) => {
@@ -247,6 +320,90 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isFormDirty) {
             e.preventDefault();
             e.returnValue = '';
+        }
+    });
+});
+
+
+// ==========================================
+// 7. Bulk Select & Delete (dùng chung cho mọi bảng Admin)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const tableWrap = document.querySelector('[data-bulk-table]');
+    if (!tableWrap) return;
+
+    const entity = tableWrap.dataset.bulkEntity || '';
+    const deleteUrl = tableWrap.dataset.bulkUrl || '';
+    const csrfToken = tableWrap.dataset.csrf || '';
+    const selectAll = tableWrap.querySelector('[data-bulk-all]');
+    const deleteBtn = document.querySelector('[data-bulk-delete-btn]');
+    const countEl = document.querySelector('[data-bulk-count]');
+    const totalEl = document.querySelector('[data-bulk-total]');
+
+    const getCheckboxes = () => Array.from(tableWrap.querySelectorAll('[data-bulk-item]'));
+    const getSelected = () => getCheckboxes().filter((cb) => cb.checked);
+
+    const syncUi = () => {
+        const all = getCheckboxes();
+        const selected = getSelected();
+        const count = selected.length;
+
+        if (selectAll) {
+            selectAll.checked = all.length > 0 && count === all.length;
+            selectAll.indeterminate = count > 0 && count < all.length;
+        }
+        if (countEl) countEl.textContent = String(count);
+        if (deleteBtn) deleteBtn.classList.toggle('hidden', count === 0);
+    };
+
+    selectAll?.addEventListener('change', () => {
+        const checked = selectAll.checked;
+        getCheckboxes().forEach((cb) => { cb.checked = checked; });
+        syncUi();
+    });
+
+    tableWrap.addEventListener('change', (e) => {
+        if (e.target.matches('[data-bulk-item]')) {
+            syncUi();
+        }
+    });
+
+    deleteBtn?.addEventListener('click', async () => {
+        const selected = getSelected();
+        if (!selected.length || !deleteUrl || !entity) return;
+
+        if (!window.confirm(`Bạn có chắc muốn xóa ${selected.length} mục đã chọn?`)) {
+            return;
+        }
+
+        const ids = selected.map((cb) => Number(cb.value)).filter((n) => n > 0);
+        deleteBtn.disabled = true;
+
+        try {
+            const res = await fetch(deleteUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ entity, ids }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Xóa hàng loạt thất bại.');
+            }
+
+            selected.forEach((cb) => cb.closest('tr')?.remove());
+            if (totalEl) {
+                const current = parseInt(totalEl.textContent || '0', 10) || 0;
+                totalEl.textContent = String(Math.max(0, current - (data.deleted || selected.length)));
+            }
+            syncUi();
+        } catch (err) {
+            window.alert(err.message || 'Lỗi kết nối khi xóa dữ liệu.');
+        } finally {
+            deleteBtn.disabled = false;
         }
     });
 });

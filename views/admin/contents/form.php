@@ -36,6 +36,10 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
             class="flex flex-col gap-5">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
+            <?php if (!empty($schema['description'])): ?>
+                <p class="m-0 text-sm text-paragraph"><?= e($schema['description']) ?></p>
+            <?php endif; ?>
+
             <div class="flex items-center justify-between p-4 rounded-xl bg-surface/60 border border-border">
                 <div>
                     <p class="m-0 text-sm font-semibold text-dark">Trạng thái hiển thị trên website</p>

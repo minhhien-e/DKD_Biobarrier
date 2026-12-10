@@ -7,10 +7,13 @@ class ProductDetailController extends BaseController
 
     public function __construct(
         LayoutServiceInterface $layoutService,
+        SeoMetaServiceInterface $seoMetaService,
         ProductServiceInterface $productService,
-        NewsServiceInterface $newsService
+        NewsServiceInterface $newsService,
+        private ReviewServiceInterface $reviewService,
+        ?SeoSchemaService $seoSchemaService = null
     ) {
-        parent::__construct($layoutService);
+        parent::__construct($layoutService, $seoMetaService, $seoSchemaService);
         $this->productService = $productService;
         $this->newsService = $newsService;
     }
@@ -18,6 +21,7 @@ class ProductDetailController extends BaseController
     public function index(string $slug): void
     {
         $product = $this->productService->getProductBySlug($slug);
+        $product->reviews = $this->reviewService->getProductReviews((int) $product->id);
 
         $this->render('product_detail.php', [
             'pageTitle' => $product->name . ' - ' . APP_NAME,
@@ -25,27 +29,6 @@ class ProductDetailController extends BaseController
                 ? $product->shortDescription
                 : 'Thông tin chi tiết sản phẩm ' . $product->name . ' của ' . APP_NAME . '.',
             'ogImage' => $product->image,
-            'structuredData' => [
-                '@context' => 'https://schema.org',
-                '@type' => 'Product',
-                'name' => $product->name,
-                'description' => $product->shortDescription !== '' ? $product->shortDescription : $product->getDescriptionText(),
-                'image' => [$product->image],
-                'url' => $product->getUrl(),
-                'brand' => [
-                    '@type' => 'Brand',
-                    'name' => APP_NAME,
-                ],
-                'category' => $product->categoryName,
-                'sku' => $product->slug,
-                'offers' => [
-                    '@type' => 'Offer',
-                    'priceCurrency' => 'VND',
-                    'price' => number_format($product->price, 0, '.', ''),
-                    'availability' => 'https://schema.org/InStock',
-                    'url' => $product->getUrl(),
-                ],
-            ],
             'breadcrumbs' => [
                 ['name' => 'Trang chủ', 'url' => APP_URL . '/'],
                 ['name' => 'Sản phẩm', 'url' => APP_URL . '/san-pham'],
@@ -54,6 +37,6 @@ class ProductDetailController extends BaseController
             'product' => $product,
             'latestNews' => $this->newsService->getLatestNews(4),
             'relatedProducts' => $this->productService->getRelatedProducts($product, 3),
-        ]);
+        ], schemaEntity: $product, schemaType: SeoSchemaType::Product);
     }
 }

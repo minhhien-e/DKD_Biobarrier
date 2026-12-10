@@ -19,6 +19,18 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
             </div>
         </div>
 
+        <label>
+            <span class="admin-label">Sản phẩm được đánh giá</span>
+            <select name="product_id" class="admin-input">
+                <option value="">Đánh giá chung</option>
+                <?php foreach ($products as $product): ?>
+                    <option value="<?= (int) $product->id ?>" <?= $review?->productId === $product->id ? 'selected' : '' ?>>
+                        <?= e($product->name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
         <div>
             <label class="admin-label">Số sao (1 - 5)</label>
             <input type="number" name="rating" min="1" max="5" value="<?= (int) ($isEdit ? $review->rating : 5) ?>" class="admin-input w-32">

@@ -25,7 +25,7 @@ $isImageLeft = ((($index ?? 0) % 2) === 1);
         <?php
         $btn = [
             'text' => 'Xem thêm bài viết',
-            'url' => $post->getUrl(),
+            'url' => SlugController::url($post),
             'variant' => 'btn-rounded-partial',
             'class' => 'btn-with-icon',
             'icon' => IMAGES_URL . '/icons/arrow.svg',

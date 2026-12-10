@@ -1,11 +1,55 @@
 <?php
+
 class AdminSeoMetaController extends AdminBaseController
 {
- public function __construct(private SeoMetaServiceInterface $service){parent::__construct();}
- public function index():void{$this->renderAdmin('admin/seo-metas/index.php',['pageTitle'=>'SEO','pageHeading'=>'Quản lý SEO','activeMenu'=>'seo','items'=>$this->service->all()]);}
- public function edit(string $id):void{$this->renderAdmin('admin/seo-metas/form.php',['pageTitle'=>'SEO','pageHeading'=>'Chỉnh sửa SEO','activeMenu'=>'seo','item'=>$this->service->find((int)$id)]);}
- public function update(string $id):void{$this->verifyCsrf();$this->service->save($this->data(),(int)$id);$this->redirect('/admin/seo-metas');}
- public function create():void{$this->renderAdmin('admin/seo-metas/form.php',['pageTitle'=>'SEO','pageHeading'=>'Thêm SEO','activeMenu'=>'seo','item'=>null]);}
- public function store():void{$this->verifyCsrf();$this->service->save($this->data());$this->redirect('/admin/seo-metas');}
- private function data():array{return array_map(fn($v)=>trim((string)$v),array_merge(['page_key'=>'','title'=>'','description'=>'','keywords'=>'','canonical_url'=>'','robots'=>'index,follow','og_title'=>'','og_description'=>'','og_image'=>''],$_POST));}
+    public function __construct(
+        private SeoMetaServiceInterface $service,
+        private ProductRepositoryInterface $products,
+        private CategoryRepositoryInterface $categories,
+        private NewsRepositoryInterface $news
+    ) {
+        parent::__construct();
+    }
+
+    public function updatePage(string $pageKey): void
+    {
+        $this->verifyCsrf();
+        if (!isset(ContentSchema::schemaPages()[$pageKey])) {
+            $this->flash('error', 'Không tìm thấy trang.');
+            $this->redirect('/admin/schema-page');
+        }
+
+        $this->save(SeoSchemaType::Page, $pageKey, '/admin/schema-page/' . $pageKey);
+    }
+
+    public function updateEntity(string $type, string $id): void
+    {
+        $this->verifyCsrf();
+        $schemaType = SeoSchemaType::tryFrom($type);
+        $id = (int) $id;
+        [$entity, $section] = match ($schemaType) {
+            SeoSchemaType::Product => [$this->products->findById($id), 'products'],
+            SeoSchemaType::Category => [$this->categories->findById($id), 'categories'],
+            SeoSchemaType::News => [$this->news->findById($id), 'news'],
+            default => [null, null],
+        };
+        if ($entity === null) {
+            $this->flash('error', 'Không tìm thấy đối tượng cần lưu metadata.');
+            $this->redirect($section === null ? '/admin/schema-page' : '/admin/' . $section);
+        }
+
+        $this->save($schemaType, (string) $entity->id, '/admin/' . $section . '/edit/' . $entity->id);
+    }
+
+    private function save(SeoSchemaType $type, string $key, string $editUrl): void
+    {
+        try {
+            $saved = $this->service->saveForTarget($type, $key, $_POST);
+            $this->flash($saved ? 'success' : 'error', $saved ? 'Đã lưu metadata.' : 'Không lưu được metadata.');
+        } catch (ValidationException $exception) {
+            $this->flash('error', $exception->detail());
+        }
+
+        $this->redirect($editUrl . '#seo-metadata');
+    }
 }

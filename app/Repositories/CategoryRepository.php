@@ -4,6 +4,11 @@ class CategoryRepository extends BasePdoRepository implements CategoryRepository
 {
     protected string $table = 'categories';
 
+    public function search(string $term): array
+    {
+        return $this->findTextMatches('name', $term);
+    }
+
     public function findById(int $id): ?Category
     {
         $row = $this->findRow('id', $id);

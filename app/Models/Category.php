@@ -28,9 +28,4 @@ class Category extends BaseEntity
         $this->slug = $slug;
         $this->products = $products;
     }
-
-    public function getUrl(): string
-    {
-        return APP_URL . '/cham-soc-da/' . ltrim($this->slug, '/');
-    }
 }

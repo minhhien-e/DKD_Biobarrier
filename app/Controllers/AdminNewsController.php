@@ -7,7 +7,9 @@ class AdminNewsController extends AdminBaseController
 
     public function __construct(
         AdminNewsRepositoryInterface $newsRepository,
-        ImageUploader $uploadService
+        ImageUploader $uploadService,
+        private SeoSchemaService $seoSchemaService,
+        private SeoMetaServiceInterface $seoMetaService
     ) {
         parent::__construct();
         $this->newsRepository = $newsRepository;
@@ -16,11 +18,14 @@ class AdminNewsController extends AdminBaseController
 
     public function index(): void
     {
+        $search = $this->searchTerm();
         $this->renderAdmin('admin/news/index.php', [
             'pageTitle' => 'Quản lý Tin tức - ' . APP_NAME,
             'pageHeading' => 'Quản lý Tin tức / Blog',
             'activeMenu' => 'news',
-            'newsList' => $this->newsRepository->findAll(),
+            'newsList' => $search === '' ? $this->newsRepository->findAll() : $this->newsRepository->search($search),
+            'searchTerm' => $search,
+            'searchLabel' => 'Tiêu đề bài viết',
         ]);
     }
 
@@ -43,7 +48,7 @@ class AdminNewsController extends AdminBaseController
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($title);
         $image = $this->uploadService->upload($_FILES['image_file'] ?? null) ?: trim((string) ($_POST['image'] ?? ''));
 
-        $this->newsRepository->create([
+        $newId = $this->newsRepository->create([
             'title' => $title,
             'slug' => $slug,
             'description' => trim((string) ($_POST['description'] ?? '')),
@@ -52,6 +57,11 @@ class AdminNewsController extends AdminBaseController
             'published_at' => trim((string) ($_POST['published_at'] ?? '')),
             'location' => trim((string) ($_POST['location'] ?? '')),
         ]);
+
+        $created = $this->newsRepository->findById($newId);
+        if ($created !== null) {
+            $this->seoMetaService->generateDefaultsForEntity(SeoSchemaType::News, $created);
+        }
 
         $this->flash('success', 'Đã thêm bài viết mới.');
         $this->redirect('/admin/news');
@@ -70,6 +80,9 @@ class AdminNewsController extends AdminBaseController
             'pageHeading' => 'Chỉnh sửa bài viết',
             'activeMenu' => 'news',
             'news' => $news,
+            'schemaEntry' => $this->seoSchemaService->findForTarget(SeoSchemaType::News, (string) $news->id),
+            'metadataEntry' => $this->seoMetaService->findForTarget(SeoSchemaType::News, (string) $news->id, $news->slug),
+            'jsonLdDefaults' => $this->seoSchemaService->build(SeoSchemaType::News, $news),
         ]);
     }
 
@@ -100,7 +113,8 @@ class AdminNewsController extends AdminBaseController
     public function delete(string $id): void
     {
         $this->verifyCsrf();
-        $this->newsRepository->delete((int) $id);
+        $newsId = (int) $id;
+        $this->newsRepository->delete($newsId);
         $this->flash('success', 'Đã xóa bài viết.');
         $this->redirect('/admin/news');
     }

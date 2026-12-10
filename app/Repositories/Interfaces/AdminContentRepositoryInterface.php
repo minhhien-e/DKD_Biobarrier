@@ -2,7 +2,8 @@
 
 interface AdminContentRepositoryInterface
 {
-    public function findAllRaw(): array;
+    /** @param array<string, string> $labels */
+    public function findAllRaw(string $searchTerm = '', array $labels = []): array;
 
     public function findRawByKey(string $key): ?array;
 

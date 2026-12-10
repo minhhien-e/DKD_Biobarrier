@@ -4,15 +4,22 @@ $statusLabels = [
     'contacted' => 'Đã liên hệ',
     'closed' => 'Hoàn tất',
 ];
+$total = count($leads);
+$unitLabel = 'yêu cầu liên hệ';
+require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
-<div class="mb-6">
-    <p class="m-0 text-sm text-slate-500">Tổng cộng: <strong><?= count($leads) ?></strong> yêu cầu liên hệ</p>
-</div>
 
-<div class="admin-card overflow-x-auto">
+<div class="admin-card overflow-x-auto"
+    data-bulk-table
+    data-bulk-entity="leads"
+    data-bulk-url="<?= e(APP_URL . '/admin/api/batch-delete') ?>"
+    data-csrf="<?= e($csrfToken) ?>">
     <table class="admin-table">
         <thead>
             <tr>
+                <th class="w-10">
+                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                </th>
                 <th>ID</th>
                 <th>Loại</th>
                 <th>Khách hàng</th>
@@ -24,6 +31,9 @@ $statusLabels = [
         <tbody>
             <?php foreach ($leads as $lead): ?>
                 <tr>
+                    <td>
+                        <input type="checkbox" data-bulk-item value="<?= (int) $lead['id'] ?>" aria-label="Chọn liên hệ #<?= (int) $lead['id'] ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                    </td>
                     <td><?= (int) $lead['id'] ?></td>
                     <td class="whitespace-nowrap">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold <?= $lead['type'] === 'product_consultation' ? 'bg-secondary text-white' : 'bg-primary/20 text-dark' ?>">

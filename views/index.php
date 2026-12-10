@@ -1,11 +1,11 @@
 <?php
 $pageTitle = $pageTitle ?? APP_NAME;
 $metaDescription = $metaDescription ?? '';
-$metaKeywords = $metaKeywords ?? '';
-$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$canonicalUrl = $canonicalUrl ?? APP_URL . '/' . ltrim($requestPath, '/');
-$ogImage = $ogImage ?? null;
-$structuredData = $structuredData ?? null;
+$metaRobots = $metaRobots ?? '';
+$canonicalUrl = $canonicalUrl ?? '';
+$ogTitle = $ogTitle ?? $pageTitle;
+$ogDescription = $ogDescription ?? $metaDescription;
+$ogImage = seo_absolute_url($ogImage ?? '');
 $css = $css ?? [];
 $js = $js ?? [];
 $content = $content ?? '';
@@ -19,27 +19,31 @@ $content = $content ?? '';
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
     <title><?= e($pageTitle) ?></title>
-    <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+    <?php if ($canonicalUrl !== ''): ?>
+        <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+    <?php endif; ?>
+    <?php if ($metaRobots !== ''): ?>
+        <meta name="robots" content="<?= e($metaRobots) ?>">
+    <?php endif; ?>
     <?php if ($metaDescription !== ''): ?>
         <meta name="description" content="<?= e($metaDescription) ?>">
     <?php endif; ?>
-    <?php if ($metaKeywords !== ''): ?>
-        <meta name="keywords" content="<?= e($metaKeywords) ?>">
-    <?php endif; ?>
 
     <!-- Open Graph -->
-    <meta property="og:title" content="<?= e($pageTitle) ?>">
-    <?php if ($metaDescription !== ''): ?>
-        <meta property="og:description" content="<?= e($metaDescription) ?>">
+    <meta property="og:title" content="<?= e($ogTitle) ?>">
+    <?php if ($ogDescription !== ''): ?>
+        <meta property="og:description" content="<?= e($ogDescription) ?>">
     <?php endif; ?>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="<?= e(APP_NAME) ?>">
-    <meta property="og:url" content="<?= e($canonicalUrl) ?>">
-    <?php if ($ogImage !== null && $ogImage !== ''): ?>
+    <?php if ($canonicalUrl !== ''): ?>
+        <meta property="og:url" content="<?= e($canonicalUrl) ?>">
+    <?php endif; ?>
+    <?php if ($ogImage !== null): ?>
         <meta property="og:image" content="<?= e($ogImage) ?>">
     <?php endif; ?>
-    <?php if (is_array($structuredData)): ?>
-        <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+    <?php if (isset($jsonLdForHead)): ?>
+        <script type="application/ld+json"><?= $jsonLdForHead ?></script>
     <?php endif; ?>
 
     <!-- CSS chung toàn bộ web -->

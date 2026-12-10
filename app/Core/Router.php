@@ -72,14 +72,6 @@ class Router
 
     private function normalizePath(string $uri): string
     {
-        $path = parse_url($uri, PHP_URL_PATH) ?: '/';
-        $cleanPath = rtrim(preg_replace('#^/index\.php#', '', $path), '/') ?: '/';
-
-        $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
-        if ($scriptDir !== '' && $scriptDir !== '/' && str_starts_with($cleanPath, $scriptDir)) {
-            $cleanPath = rtrim(substr($cleanPath, strlen($scriptDir)), '/') ?: '/';
-        }
-
-        return $cleanPath;
+        return normalize_request_path($uri);
     }
 }

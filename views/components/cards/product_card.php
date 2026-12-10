@@ -1,6 +1,6 @@
 <?php
 /** @var Product $product */
-$prodUrl = $product->getUrl();
+$prodUrl = SlugController::url($product);
 ?>
 <article class="product-card group flex flex-col">
     <div class="relative w-full aspect-4/5 max-h-[500px] bg-surface overflow-hidden">

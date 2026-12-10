@@ -3,14 +3,11 @@
         Tổng cộng: <strong class="text-dark"><?= count($sections) ?></strong> mục nội dung
     </p>
 
-    <div class="w-full sm:w-72">
-        <input type="search"
-            data-content-search
-            placeholder="Tìm nhanh mục nội dung..."
-            aria-label="Tìm nhanh mục nội dung"
-            class="admin-input">
-    </div>
+    <?php require VIEWS_PATH . '/admin/_components/search.php'; ?>
 </div>
+<?php if ($searchTerm !== '' && $sections === []): ?>
+    <p class="mb-3 text-sm text-paragraph">Không tìm thấy kết quả cho “<?= e($searchTerm) ?>”.</p>
+<?php endif; ?>
 
 <div class="admin-card overflow-x-auto">
     <table class="admin-table">
@@ -31,7 +28,7 @@
                 $previewUrl = APP_URL . $schema['previewUrl'];
                 $isVisible = (int) $sec['is_visible'] === 1;
                 ?>
-                <tr data-content-row data-search-text="<?= e(mb_strtolower($label, 'UTF-8')) ?>">
+                <tr>
                     <td class="font-semibold text-dark"><?= e($label) ?></td>
                     <td class="whitespace-nowrap">
                         <form action="<?= APP_URL ?>/admin/contents/toggle/<?= e($key) ?>" method="POST" class="inline">

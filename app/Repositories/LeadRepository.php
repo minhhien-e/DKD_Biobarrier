@@ -10,14 +10,21 @@ class LeadRepository implements LeadSubmissionRepositoryInterface, AdminLeadRepo
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function findAll(): array
+    public function findAll(string $searchTerm = ''): array
     {
         $sql = 'SELECT l.*, p.name AS product_name
                 FROM `leads` l
-                LEFT JOIN `products` p ON p.id = l.product_id
-                ORDER BY l.created_at DESC, l.id DESC';
+                LEFT JOIN `products` p ON p.id = l.product_id';
+        $params = [];
+        if ($searchTerm !== '') {
+            $sql .= " WHERE l.fullname LIKE :search ESCAPE '!'";
+            $params['search'] = SqlLike::contains($searchTerm);
+        }
 
-        return $this->pdo->query($sql)->fetchAll();
+        $statement = $this->pdo->prepare($sql . ' ORDER BY l.created_at DESC, l.id DESC');
+        $statement->execute($params);
+
+        return $statement->fetchAll();
     }
 
     /** @param array<string, mixed> $data */
@@ -53,5 +60,20 @@ class LeadRepository implements LeadSubmissionRepositoryInterface, AdminLeadRepo
     {
         $stmt = $this->pdo->prepare('DELETE FROM `leads` WHERE `id` = :id');
         return $stmt->execute([':id' => $id]);
+    }
+
+    /** @param int[] $ids */
+    public function deleteMany(array $ids): int
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+        if ($cleanIds === []) {
+            return 0;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($cleanIds), '?'));
+        $stmt = $this->pdo->prepare("DELETE FROM `leads` WHERE `id` IN ({$placeholders})");
+        $stmt->execute($cleanIds);
+
+        return $stmt->rowCount();
     }
 }

@@ -37,3 +37,9 @@ $action = $isEdit ? APP_URL . '/admin/categories/update/' . (int) $category->id 
         ?>
     </form>
 </div>
+<?php if ($isEdit):
+    $schemaAction = APP_URL . '/admin/seo-schema/entity/category/' . $category->id;
+    $metadataAction = APP_URL . '/admin/seo-schema/entity/category/' . $category->id . '/metadata';
+    $schemaCardWidth = 'max-w-2xl';
+    require VIEWS_PATH . '/admin/_components/seo.php';
+endif; ?>

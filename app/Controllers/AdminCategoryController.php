@@ -7,7 +7,10 @@ class AdminCategoryController extends AdminBaseController
 
     public function __construct(
         AdminCategoryRepositoryInterface $categoryRepository,
-        ImageUploader $uploadService
+        ImageUploader $uploadService,
+        private ProductRepositoryInterface $productRepository,
+        private SeoSchemaService $seoSchemaService,
+        private SeoMetaServiceInterface $seoMetaService
     ) {
         parent::__construct();
         $this->categoryRepository = $categoryRepository;
@@ -16,11 +19,14 @@ class AdminCategoryController extends AdminBaseController
 
     public function index(): void
     {
+        $search = $this->searchTerm();
         $this->renderAdmin('admin/categories/index.php', [
             'pageTitle' => 'Quản lý Danh mục - ' . APP_NAME,
             'pageHeading' => 'Quản lý Danh mục',
             'activeMenu' => 'categories',
-            'categories' => $this->categoryRepository->findAll(),
+            'categories' => $search === '' ? $this->categoryRepository->findAll() : $this->categoryRepository->search($search),
+            'searchTerm' => $search,
+            'searchLabel' => 'Tên danh mục',
         ]);
     }
 
@@ -43,12 +49,17 @@ class AdminCategoryController extends AdminBaseController
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
         $image = $this->uploadService->upload($_FILES['image_file'] ?? null) ?: trim((string) ($_POST['image'] ?? ''));
 
-        $this->categoryRepository->create([
+        $newId = $this->categoryRepository->create([
             'name' => $name,
             'slug' => $slug,
             'description' => trim((string) ($_POST['description'] ?? '')),
             'image' => $image,
         ]);
+
+        $created = $this->categoryRepository->findById($newId);
+        if ($created !== null) {
+            $this->seoMetaService->generateDefaultsForEntity(SeoSchemaType::Category, $created);
+        }
 
         $this->flash('success', 'Đã thêm danh mục mới.');
         $this->redirect('/admin/categories');
@@ -62,11 +73,15 @@ class AdminCategoryController extends AdminBaseController
             $this->redirect('/admin/categories');
         }
 
+        $category->products = $this->productRepository->findByCategoryId((int) $category->id);
         $this->renderAdmin('admin/categories/form.php', [
             'pageTitle' => 'Sửa Danh mục - ' . APP_NAME,
             'pageHeading' => 'Chỉnh sửa Danh mục',
             'activeMenu' => 'categories',
             'category' => $category,
+            'schemaEntry' => $this->seoSchemaService->findForTarget(SeoSchemaType::Category, (string) $category->id),
+            'metadataEntry' => $this->seoMetaService->findForTarget(SeoSchemaType::Category, (string) $category->id, $category->slug),
+            'jsonLdDefaults' => $this->seoSchemaService->build(SeoSchemaType::Category, $category),
         ]);
     }
 
@@ -94,7 +109,8 @@ class AdminCategoryController extends AdminBaseController
     public function delete(string $id): void
     {
         $this->verifyCsrf();
-        $this->categoryRepository->delete((int) $id);
+        $categoryId = (int) $id;
+        $this->categoryRepository->delete($categoryId);
         $this->flash('success', 'Đã xóa danh mục.');
         $this->redirect('/admin/categories');
     }

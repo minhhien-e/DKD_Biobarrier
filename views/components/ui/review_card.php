@@ -4,13 +4,15 @@ $avatarSrc = $review->avatar !== '' ? $review->avatar : $review->image;
 ?>
 <article class="flex flex-col justify-between gap-5 p-6 bg-white border border-gray-200 rounded-2xl">
     <div class="flex flex-col gap-4">
-        <img src="<?= e($avatarSrc) ?>"
-            alt="<?= e($review->author) ?>"
-            class="w-16 h-16 rounded-full object-cover block"
-            width="64" height="64" loading="lazy" decoding="async">
+        <?php if ($avatarSrc !== ''): ?>
+            <img src="<?= e($avatarSrc) ?>"
+                alt="<?= e($review->author) ?>"
+                class="w-16 h-16 rounded-full object-cover block"
+                width="64" height="64" loading="lazy" decoding="async">
+        <?php endif; ?>
 
         <p class="m-0 leading-relaxed text-small">
-            <?= e($review->content) ?>
+            <?= e($review->getContentText()) ?>
         </p>
     </div>
 

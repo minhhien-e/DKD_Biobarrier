@@ -19,7 +19,7 @@ abstract class AdminBaseController extends ViewController
 
     protected function verifyCsrf(): void
     {
-        $token = (string) ($_POST['_csrf'] ?? '');
+        $token = (string) ($_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
         if ($token === '' || !hash_equals($this->csrfToken(), $token)) {
             http_response_code(403);
             exit('403 - CSRF token không hợp lệ.');
@@ -47,19 +47,14 @@ abstract class AdminBaseController extends ViewController
 
     protected function slugify(string $text): string
     {
-        $map = [
-            'à' => 'a', 'á' => 'a', 'ạ' => 'a', 'ả' => 'a', 'ã' => 'a', 'â' => 'a', 'ầ' => 'a', 'ấ' => 'a', 'ậ' => 'a', 'ẩ' => 'a', 'ẫ' => 'a', 'ă' => 'a', 'ằ' => 'a', 'ắ' => 'a', 'ặ' => 'a', 'ẳ' => 'a', 'ẵ' => 'a',
-            'è' => 'e', 'é' => 'e', 'ẹ' => 'e', 'ẻ' => 'e', 'ẽ' => 'e', 'ê' => 'e', 'ề' => 'e', 'ế' => 'e', 'ệ' => 'e', 'ể' => 'e', 'ễ' => 'e',
-            'ì' => 'i', 'í' => 'i', 'ị' => 'i', 'ỉ' => 'i', 'ĩ' => 'i',
-            'ò' => 'o', 'ó' => 'o', 'ọ' => 'o', 'ỏ' => 'o', 'õ' => 'o', 'ô' => 'o', 'ồ' => 'o', 'ố' => 'o', 'ộ' => 'o', 'ổ' => 'o', 'ỗ' => 'o', 'ơ' => 'o', 'ờ' => 'o', 'ớ' => 'o', 'ợ' => 'o', 'ở' => 'o', 'ỡ' => 'o',
-            'ù' => 'u', 'ú' => 'u', 'ụ' => 'u', 'ủ' => 'u', 'ũ' => 'u', 'ư' => 'u', 'ừ' => 'u', 'ứ' => 'u', 'ự' => 'u', 'ử' => 'u', 'ữ' => 'u',
-            'ỳ' => 'y', 'ý' => 'y', 'ỵ' => 'y', 'ỷ' => 'y', 'ỹ' => 'y',
-            'đ' => 'd',
-        ];
-        $str = mb_strtolower(trim($text), 'UTF-8');
-        $str = strtr($str, $map);
-        $str = preg_replace('/[^a-z0-9]+/', '-', $str);
-        return trim((string) $str, '-') ?: ('item-' . time());
+        return SlugGenerator::fromText($text);
+    }
+
+    protected function searchTerm(): string
+    {
+        $query = $_GET['q'] ?? '';
+
+        return is_string($query) ? trim($query) : '';
     }
 
     protected function renderAdmin(string $view, array $data = [], ?string $layout = 'layouts/admin/main.php'): void

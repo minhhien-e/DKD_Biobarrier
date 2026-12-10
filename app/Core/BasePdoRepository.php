@@ -37,6 +37,16 @@ abstract class BasePdoRepository
         return "SELECT * FROM `{$this->table}`";
     }
 
+    protected function findTextMatches(string $column, string $term): array
+    {
+        $statement = $this->pdo->prepare(
+            $this->selectSql() . " WHERE `{$this->table}`.`{$column}` LIKE :search ESCAPE '!' ORDER BY `{$this->table}`.id ASC"
+        );
+        $statement->execute(['search' => SqlLike::contains($term)]);
+
+        return array_map($this->hydrate(...), $statement->fetchAll());
+    }
+
     /** @return array<string, mixed>|null */
     protected function findRow(string $column, int|string $value): ?array
     {
@@ -87,6 +97,21 @@ abstract class BasePdoRepository
     {
         $stmt = $this->pdo->prepare("DELETE FROM `{$this->table}` WHERE id = :id");
         return $stmt->execute([':id' => $id]);
+    }
+
+    /** @param int[] $ids */
+    public function deleteMany(array $ids): int
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+        if ($cleanIds === []) {
+            return 0;
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($cleanIds), '?'));
+        $stmt = $this->pdo->prepare("DELETE FROM `{$this->table}` WHERE `id` IN ({$placeholders})");
+        $stmt->execute($cleanIds);
+
+        return $stmt->rowCount();
     }
 
     /**

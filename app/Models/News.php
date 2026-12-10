@@ -30,9 +30,4 @@ class News extends BaseEntity
         $this->location = $location;
         $this->content = $content;
     }
-
-    public function getUrl(): string
-    {
-        return APP_URL . '/blog-lam-dep/' . ltrim($this->slug, '/');
-    }
 }

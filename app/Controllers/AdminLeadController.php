@@ -13,11 +13,14 @@ class AdminLeadController extends AdminBaseController
 
     public function index(): void
     {
+        $search = $this->searchTerm();
         $this->renderAdmin('admin/leads/index.php', [
             'pageTitle' => 'Khách liên hệ - ' . APP_NAME,
             'pageHeading' => 'Danh sách Khách đăng ký & Tư vấn',
             'activeMenu' => 'leads',
-            'leads' => $this->leadRepository->findAll(),
+            'leads' => $this->leadRepository->findAll($search),
+            'searchTerm' => $search,
+            'searchLabel' => 'Tên khách liên hệ',
         ]);
     }
 

@@ -16,12 +16,16 @@ class AdminContentController extends AdminBaseController
 
     public function index(): void
     {
+        $search = $this->searchTerm();
+        $schemas = ContentSchema::all();
         $this->renderAdmin('admin/contents/index.php', [
             'pageTitle' => 'Quản lý Nội dung tĩnh - ' . APP_NAME,
             'pageHeading' => 'Quản lý Nội dung tĩnh',
             'activeMenu' => 'contents',
-            'sections' => $this->contentRepository->findAllRaw(),
-            'schemas' => ContentSchema::all(),
+            'sections' => $this->contentRepository->findAllRaw($search, array_map(static fn(array $schema): string => $schema['label'], $schemas)),
+            'schemas' => $schemas,
+            'searchTerm' => $search,
+            'searchLabel' => 'Tên hoặc tiêu đề mục nội dung',
         ]);
     }
 

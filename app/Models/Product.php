@@ -16,6 +16,8 @@ class Product extends BaseEntity
     public bool $isHot;
     /** @var string[] */
     public array $gallery;
+    /** @var Review[] */
+    public array $reviews = [];
 
     /**
      * @param string[] $gallery
@@ -32,7 +34,8 @@ class Product extends BaseEntity
         bool $isNew = false,
         bool $isHot = false,
         array $gallery = [],
-        string $categoryName = ''
+        string $categoryName = '',
+        public string $sku = ''
     ) {
         parent::__construct($id);
         $this->categoryId = $categoryId;
@@ -58,8 +61,17 @@ class Product extends BaseEntity
         return number_format($this->price, 0, ',', '.') . ' đ';
     }
 
-    public function getUrl(): string
+    /** @return array{ratingValue: float, reviewCount: int}|null */
+    public function getReviewSummary(): ?array
     {
-        return APP_URL . '/san-pham/' . ltrim($this->slug, '/');
+        $count = count($this->reviews);
+        if ($count === 0) {
+            return null;
+        }
+
+        return [
+            'ratingValue' => round(array_sum(array_column($this->reviews, 'rating')) / $count, 2),
+            'reviewCount' => $count,
+        ];
     }
 }

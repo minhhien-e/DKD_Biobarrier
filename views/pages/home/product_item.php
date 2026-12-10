@@ -7,7 +7,7 @@
         SẢN PHẨM
     </span>
 
-    <a href="<?= e($product->getUrl()) ?>"
+    <a href="<?= e(SlugController::url($product)) ?>"
         class="flex-1 flex items-center gap-3 sm:gap-4 p-2.5 sm:p-4 bg-white border border-border rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 no-underline transition">
         <div class="w-21 h-21 sm:w-[110px] sm:h-[110px] rounded-xl shrink-0 img-zoom">
             <img src="<?= e($product->image) ?>"

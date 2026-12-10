@@ -19,9 +19,29 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function findAllRaw(): array
+    public function findAllRaw(string $searchTerm = '', array $labels = []): array
     {
-        return $this->pdo->query('SELECT * FROM `site_contents` ORDER BY id ASC')->fetchAll();
+        if ($searchTerm === '') {
+            return $this->pdo->query('SELECT * FROM `site_contents` ORDER BY id ASC')->fetchAll();
+        }
+
+        $pattern = SqlLike::contains($searchTerm);
+        $sql = "SELECT * FROM `site_contents` WHERE title LIKE ? ESCAPE '!'";
+        $params = [$pattern];
+        if ($labels !== []) {
+            $cases = [];
+            foreach ($labels as $key => $label) {
+                $cases[] = 'WHEN ? THEN ?';
+                $params[] = $key;
+                $params[] = $label;
+            }
+            $sql .= ' OR (CASE section_key ' . implode(' ', $cases) . " END) LIKE ? ESCAPE '!'";
+            $params[] = $pattern;
+        }
+        $statement = $this->pdo->prepare($sql . ' ORDER BY id ASC');
+        $statement->execute($params);
+
+        return $statement->fetchAll();
     }
 
     /** @return array<string, mixed>|null */
@@ -47,8 +67,8 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
      */
     public function upsert(string $key, array $data): bool
     {
-        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `image`, `meta`, `is_visible`)
-                VALUES (:section_key, :title, :subtitle, :paragraphs, :image, :meta, :is_visible)
+        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
+                VALUES (:section_key, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
                 ON DUPLICATE KEY UPDATE
                     `title` = VALUES(`title`),
                     `subtitle` = VALUES(`subtitle`),
@@ -63,6 +83,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             ':title' => $data['title'] ?? '',
             ':subtitle' => $data['subtitle'] ?? '',
             ':paragraphs' => json_encode($data['paragraphs'] ?? [], JSON_UNESCAPED_UNICODE),
+            ':quote' => '',
             ':image' => $data['image'] ?? '',
             ':meta' => json_encode($data['meta'] ?? [], JSON_UNESCAPED_UNICODE),
             ':is_visible' => isset($data['is_visible']) ? (int) $data['is_visible'] : 1,

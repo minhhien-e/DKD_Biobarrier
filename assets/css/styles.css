@@ -404,7 +404,6 @@ body {
 
 .product-card:hover {
     transform: translateY(-4px);
-    box-shadow: var(--shadow-md);
 }
 
 .site-header {

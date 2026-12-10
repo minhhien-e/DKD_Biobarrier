@@ -6,4 +6,7 @@ interface ReviewRepositoryInterface extends ReadableRepositoryInterface
     public function findAll(?int $limit = null): array;
 
     public function findById(int $id): ?Review;
+
+    /** @return Review[] */
+    public function findByProductId(int $productId): array;
 }

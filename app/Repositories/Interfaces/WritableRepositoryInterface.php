@@ -9,4 +9,7 @@ interface WritableRepositoryInterface
     public function update(int $id, array $data): bool;
 
     public function delete(int $id): bool;
+
+    /** @param int[] $ids */
+    public function deleteMany(array $ids): int;
 }

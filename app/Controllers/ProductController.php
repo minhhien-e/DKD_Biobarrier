@@ -8,11 +8,13 @@ class ProductController extends BaseController
 
     public function __construct(
         LayoutServiceInterface $layoutService,
+        SeoMetaServiceInterface $seoMetaService,
         ProductServiceInterface $productService,
         CategoryServiceInterface $categoryService,
-        ReviewServiceInterface $reviewService
+        ReviewServiceInterface $reviewService,
+        ?SeoSchemaService $seoSchemaService = null
     ) {
-        parent::__construct($layoutService);
+        parent::__construct($layoutService, $seoMetaService, $seoSchemaService);
         $this->productService = $productService;
         $this->categoryService = $categoryService;
         $this->reviewService = $reviewService;
@@ -31,10 +33,6 @@ class ProductController extends BaseController
         }
 
         $this->render('products.php', [
-            'structuredData' => [
-                '@context' => 'https://schema.org', '@type' => 'CollectionPage',
-                'name' => 'Sản phẩm ' . APP_NAME, 'url' => APP_URL . '/san-pham',
-            ],
             'pageTitle' => 'Tất cả sản phẩm - ' . APP_NAME,
             'metaDescription' => 'Khám phá các sản phẩm chăm sóc da của ' . APP_NAME . '.',
             'heading' => 'Tất cả sản phẩm',
@@ -52,18 +50,6 @@ class ProductController extends BaseController
         $category = $this->categoryService->getCategoryBySlug($slug);
 
         $this->render('products.php', [
-            'structuredData' => [
-                '@context' => 'https://schema.org', '@type' => 'CollectionPage',
-                'name' => $category->name, 'url' => APP_URL . '/cham-soc-da/' . $category->slug,
-                'about' => ['@type' => 'Thing', 'name' => $category->name],
-                'mainEntity' => [
-                    '@type' => 'ItemList',
-                    'itemListElement' => array_values(array_map(static fn(Product $product, int $index): array => [
-                        '@type' => 'ListItem', 'position' => $index + 1,
-                        'url' => $product->getUrl(), 'name' => $product->name,
-                    ], $category->products, array_keys($category->products))),
-                ],
-            ],
             'pageTitle' => $category->name . ' - ' . APP_NAME,
             'metaDescription' => 'Sản phẩm chăm sóc da thuộc nhóm ' . $category->name . ' của ' . APP_NAME . '.',
             'heading' => $category->name,
@@ -74,6 +60,6 @@ class ProductController extends BaseController
             ],
             'products' => $category->products,
             'reviews' => $this->reviewService->getReviews(4),
-        ]);
+        ], schemaEntity: $category, schemaType: SeoSchemaType::Category);
     }
 }

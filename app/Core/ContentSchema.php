@@ -6,10 +6,65 @@
  */
 class ContentSchema
 {
+    public const HOME_SCHEMA_KEY = 'home_schema';
+
+    public static function schemaPages(): array
+    {
+        return [
+            HOME_PAGE_KEY => ['label' => 'Trang chủ', 'path' => '/', 'section' => self::HOME_SCHEMA_KEY, 'imageSection' => 'hero_banner', 'description' => HOME_META_DESCRIPTION],
+            'gioi-thieu' => ['label' => 'Giới thiệu', 'path' => '/gioi-thieu', 'section' => 'about_schema', 'imageSection' => 'about_us'],
+            'san-pham' => ['label' => 'Danh sách sản phẩm', 'path' => '/san-pham', 'section' => 'products_schema'],
+        ];
+    }
+
+    private static function schemaPageFields(): array
+    {
+        return [
+            ['name' => 'title', 'label' => 'Tiêu đề trang', 'type' => 'text'],
+            ['name' => 'meta.webpage.description', 'label' => 'Mô tả trang', 'type' => 'textarea'],
+            ['name' => 'meta.inLanguage', 'label' => 'Ngôn ngữ (ví dụ vi-VN)', 'type' => 'text'],
+            ['name' => 'meta.webpage.datePublished', 'label' => 'Ngày xuất bản (YYYY-MM-DD)', 'type' => 'text'],
+            ['name' => 'meta.webpage.dateModified', 'label' => 'Ngày cập nhật (YYYY-MM-DD)', 'type' => 'text'],
+            ['name' => 'meta.webpage.primaryImageUrl', 'label' => 'URL ảnh chính của trang', 'type' => 'text'],
+        ];
+    }
+
     /** @return array<string, array<string, mixed>> */
     public static function all(): array
     {
         return [
+            self::HOME_SCHEMA_KEY => [
+                'label' => 'Thông tin schema trang chủ',
+                'previewUrl' => '/',
+                'description' => 'Các trường để trống dùng dữ liệu website hiện có. URL và @id lấy từ địa chỉ website.',
+                'fields' => [
+                    ...self::schemaPageFields(),
+                    ['name' => 'meta.website.name', 'label' => 'Tên website', 'type' => 'text'],
+                    ['name' => 'meta.website.alternateName', 'label' => 'Tên website viết tắt', 'type' => 'text'],
+                    ['name' => 'meta.organization.name', 'label' => 'Tên công ty', 'type' => 'text'],
+                    ['name' => 'meta.organization.logoUrl', 'label' => 'URL logo công ty', 'type' => 'text'],
+                    ['name' => 'meta.organization.email', 'label' => 'Email công ty', 'type' => 'text'],
+                    ['name' => 'meta.organization.telephone', 'label' => 'Điện thoại công ty', 'type' => 'text'],
+                    [
+                        'name' => 'meta.organization.sameAs',
+                        'label' => 'Hồ sơ mạng xã hội',
+                        'type' => 'list',
+                        'itemFields' => [['key' => 'url', 'label' => 'URL hồ sơ', 'type' => 'text']],
+                    ],
+                ],
+            ],
+            'about_schema' => [
+                'label' => 'Thông tin schema trang giới thiệu',
+                'previewUrl' => '/gioi-thieu',
+                'description' => 'Các trường để trống dùng dữ liệu SEO và nội dung hiện có của trang.',
+                'fields' => self::schemaPageFields(),
+            ],
+            'products_schema' => [
+                'label' => 'Thông tin schema trang danh sách sản phẩm',
+                'previewUrl' => '/san-pham',
+                'description' => 'Các trường để trống dùng dữ liệu SEO của trang.',
+                'fields' => self::schemaPageFields(),
+            ],
             'hero_banner' => [
                 'label' => 'Banner trang chủ',
                 'previewUrl' => '/',
@@ -68,6 +123,7 @@ class ContentSchema
                 'previewUrl' => '/',
                 'fields' => [
                     ['name' => 'title', 'label' => 'Tên công ty', 'type' => 'text', 'required' => true],
+                    ['name' => 'meta.alternateName', 'label' => 'Tên thương hiệu viết tắt', 'type' => 'text'],
                     ['name' => 'subtitle', 'label' => 'Tiêu đề khối liên hệ', 'type' => 'text'],
                     ['name' => 'image', 'label' => 'Logo công ty', 'type' => 'image'],
                     ['name' => 'meta.address.text', 'label' => 'Địa chỉ', 'type' => 'text'],

@@ -4,6 +4,11 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
 {
     protected string $table = 'news';
 
+    public function search(string $term): array
+    {
+        return $this->findTextMatches('title', $term);
+    }
+
     public function findById(int $id): ?News
     {
         $row = $this->findRow('id', $id);

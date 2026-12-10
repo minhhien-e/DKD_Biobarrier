@@ -6,10 +6,17 @@ $createLabel = '+ Thêm đánh giá';
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
-<div class="admin-card overflow-x-auto">
+<div class="admin-card overflow-x-auto"
+    data-bulk-table
+    data-bulk-entity="reviews"
+    data-bulk-url="<?= e(APP_URL . '/admin/api/batch-delete') ?>"
+    data-csrf="<?= e($csrfToken) ?>">
     <table class="admin-table">
         <thead>
             <tr>
+                <th class="w-10">
+                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                </th>
                 <th>ID</th>
                 <th>Avatar</th>
                 <th>Khách hàng</th>
@@ -21,6 +28,9 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <tbody>
             <?php foreach ($reviews as $rv): ?>
                 <tr>
+                    <td>
+                        <input type="checkbox" data-bulk-item value="<?= (int) $rv->id ?>" aria-label="Chọn đánh giá #<?= (int) $rv->id ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                    </td>
                     <td><?= (int) $rv->id ?></td>
                     <td>
                         <img src="<?= e($rv->avatar) ?>" alt="" class="w-10 h-10 rounded-full object-cover block" width="40" height="40">

@@ -20,7 +20,7 @@ class LayoutService implements LayoutServiceInterface
         $menuItems = $navMenu ? $navMenu->getMeta('items', []) : [];
 
         $categoryChildren = array_map(
-            fn(Category $cat) => ['url' => $cat->getUrl(), 'name' => $cat->name],
+            fn(Category $cat) => ['url' => SlugController::url($cat), 'name' => $cat->name],
             $this->categoryService->getCategoriesWithProducts(10, 0)
         );
 

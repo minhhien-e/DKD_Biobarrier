@@ -15,7 +15,7 @@ $navLinks = [
     ['key' => 'reviews', 'label' => 'Đánh giá', 'url' => APP_URL . '/admin/reviews'],
     ['key' => 'contents', 'label' => 'Nội dung tĩnh', 'url' => APP_URL . '/admin/contents'],
     ['key' => 'leads', 'label' => 'Khách liên hệ', 'url' => APP_URL . '/admin/leads'],
-    ['key' => 'seo', 'label' => 'SEO', 'url' => APP_URL . '/admin/seo-metas'],
+    ['key' => 'schema-page', 'label' => 'Schema Page', 'url' => APP_URL . '/admin/schema-page'],
 ];
 ?>
 <div class="min-h-screen flex bg-surface m-0 p-0">

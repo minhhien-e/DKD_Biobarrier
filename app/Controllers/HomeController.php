@@ -9,12 +9,14 @@ class HomeController extends BaseController
 
     public function __construct(
         LayoutServiceInterface $layoutService,
+        SeoMetaServiceInterface $seoMetaService,
         ContentServiceInterface $contentService,
         CategoryServiceInterface $categoryService,
         ReviewServiceInterface $reviewService,
-        NewsServiceInterface $newsService
+        NewsServiceInterface $newsService,
+        ?SeoSchemaService $seoSchemaService = null
     ) {
-        parent::__construct($layoutService);
+        parent::__construct($layoutService, $seoMetaService, $seoSchemaService);
         $this->contentService = $contentService;
         $this->categoryService = $categoryService;
         $this->reviewService = $reviewService;
@@ -24,11 +26,7 @@ class HomeController extends BaseController
     public function index(): void
     {
         $this->render('home/index.php', [
-            'structuredData' => [
-                '@context' => 'https://schema.org', '@type' => 'Organization',
-                'name' => APP_NAME, 'url' => APP_URL,
-            ],
-            'metaDescription' => APP_NAME . ' - giải pháp chăm sóc và bảo vệ làn da chuyên sâu.',
+            'metaDescription' => HOME_META_DESCRIPTION,
             'banner' => $this->contentService->getSection('hero_banner'),
             'about' => $this->contentService->getSection('about_us'),
             'skinCategories' => $this->categoryService->getCategoriesWithProducts(3, 2),

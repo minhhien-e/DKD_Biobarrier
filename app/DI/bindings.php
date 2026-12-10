@@ -7,8 +7,10 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Core/Traits/',
         APP_PATH . '/DI/',
         APP_PATH . '/Controllers/',
+        APP_PATH . '/Enums/',
         APP_PATH . '/Models/',
         APP_PATH . '/Services/',
+        APP_PATH . '/Services/SchemaBuilders/',
         APP_PATH . '/Services/Interfaces/',
         APP_PATH . '/Exceptions/',
         APP_PATH . '/Exceptions/',
@@ -27,6 +29,7 @@ spl_autoload_register(function (string $class): void {
 });
 
 require_once APP_PATH . '/Helpers/view.php';
+require_once APP_PATH . '/Helpers/url.php';
 
 $container = new Container();
 $container->instance(Container::class, $container);
@@ -81,5 +84,15 @@ $container->singleton(GlobalSearchServiceInterface::class, GlobalSearchService::
 $container->singleton(SearchProviderInterface::class, SearchProvider::class);
 $container->singleton(SeoMetaRepositoryInterface::class, SeoMetaRepository::class);
 $container->singleton(SeoMetaServiceInterface::class, SeoMetaService::class);
+$container->singleton(SeoSchemaRepository::class, SeoSchemaRepository::class);
+$container->singleton(SeoSchemaService::class, function (Container $container): SeoSchemaService {
+    $builders = [];
+    foreach ([SchemaProductBuilder::class, SchemaCategoryBuilder::class, SchemaNewsBuilder::class, SchemaPageBuilder::class] as $builderClass) {
+        $builder = $container->make($builderClass);
+        $builders[$builder->getType()->value] = $builder;
+    }
+
+    return new SeoSchemaService($container->make(SeoSchemaRepository::class), $builders);
+});
 
 return $container;
