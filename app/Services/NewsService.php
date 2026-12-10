@@ -14,8 +14,12 @@ class NewsService implements NewsServiceInterface
         return $this->newsRepository->findAll($limit);
     }
 
-    public function getNewsBySlug(string $slug): ?News
+    public function getNewsBySlug(string $slug): News
     {
-        return $this->newsRepository->findBySlug($slug);
+        $news = $this->newsRepository->findBySlug($slug);
+        if ($news === null) {
+            throw new NotFoundException('Bài viết', $slug);
+        }
+        return $news;
     }
 }

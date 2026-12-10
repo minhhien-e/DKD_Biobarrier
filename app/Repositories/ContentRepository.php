@@ -47,13 +47,12 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
      */
     public function upsert(string $key, array $data): bool
     {
-        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
-                VALUES (:section_key, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
+        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `image`, `meta`, `is_visible`)
+                VALUES (:section_key, :title, :subtitle, :paragraphs, :image, :meta, :is_visible)
                 ON DUPLICATE KEY UPDATE
                     `title` = VALUES(`title`),
                     `subtitle` = VALUES(`subtitle`),
                     `paragraphs` = VALUES(`paragraphs`),
-                    `quote` = VALUES(`quote`),
                     `image` = VALUES(`image`),
                     `meta` = VALUES(`meta`),
                     `is_visible` = VALUES(`is_visible`)';
@@ -64,7 +63,6 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             ':title' => $data['title'] ?? '',
             ':subtitle' => $data['subtitle'] ?? '',
             ':paragraphs' => json_encode($data['paragraphs'] ?? [], JSON_UNESCAPED_UNICODE),
-            ':quote' => $data['quote'] ?? '',
             ':image' => $data['image'] ?? '',
             ':meta' => json_encode($data['meta'] ?? [], JSON_UNESCAPED_UNICODE),
             ':is_visible' => isset($data['is_visible']) ? (int) $data['is_visible'] : 1,
@@ -85,9 +83,9 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             title: (string) ($row['title'] ?? ''),
             subtitle: (string) ($row['subtitle'] ?? ''),
             paragraphs: is_array($paragraphs) ? $paragraphs : [],
-            quote: (string) ($row['quote'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
-            meta: $meta
+            meta: $meta,
+            isVisible: (int) ($row['is_visible'] ?? 1) === 1
         );
     }
 

@@ -27,11 +27,8 @@ class ContentSchema
                 'fields' => [
                     ['name' => 'title', 'label' => 'Tiêu đề', 'type' => 'text'],
                     ['name' => 'subtitle', 'label' => 'Tiêu đề phụ', 'type' => 'text'],
-                    ['name' => 'paragraphs', 'label' => 'Nội dung giới thiệu (mỗi dòng 1 đoạn)', 'type' => 'paragraphs', 'required' => true],
-                    ['name' => 'quote', 'label' => 'Câu trích dẫn nổi bật', 'type' => 'textarea'],
+                    ['name' => 'paragraphs', 'label' => 'Nội dung giới thiệu', 'type' => 'richtext', 'required' => true],
                     ['name' => 'image', 'label' => 'Hình ảnh giới thiệu', 'type' => 'image'],
-                    ['name' => 'meta.authorName', 'label' => 'Tên nhà sáng lập / tác giả', 'type' => 'text'],
-                    ['name' => 'meta.authorRole', 'label' => 'Chức danh / Vai trò', 'type' => 'text'],
                 ],
             ],
             'patents' => [
@@ -126,7 +123,7 @@ class ContentSchema
                         'itemFields' => [
                             ['key' => 'year', 'label' => 'Năm', 'type' => 'text', 'required' => true],
                             ['key' => 'title', 'label' => 'Tiêu đề mốc', 'type' => 'text', 'required' => true],
-                            ['key' => 'paragraphs', 'label' => 'Nội dung (mỗi dòng 1 đoạn)', 'type' => 'paragraphs'],
+                            ['key' => 'paragraphs', 'label' => 'Nội dung', 'type' => 'richtext'],
                             ['key' => 'image', 'label' => 'Ảnh minh họa', 'type' => 'image'],
                         ],
                     ],
@@ -142,7 +139,7 @@ class ContentSchema
                         'type' => 'list',
                         'itemFields' => [
                             ['key' => 'title', 'label' => 'Tiêu đề', 'type' => 'text', 'required' => true],
-                            ['key' => 'paragraphs', 'label' => 'Nội dung (mỗi dòng 1 đoạn)', 'type' => 'paragraphs'],
+                            ['key' => 'paragraphs', 'label' => 'Nội dung', 'type' => 'richtext'],
                             ['key' => 'icon', 'label' => 'Icon', 'type' => 'image'],
                             ['key' => 'image', 'label' => 'Hình ảnh', 'type' => 'image'],
                         ],

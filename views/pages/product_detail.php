@@ -21,9 +21,9 @@ $gallery = $product->gallery;
                 <?= e($product->getFormattedPrice()) ?>
             </h2>
 
-            <p class="m-0 leading-relaxed">
-                <?= e($product->description) ?>
-            </p>
+            <div class="m-0 leading-relaxed">
+                <?= e($product->shortDescription) ?>
+            </div>
 
             <div class="pt-2">
                 <h3 class="m-0 mb-4 text-xl font-bold text-dark">
@@ -34,11 +34,11 @@ $gallery = $product->gallery;
                     <input type="hidden" name="product_id" value="<?= (int) $product->id ?>">
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input type="text" name="fullname" placeholder="Nhập họ và tên" aria-label="Họ và tên"
+                        <input type="text" name="fullname" autocomplete="name" placeholder="Nhập họ và tên" aria-label="Họ và tên"
                             autocomplete="name" required
                             class="w-full px-4 py-3 text-sm bg-white border border-gray-300 outline-none focus:border-secondary">
 
-                        <input type="tel" name="phone" placeholder="Nhập số điện thoại" aria-label="Số điện thoại"
+                        <input type="tel" name="phone" autocomplete="tel" placeholder="Nhập số điện thoại" aria-label="Số điện thoại"
                             autocomplete="tel" required
                             class="w-full px-4 py-3 text-sm bg-white border border-gray-300 outline-none focus:border-secondary">
                     </div>

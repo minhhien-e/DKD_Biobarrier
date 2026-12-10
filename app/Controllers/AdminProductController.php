@@ -41,6 +41,7 @@ class AdminProductController extends AdminBaseController
     public function store(): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['name' => 'Tên sản phẩm']);
 
         $name = trim((string) ($_POST['name'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
@@ -54,6 +55,7 @@ class AdminProductController extends AdminBaseController
             'name' => $name,
             'slug' => $slug,
             'description' => trim((string) ($_POST['description'] ?? '')),
+            'short_description' => trim((string) ($_POST['short_description'] ?? '')),
             'image' => $image,
             'price' => (float) ($_POST['price'] ?? 0),
             'is_new' => !empty($_POST['is_new']) ? 1 : 0,
@@ -85,6 +87,8 @@ class AdminProductController extends AdminBaseController
     public function update(string $id): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['name' => 'Tên sản phẩm']);
+        InputValidator::positiveNumber($_POST, 'price', 'Giá');
 
         $name = trim((string) ($_POST['name'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
@@ -99,6 +103,7 @@ class AdminProductController extends AdminBaseController
             'name' => $name,
             'slug' => $slug,
             'description' => trim((string) ($_POST['description'] ?? '')),
+            'short_description' => trim((string) ($_POST['short_description'] ?? '')),
             'image' => $image,
             'price' => (float) ($_POST['price'] ?? 0),
             'is_new' => !empty($_POST['is_new']) ? 1 : 0,

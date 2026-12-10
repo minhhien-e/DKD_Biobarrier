@@ -81,12 +81,12 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
                         <textarea name="<?= e($inputName) ?>" rows="3" <?= $fReq ? 'required' : '' ?> class="admin-input"><?= e($val) ?></textarea>
                     </div>
 
-                <?php elseif ($fType === 'paragraphs'): ?>
+                <?php elseif (in_array($fType, ['paragraphs', 'richtext'], true)): ?>
                     <div>
                         <label class="admin-label">
                             <?= e($fLabel) ?><?= $fReq ? ' <span class="text-red-500">*</span>' : '' ?>
                         </label>
-                        <textarea name="paragraphs_text" rows="5" <?= $fReq ? 'required' : '' ?> class="admin-input"><?= e(implode("\n", $sectionData['paragraphs'])) ?></textarea>
+                        <textarea name="paragraphs_text" rows="8" data-rich-text <?= $fReq ? 'required' : '' ?> class="admin-input"><?= e(implode("\n", $sectionData['paragraphs'])) ?></textarea>
                     </div>
 
                 <?php elseif ($fType === 'image'): ?>
@@ -144,10 +144,10 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
                                             </select>
                                         </div>
 
-                                    <?php elseif ($subType === 'paragraphs'): ?>
+                                    <?php elseif (in_array($subType, ['paragraphs', 'richtext'], true)): ?>
                                         <div>
                                             <label class="admin-label text-xs"><?= e($subLabel) ?></label>
-                                            <textarea name="<?= e($fieldName) ?>" rows="3" class="admin-input"><?= e(implode("\n", $subVal)) ?></textarea>
+                                            <textarea name="<?= e($fieldName) ?>" rows="5" class="admin-input" <?= $subType === 'richtext' ? 'data-rich-text' : '' ?>><?= e(implode("\n", (array) $subVal)) ?></textarea>
                                         </div>
 
                                     <?php elseif ($subType === 'textarea'): ?>

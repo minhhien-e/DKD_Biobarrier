@@ -10,6 +10,8 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Models/',
         APP_PATH . '/Services/',
         APP_PATH . '/Services/Interfaces/',
+        APP_PATH . '/Exceptions/',
+        APP_PATH . '/Exceptions/',
         APP_PATH . '/Repositories/',
         APP_PATH . '/Repositories/Interfaces/',
         APP_PATH . '/Helpers/',
@@ -27,6 +29,7 @@ spl_autoload_register(function (string $class): void {
 require_once APP_PATH . '/Helpers/view.php';
 
 $container = new Container();
+$container->instance(Container::class, $container);
 
 // ========================================
 // ĐĂNG KÝ DEPENDENCIES (Interface -> Class)
@@ -74,5 +77,9 @@ $container->singleton(ProductServiceInterface::class, ProductService::class);
 $container->singleton(ReviewServiceInterface::class, ReviewService::class);
 $container->singleton(NewsServiceInterface::class, NewsService::class);
 $container->singleton(LayoutServiceInterface::class, LayoutService::class);
+$container->singleton(GlobalSearchServiceInterface::class, GlobalSearchService::class);
+$container->singleton(SearchProviderInterface::class, SearchProvider::class);
+$container->singleton(SeoMetaRepositoryInterface::class, SeoMetaRepository::class);
+$container->singleton(SeoMetaServiceInterface::class, SeoMetaService::class);
 
 return $container;

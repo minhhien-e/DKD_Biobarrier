@@ -66,3 +66,28 @@
 .product-desc-wrap.is-expanded .product-desc-arrow img {
     transform: rotate(-90deg);
 }
+
+.rich-text-content > * + * {
+    margin-top: 1rem;
+}
+
+.rich-text-content img,
+.rich-text-content video,
+.rich-text-content iframe {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+}
+
+.rich-text-content table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.rich-text-content th,
+.rich-text-content td {
+    padding: 0.625rem;
+    border: 1px solid var(--color-border);
+    text-align: left;
+}
+

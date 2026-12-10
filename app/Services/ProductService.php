@@ -11,14 +11,22 @@ class ProductService implements ProductServiceInterface
         return $this->productRepository->findAll();
     }
 
-    public function getProductById(int $id): ?Product
+    public function getProductById(int $id): Product
     {
-        return $this->productRepository->findById($id);
+        $product = $this->productRepository->findById($id);
+        if ($product === null) {
+            throw new NotFoundException('Sản phẩm', $id);
+        }
+        return $product;
     }
 
-    public function getProductBySlug(string $slug): ?Product
+    public function getProductBySlug(string $slug): Product
     {
-        return $this->productRepository->findBySlug($slug);
+        $product = $this->productRepository->findBySlug($slug);
+        if ($product === null) {
+            throw new NotFoundException('Sản phẩm', $slug);
+        }
+        return $product;
     }
 
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null): array

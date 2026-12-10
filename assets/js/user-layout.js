@@ -1,9 +1,52 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const searchToggle = document.querySelector('[data-search-toggle]');
+    const searchForm = document.querySelector('[data-site-search]');
+    const searchInput = document.querySelector('#site-search-input');
+    searchToggle?.addEventListener('click', () => {
+        const open = searchForm?.hasAttribute('hidden');
+        if (!searchForm) return;
+        searchForm.toggleAttribute('hidden', !open);
+        searchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) searchInput?.focus();
+    });
+
+    document.querySelectorAll('form[action*="/tu-van-san-pham"], form[action*="/dang-ky-nhan-tin"]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const response = await fetch(form.action, {
+                    method: form.method || 'POST',
+                    body: new FormData(form),
+                    headers: { Accept: 'application/problem+json, text/html' },
+                });
+
+                if (!response.ok) {
+                    const problem = await response.json();
+                    const error = form.querySelector('[data-form-error]') || document.createElement('p');
+                    error.dataset.formError = 'true';
+                    error.className = 'form-error';
+                    error.textContent = problem.detail || 'Thông tin chưa hợp lệ.';
+                    form.prepend(error);
+                    return;
+                }
+
+                window.location.assign(response.url);
+            } catch (error) {
+                const message = document.createElement('p');
+                message.className = 'form-error';
+                message.textContent = 'Không thể kết nối đến máy chủ.';
+                form.prepend(message);
+            }
+        });
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.classList.add('motion-ready');
 
     if (!reduceMotion && 'IntersectionObserver' in window) {
-        const revealItems = document.querySelectorAll('main > section, .product-card, .patent-card');
+        const revealItems = document.querySelectorAll('main > section, .product-card');
         revealItems.forEach((item) => item.classList.add('motion-reveal'));
 
         const revealObserver = new IntersectionObserver((entries, observer) => {
@@ -23,82 +66,7 @@ document.addEventListener('scroll', () => {
     document.querySelector('.site-header')?.classList.toggle('is-scrolled', window.scrollY > 12);
 }, { passive: true });
 
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-slider]').forEach((slider) => {
-        const track = slider.querySelector('[data-slider-track]');
-        const prevBtn = slider.querySelector('[data-slider-prev]');
-        const nextBtn = slider.querySelector('[data-slider-next]');
 
-        if (!track) return;
-
-        const originalItems = Array.from(track.children);
-        if (originalItems.length < 2) return;
-
-        // Nhân bản danh sách ở đầu và cuối để trượt vô tận 2 chiều mượt mà
-        const prependFrag = document.createDocumentFragment();
-        const appendFrag = document.createDocumentFragment();
-        originalItems.forEach((item) => {
-            const before = item.cloneNode(true);
-            before.setAttribute('aria-hidden', 'true');
-            prependFrag.appendChild(before);
-
-            const after = item.cloneNode(true);
-            after.setAttribute('aria-hidden', 'true');
-            appendFrag.appendChild(after);
-        });
-        track.insertBefore(prependFrag, track.firstChild);
-        track.appendChild(appendFrag);
-
-        const getGap = () => {
-            const style = window.getComputedStyle(track);
-            return parseFloat(style.columnGap || style.gap || '20') || 20;
-        };
-
-        const getStep = () => {
-            const card = track.firstElementChild;
-            return card ? card.getBoundingClientRect().width + getGap() : 300;
-        };
-
-        const getSetWidth = () => getStep() * originalItems.length;
-
-        const jumpWithoutAnimation = (left) => {
-            const prevBehavior = track.style.scrollBehavior;
-            track.style.scrollBehavior = 'auto';
-            track.scrollLeft = left;
-            track.style.scrollBehavior = prevBehavior;
-        };
-
-        // Đặt vị trí ban đầu vào nhóm gốc ở giữa
-        requestAnimationFrame(() => {
-            jumpWithoutAnimation(getSetWidth());
-        });
-
-        let scrollTimer = null;
-        const normalizeLoop = () => {
-            const setWidth = getSetWidth();
-            if (setWidth <= 0) return;
-
-            if (track.scrollLeft <= setWidth * 0.25) {
-                jumpWithoutAnimation(track.scrollLeft + setWidth);
-            } else if (track.scrollLeft >= setWidth * 1.75) {
-                jumpWithoutAnimation(track.scrollLeft - setWidth);
-            }
-        };
-
-        track.addEventListener('scroll', () => {
-            clearTimeout(scrollTimer);
-            scrollTimer = setTimeout(normalizeLoop, 120);
-        }, { passive: true });
-
-        prevBtn?.addEventListener('click', () => {
-            track.scrollBy({ left: -getStep(), behavior: 'smooth' });
-        });
-
-        nextBtn?.addEventListener('click', () => {
-            track.scrollBy({ left: getStep(), behavior: 'smooth' });
-        });
-    });
-});
 
 
 // Mobile & Tablet Header Drawer

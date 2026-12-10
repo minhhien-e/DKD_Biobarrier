@@ -15,6 +15,11 @@ class AboutController extends BaseController
     public function index(): void
     {
         $this->render('about.php', [
+            'structuredData' => [
+                '@context' => 'https://schema.org', '@type' => 'AboutPage',
+                'name' => 'Giới thiệu ' . APP_NAME, 'url' => APP_URL . '/gioi-thieu',
+                'isPartOf' => ['@type' => 'WebSite', 'name' => APP_NAME, 'url' => APP_URL],
+            ],
             'pageTitle' => 'Giới thiệu - ' . APP_NAME,
             'metaDescription' => 'Tìm hiểu về ' . APP_NAME . ', hành trình phát triển và các giải pháp chăm sóc da.',
             'banner' => $this->contentService->getSection('hero_banner'),

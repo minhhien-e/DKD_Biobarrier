@@ -49,7 +49,7 @@ $prodUrl = $product->getUrl();
         </h3>
 
         <p class="m-0 text-small line-clamp-2 leading-relaxed">
-            <?= e($product->description) ?>
+            <?= e($product->shortDescription) ?>
         </p>
 
         <p class="m-0 mt-1 text-base font-bold text-black">

@@ -2,6 +2,7 @@
 
 class Product extends BaseEntity
 {
+    use HasRichText;
     use HasName;
     use HasDescription;
     use HasImage;
@@ -9,6 +10,7 @@ class Product extends BaseEntity
 
     public ?int $categoryId;
     public string $categoryName;
+    public string $shortDescription;
     public float $price;
     public bool $isNew;
     public bool $isHot;
@@ -23,6 +25,7 @@ class Product extends BaseEntity
         ?int $categoryId = null,
         string $name = '',
         string $description = '',
+        string $shortDescription = '',
         string $image = '',
         float $price = 0,
         string $slug = '',
@@ -34,7 +37,8 @@ class Product extends BaseEntity
         parent::__construct($id);
         $this->categoryId = $categoryId;
         $this->name = $name;
-        $this->description = $description;
+        $this->setDescriptionHtml($description);
+        $this->shortDescription = $shortDescription !== '' ? $shortDescription : self::richTextToPlainText($description);
         $this->image = $image;
         $this->price = $price;
         $this->slug = $slug;

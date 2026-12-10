@@ -28,11 +28,14 @@ class CategoryService implements CategoryServiceInterface
         return $categories;
     }
 
-    public function getCategoryBySlug(string $slug): ?Category
+    public function getCategoryBySlug(string $slug): Category
     {
         $category = $this->categoryRepository->findBySlug($slug);
         if ($category !== null && $category->id !== null) {
             $category->products = $this->productService->getProductsByCategoryId($category->id);
+        }
+        if ($category === null) {
+            throw new NotFoundException('Danh mục sản phẩm', $slug);
         }
         return $category;
     }

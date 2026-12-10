@@ -69,6 +69,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             categoryId: $row['category_id'] !== null ? (int) $row['category_id'] : null,
             name: (string) $row['name'],
             description: (string) ($row['description'] ?? ''),
+            shortDescription: (string) ($row['short_description'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
             price: (float) $row['price'],
             slug: (string) $row['slug'],

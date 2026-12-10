@@ -37,6 +37,7 @@ class AdminNewsController extends AdminBaseController
     public function store(): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['title' => 'Tiêu đề', 'content' => 'Nội dung']);
 
         $title = trim((string) ($_POST['title'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($title);
@@ -75,6 +76,7 @@ class AdminNewsController extends AdminBaseController
     public function update(string $id): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['title' => 'Tiêu đề', 'content' => 'Nội dung']);
 
         $title = trim((string) ($_POST['title'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($title);

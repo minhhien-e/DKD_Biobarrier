@@ -48,7 +48,6 @@ class AdminContentController extends AdminBaseController
             'title' => (string) ($row['title'] ?? ''),
             'subtitle' => (string) ($row['subtitle'] ?? ''),
             'paragraphs' => json_decode((string) ($row['paragraphs'] ?? '[]'), true) ?: [],
-            'quote' => (string) ($row['quote'] ?? ''),
             'image' => (string) ($row['image'] ?? ''),
             'meta' => json_decode((string) ($row['meta'] ?? '{}'), true) ?: [],
             'is_visible' => (int) ($row['is_visible'] ?? 1),

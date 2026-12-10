@@ -13,7 +13,6 @@ class ContentFormMapper
             'title' => (string) ($existing['title'] ?? ''),
             'subtitle' => (string) ($existing['subtitle'] ?? ''),
             'paragraphs' => json_decode((string) ($existing['paragraphs'] ?? '[]'), true) ?: [],
-            'quote' => (string) ($existing['quote'] ?? ''),
             'image' => (string) ($existing['image'] ?? ''),
             'meta' => json_decode((string) ($existing['meta'] ?? '{}'), true) ?: [],
             'is_visible' => isset($post['is_visible']) ? (int) $post['is_visible'] : (int) ($existing['is_visible'] ?? 1),
@@ -31,7 +30,7 @@ class ContentFormMapper
                 continue;
             }
 
-            if ($type === 'paragraphs' && !str_starts_with($name, 'meta.')) {
+            if (in_array($type, ['paragraphs', 'richtext'], true) && !str_starts_with($name, 'meta.')) {
                 $lines = preg_split('/\r\n|\r|\n/', trim((string) ($post['paragraphs_text'] ?? '')));
                 $payload['paragraphs'] = array_values(array_filter(array_map('trim', $lines ?: [])));
                 continue;
@@ -40,7 +39,9 @@ class ContentFormMapper
             if (!str_starts_with($name, 'meta.')) {
                 $val = trim((string) ($post[$name] ?? ''));
                 if (!empty($field['required']) && $val === '') {
-                    throw new RuntimeException('Vui lòng nhập "' . $field['label'] . '".');
+                    throw new ValidationException('Vui lòng nhập "' . $field['label'] . '".', [
+                        $name => 'Trường này là bắt buộc.',
+                    ]);
                 }
                 $payload[$name] = $val;
                 continue;
@@ -68,9 +69,9 @@ class ContentFormMapper
                             $cleanRow[$subKey] = $uploaded ?: trim((string) ($rowValues[$subKey] ?? ''));
                         } elseif ($subType === 'boolean') {
                             $cleanRow[$subKey] = (($rowValues[$subKey] ?? '0') === '1');
-                        } elseif ($subType === 'paragraphs') {
+                        } elseif (in_array($subType, ['paragraphs', 'richtext'], true)) {
                             $lines = preg_split('/\r\n|\r|\n/', trim((string) ($rowValues[$subKey] ?? '')));
-                            $cleanRow[$subKey] = array_values(array_filter(array_map('trim', $lines ?: [])));
+                            $cleanRow[$subKey] = $subType === 'richtext' ? [trim((string) ($rowValues[$subKey] ?? ''))] : array_values(array_filter(array_map('trim', $lines ?: [])));
                         } else {
                             $cleanRow[$subKey] = trim((string) ($rowValues[$subKey] ?? ''));
                         }

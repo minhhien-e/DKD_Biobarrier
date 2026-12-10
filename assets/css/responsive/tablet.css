@@ -92,17 +92,17 @@
         font-size: 13px;
     }
 
-    /* Patents slider: 2 cards trên tablet, kéo nút vào trong tránh tràn ngang */
-    .patent-card {
-        flex: 0 0 calc((100% - 20px) / 2);
-    }
-
-    .patent-nav-prev {
+    /* Infinite slider: kéo nút vào trong tránh tràn ngang trên tablet */
+    .infinite-slider-prev {
         left: 6px;
     }
 
-    .patent-nav-next {
+    .infinite-slider-next {
         right: 6px;
+    }
+
+    .patent-card {
+        flex: 0 0 calc((100% - 20px) / 2);
     }
 
     /* Cuộn ngang cho phần Giải pháp da & Blog trên Tablet & Mobile */

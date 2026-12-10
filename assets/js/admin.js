@@ -18,6 +18,78 @@ document.addEventListener('input', (e) => {
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.tinymce) return;
+
+    window.tinymce.init({
+        selector: 'textarea[data-rich-text]',
+        height: 360,
+        menubar: 'file edit view insert format table tools',
+        plugins: 'advlist autolink lists link image media table code fullscreen autoresize',
+        toolbar: 'undo redo | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright | bullist numlist outdent indent | link image media table | code fullscreen',
+        branding: false,
+        promotion: false,
+        browser_spellcheck: true,
+        convert_urls: false,
+        relative_urls: false,
+        remove_script_host: false,
+        setup: (editor) => {
+            editor.on('change input undo redo', () => editor.save());
+        },
+    });
+});
+
+function showProblemDetails(form, problem) {
+    form.querySelectorAll('[data-field-error], [data-form-error]').forEach((element) => element.remove());
+
+    const formError = document.createElement('div');
+    formError.dataset.formError = 'true';
+    formError.className = 'admin-form-error';
+    formError.textContent = problem.detail || 'Dữ liệu không hợp lệ.';
+    form.prepend(formError);
+
+    Object.entries(problem.errors || {}).forEach(([field, message]) => {
+        const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
+        if (!input) return;
+
+        input.setAttribute('aria-invalid', 'true');
+        const error = document.createElement('p');
+        error.dataset.fieldError = 'true';
+        error.className = 'admin-field-error';
+        error.textContent = message;
+        input.closest('div')?.appendChild(error);
+    });
+}
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('form[enctype="multipart/form-data"]');
+    if (!form) return;
+
+    event.preventDefault();
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+
+    try {
+        const response = await fetch(form.action, {
+            method: form.method || 'POST',
+            body: new FormData(form),
+            headers: { Accept: 'application/problem+json, text/html' },
+        });
+
+        if (!response.ok) {
+            const problem = await response.json();
+            showProblemDetails(form, problem);
+            return;
+        }
+
+        window.location.assign(response.url);
+    } catch (error) {
+        showProblemDetails(form, { detail: 'Không thể kết nối đến máy chủ.' });
+    } finally {
+        if (submit) submit.disabled = false;
+    }
+});
+
 document.addEventListener('change', (e) => {
     const input = e.target.closest('[data-image-input]');
     if (!input) return;

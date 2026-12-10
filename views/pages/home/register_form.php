@@ -18,14 +18,14 @@ $registerImageUrl = (string) $register->getMeta('imageUrl', '');
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/user.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="text" name="fullname" placeholder="Nhập họ và tên" aria-label="Họ và tên"
+                    <input type="text" name="fullname" autocomplete="name" placeholder="Nhập họ và tên" aria-label="Họ và tên"
                         autocomplete="name" required>
                 </div>
 
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/phone.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="tel" name="phone" placeholder="Nhập số điện thoại" aria-label="Số điện thoại"
+                    <input type="tel" name="phone" autocomplete="tel" placeholder="Nhập số điện thoại" aria-label="Số điện thoại"
                         autocomplete="tel" required>
                 </div>
 

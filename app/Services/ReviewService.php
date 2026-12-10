@@ -14,8 +14,12 @@ class ReviewService implements ReviewServiceInterface
         return $this->reviewRepository->findAll($limit);
     }
 
-    public function getReviewById(int $id): ?Review
+    public function getReviewById(int $id): Review
     {
-        return $this->reviewRepository->findById($id);
+        $review = $this->reviewRepository->findById($id);
+        if ($review === null) {
+            throw new NotFoundException('Đánh giá', $id);
+        }
+        return $review;
     }
 }

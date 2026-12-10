@@ -13,4 +13,5 @@ class ContentService implements ContentServiceInterface
     {
         return $this->contentRepository->getByKey($key);
     }
+
 }

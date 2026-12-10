@@ -3,6 +3,24 @@
 /** @var Category[] $categories */
 $isEdit = $product !== null;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
+$jsonLdPreview = $isEdit ? [
+    '@context' => 'https://schema.org',
+    '@type' => 'Product',
+    'name' => $product->name,
+    'description' => $product->shortDescription !== '' ? $product->shortDescription : $product->getDescriptionText(),
+    'image' => array_values($product->gallery ?: [$product->image]),
+    'url' => $product->getUrl(),
+    'brand' => ['@type' => 'Brand', 'name' => APP_NAME],
+    'category' => $product->categoryName,
+    'sku' => $product->slug,
+    'offers' => [
+        '@type' => 'Offer',
+        'priceCurrency' => 'VND',
+        'price' => number_format($product->price, 0, '.', ''),
+        'availability' => 'https://schema.org/InStock',
+        'url' => $product->getUrl(),
+    ],
+] : null;
 ?>
 <div class="max-w-3xl admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
@@ -52,8 +70,21 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
 
         <div>
             <label class="admin-label">Mô tả</label>
-            <textarea name="description" rows="4" class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
+            <textarea name="short_description" rows="3" class="admin-input"><?= e($isEdit ? $product->shortDescription : '') ?></textarea>
+            <p class="text-xs text-secondary mt-1">Dùng cho thẻ sản phẩm, danh sách và SEO.</p>
         </div>
+
+        <div>
+            <label class="admin-label">Mô tả chi tiết</label>
+            <textarea name="description" rows="10" data-rich-text class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
+        </div>
+
+        <?php if ($jsonLdPreview !== null): ?>
+            <details class="admin-card p-4">
+                <summary class="font-semibold text-dark cursor-pointer">Xem JSON-LD sản phẩm</summary>
+                <pre class="mt-3 p-3 bg-surface rounded-lg overflow-x-auto text-xs leading-relaxed" aria-label="JSON-LD preview"><?= e(json_encode($jsonLdPreview, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)) ?></pre>
+            </details>
+        <?php endif; ?>
 
         <?php
         $pickerLabel = 'Ảnh đại diện';

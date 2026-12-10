@@ -21,6 +21,7 @@ CREATE TABLE `categories` (
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
     `description` TEXT NOT NULL,
+    `short_description` VARCHAR(500) NOT NULL DEFAULT '',
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
@@ -116,7 +117,7 @@ CREATE TABLE `site_contents` (
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `subtitle` VARCHAR(255) NOT NULL DEFAULT '',
     `paragraphs` JSON NULL,
-    `quote` TEXT NOT NULL,
+    `quote` TEXT NOT NULL DEFAULT '',
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `meta` JSON NULL,
     `is_visible` TINYINT(1) NOT NULL DEFAULT 1,
@@ -185,3 +186,24 @@ INSERT INTO `leads` (`id`, `type`, `fullname`, `phone`, `email`, `description`, 
 (2, 'newsletter', 'Trần Thị Lan', '0918765432', 'lan.tran@example.com', 'Đăng ký nhận thông tin workshop và ưu đãi mới nhất từ DKD.', NULL, 'contacted');
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ========================================================
+-- SEO METADATA
+-- ========================================================
+CREATE TABLE `seo_metas` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `page_key` VARCHAR(150) NOT NULL,
+    `title` VARCHAR(255) NOT NULL DEFAULT '',
+    `description` VARCHAR(320) NOT NULL DEFAULT '',
+    `keywords` VARCHAR(500) NOT NULL DEFAULT '',
+    `canonical_url` VARCHAR(500) NOT NULL DEFAULT '',
+    `robots` VARCHAR(100) NOT NULL DEFAULT 'index,follow',
+    `og_title` VARCHAR(255) NOT NULL DEFAULT '',
+    `og_description` VARCHAR(320) NOT NULL DEFAULT '',
+    `og_image` VARCHAR(500) NOT NULL DEFAULT '',
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_seo_metas_page_key` (`page_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

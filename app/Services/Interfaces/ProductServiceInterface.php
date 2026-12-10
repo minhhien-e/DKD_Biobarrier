@@ -5,9 +5,9 @@ interface ProductServiceInterface
     /** @return Product[] */
     public function getAllProducts(): array;
 
-    public function getProductById(int $id): ?Product;
+    public function getProductById(int $id): Product;
 
-    public function getProductBySlug(string $slug): ?Product;
+    public function getProductBySlug(string $slug): Product;
 
     /** @return Product[] */
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null): array;

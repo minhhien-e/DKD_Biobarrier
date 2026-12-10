@@ -37,6 +37,7 @@ class AdminReviewController extends AdminBaseController
     public function store(): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['author' => 'Tên khách hàng', 'content' => 'Nội dung']);
 
         $avatar = $this->uploadService->upload($_FILES['avatar_file'] ?? null) ?: trim((string) ($_POST['avatar'] ?? ''));
 
@@ -72,6 +73,7 @@ class AdminReviewController extends AdminBaseController
     public function update(string $id): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['author' => 'Tên khách hàng', 'content' => 'Nội dung']);
 
         $uploaded = $this->uploadService->upload($_FILES['avatar_file'] ?? null);
         $avatar = $uploaded ?: trim((string) ($_POST['avatar'] ?? ''));

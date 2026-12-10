@@ -26,7 +26,7 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
 
         <div>
             <label class="admin-label">Nội dung đánh giá *</label>
-            <textarea name="content" rows="4" required class="admin-input"><?= e($isEdit ? $review->content : '') ?></textarea>
+            <textarea name="content" rows="4" data-rich-text required class="admin-input"><?= e($isEdit ? $review->content : '') ?></textarea>
         </div>
 
         <?php

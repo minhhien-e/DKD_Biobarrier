@@ -1,0 +1,2 @@
+<?php
+class SeoMetaService implements SeoMetaServiceInterface { public function __construct(private SeoMetaRepositoryInterface $repo) {} public function all(): array{return $this->repo->findAll();} public function find(int $id):?SeoMeta{return $this->repo->findById($id);} public function findByPageKey(string $key):?SeoMeta{return $this->repo->findByPageKey($key);} public function save(array $d,?int $id=null):bool{return $this->repo->save($d,$id);} public function delete(int $id):bool{return $this->repo->delete($id);} }

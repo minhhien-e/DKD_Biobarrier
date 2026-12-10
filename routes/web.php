@@ -1,7 +1,7 @@
 <?php
 
 /** @var Container $container */
-$router = new Router($container);
+$router = $container->make(Router::class);
 
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/gioi-thieu', [AboutController::class, 'index']);

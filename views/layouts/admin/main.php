@@ -3,6 +3,7 @@ $css = [
     CSS_URL . '/admin.css',
 ];
 $js = [
+    'https://cdn.jsdelivr.net/npm/tinymce@7.6.1/tinymce.min.js',
     JS_URL . '/admin.js',
 ];
 
@@ -14,6 +15,7 @@ $navLinks = [
     ['key' => 'reviews', 'label' => 'Đánh giá', 'url' => APP_URL . '/admin/reviews'],
     ['key' => 'contents', 'label' => 'Nội dung tĩnh', 'url' => APP_URL . '/admin/contents'],
     ['key' => 'leads', 'label' => 'Khách liên hệ', 'url' => APP_URL . '/admin/leads'],
+    ['key' => 'seo', 'label' => 'SEO', 'url' => APP_URL . '/admin/seo-metas'],
 ];
 ?>
 <div class="min-h-screen flex bg-surface m-0 p-0">

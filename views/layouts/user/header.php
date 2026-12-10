@@ -25,9 +25,14 @@
         </nav>
 
         <div class="header-actions">
-            <button type="button" class="header-search-btn" aria-label="Tìm kiếm">
+            <button type="button" class="header-search-btn" data-search-toggle aria-expanded="false" aria-controls="site-search" aria-label="Tìm kiếm">
                 <img src="<?= IMAGES_URL ?>/icons/search.svg" alt="" width="22" height="22" aria-hidden="true">
             </button>
+
+            <form id="site-search" class="site-search" data-site-search action="<?= APP_URL ?>/san-pham" method="GET" hidden>
+                <label class="sr-only" for="site-search-input">Tìm sản phẩm</label>
+                <input id="site-search-input" name="search" type="search" placeholder="Tìm sản phẩm..." autocomplete="off">
+            </form>
 
             <button type="button" class="header-menu-toggle" data-menu-open aria-label="Mở menu" aria-expanded="false">
                 <span></span>

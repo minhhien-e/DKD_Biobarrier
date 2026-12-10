@@ -11,6 +11,7 @@ class LeadController
 
     public function storeNewsletter(): void
     {
+        InputValidator::required($_POST, ['fullname' => 'Họ và tên', 'phone' => 'Số điện thoại']);
         $fullname = trim((string) ($_POST['fullname'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
 
@@ -31,6 +32,7 @@ class LeadController
 
     public function storeConsultation(): void
     {
+        InputValidator::required($_POST, ['fullname' => 'Họ và tên', 'phone' => 'Số điện thoại']);
         $fullname = trim((string) ($_POST['fullname'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
         $productId = (int) ($_POST['product_id'] ?? 0);

@@ -18,28 +18,30 @@ class ProductDetailController extends BaseController
     public function index(string $slug): void
     {
         $product = $this->productService->getProductBySlug($slug);
-        if ($product === null) {
-            $this->renderNotFound('Không tìm thấy sản phẩm.');
-            return;
-        }
 
         $this->render('product_detail.php', [
             'pageTitle' => $product->name . ' - ' . APP_NAME,
-            'metaDescription' => $product->description !== ''
-                ? $product->description
+            'metaDescription' => $product->shortDescription !== ''
+                ? $product->shortDescription
                 : 'Thông tin chi tiết sản phẩm ' . $product->name . ' của ' . APP_NAME . '.',
             'ogImage' => $product->image,
             'structuredData' => [
                 '@context' => 'https://schema.org',
                 '@type' => 'Product',
                 'name' => $product->name,
-                'description' => $product->description,
+                'description' => $product->shortDescription !== '' ? $product->shortDescription : $product->getDescriptionText(),
                 'image' => [$product->image],
                 'url' => $product->getUrl(),
+                'brand' => [
+                    '@type' => 'Brand',
+                    'name' => APP_NAME,
+                ],
+                'category' => $product->categoryName,
+                'sku' => $product->slug,
                 'offers' => [
                     '@type' => 'Offer',
                     'priceCurrency' => 'VND',
-                    'price' => $product->price,
+                    'price' => number_format($product->price, 0, '.', ''),
                     'availability' => 'https://schema.org/InStock',
                     'url' => $product->getUrl(),
                 ],

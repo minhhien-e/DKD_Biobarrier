@@ -30,7 +30,7 @@
                     <div class="flex flex-col gap-3">
                         <?php foreach ($item['paragraphs'] as $p): ?>
                             <p class="m-0 leading-relaxed">
-                                <?= e($p) ?>
+                                <?= $p ?>
                             </p>
                         <?php endforeach; ?>
                     </div>

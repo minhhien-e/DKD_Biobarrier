@@ -25,12 +25,14 @@ class UploadService implements ImageUploader
 
         if (($file['size'] ?? 0) > $this->maxBytes) {
             $maxMegabytes = rtrim(rtrim(number_format($this->maxBytes / 1024 / 1024, 2, '.', ''), '0'), '.');
-            throw new RuntimeException("Ảnh vượt quá dung lượng tối đa {$maxMegabytes}MB.");
+            throw new ValidationException("Ảnh vượt quá dung lượng tối đa {$maxMegabytes}MB.", [
+                'image' => 'Dung lượng ảnh vượt quá giới hạn cho phép.',
+            ]);
         }
 
         $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
         if (!in_array($ext, $this->allowedExtensions, true)) {
-            throw new RuntimeException(
+            throw new InvalidDataException(
                 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ ' . implode(', ', $this->allowedExtensions) . ').'
             );
         }
@@ -44,7 +46,7 @@ class UploadService implements ImageUploader
         $target = $uploadDir . '/' . $filename;
 
         if (!move_uploaded_file((string) $file['tmp_name'], $target)) {
-            throw new RuntimeException('Không thể lưu file tải lên.');
+            throw new InvalidDataException('Không thể lưu file tải lên.');
         }
 
         return 'assets/uploads/' . $filename;

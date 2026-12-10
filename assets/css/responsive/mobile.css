@@ -15,18 +15,18 @@
 }
 
 @media (max-width: 639px) {
-    .patent-card {
-        flex: 0 0 82%;
-    }
-
-    .patent-nav-btn {
+    .infinite-slider-btn {
         width: 36px;
         height: 36px;
     }
 
-    .patent-nav-btn img {
+    .infinite-slider-btn img {
         width: 15px;
         height: 15px;
+    }
+
+    .patent-card {
+        flex: 0 0 82%;
     }
 
     .single-row-3 > *:nth-child(n + 2),

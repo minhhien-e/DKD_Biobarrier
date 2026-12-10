@@ -4,6 +4,11 @@
 
 // Dashboard
 $router->get('/admin', [AdminDashboardController::class, 'index']);
+$router->get('/admin/seo-metas', [AdminSeoMetaController::class, 'index']);
+$router->get('/admin/seo-metas/create', [AdminSeoMetaController::class, 'create']);
+$router->post('/admin/seo-metas/store', [AdminSeoMetaController::class, 'store']);
+$router->get('/admin/seo-metas/edit/{id}', [AdminSeoMetaController::class, 'edit']);
+$router->post('/admin/seo-metas/update/{id}', [AdminSeoMetaController::class, 'update']);
 
 // Categories CRUD
 $router->get('/admin/categories', [AdminCategoryController::class, 'index']);

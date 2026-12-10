@@ -8,6 +8,7 @@ $css = [
 ];
 
 $js = [
+    JS_URL . '/infinite-slider.js',
     JS_URL . '/user-layout.js',
 ];
 ?>

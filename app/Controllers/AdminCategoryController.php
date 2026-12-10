@@ -37,6 +37,7 @@ class AdminCategoryController extends AdminBaseController
     public function store(): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['name' => 'Tên danh mục']);
 
         $name = trim((string) ($_POST['name'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);
@@ -72,6 +73,7 @@ class AdminCategoryController extends AdminBaseController
     public function update(string $id): void
     {
         $this->verifyCsrf();
+        InputValidator::required($_POST, ['name' => 'Tên danh mục']);
 
         $name = trim((string) ($_POST['name'] ?? ''));
         $slug = trim((string) ($_POST['slug'] ?? '')) ?: $this->slugify($name);

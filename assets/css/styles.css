@@ -277,12 +277,12 @@ body {
     font-weight: 700;
 }
 
-/* Patents Slider (dùng chung cho Home & About) */
-.patent-slider-wrap {
+/* Infinite Slider (dùng chung toàn site) */
+.infinite-slider {
     position: relative;
 }
 
-.patent-track {
+.infinite-slider-track {
     display: flex;
     gap: 20px;
     overflow-x: auto;
@@ -290,25 +290,20 @@ body {
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     padding: 4px 0;
+    scroll-padding-inline: 4px;
 }
 
-.patent-track::-webkit-scrollbar {
+.infinite-slider-track::-webkit-scrollbar {
     display: none;
 }
 
-.patent-card {
-    flex: 0 0 calc((100% - 60px) / 4);
+.infinite-slider-track > * {
+    flex-shrink: 0;
+    min-width: 0;
     scroll-snap-align: start;
-    background-color: var(--color-white);
-    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
-    transition: box-shadow 0.2s ease;
 }
 
-.patent-card:hover {
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--color-secondary) 12%, transparent);
-}
-
-.patent-nav-btn {
+.infinite-slider-btn {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -327,20 +322,20 @@ body {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.patent-nav-btn:hover {
+.infinite-slider-btn:hover {
     background-color: var(--color-secondary);
     color: var(--color-white);
 }
 
-.patent-nav-prev {
+.infinite-slider-prev {
     left: -16px;
 }
 
-.patent-nav-prev img {
+.infinite-slider-prev img {
     transform: rotate(180deg);
 }
 
-.patent-nav-btn img {
+.infinite-slider-btn img {
     width: 18px;
     height: 18px;
     display: block;
@@ -348,12 +343,24 @@ body {
     transition: filter 0.2s ease;
 }
 
-.patent-nav-btn:hover img {
+.infinite-slider-btn:hover img {
     filter: none;
 }
 
-.patent-nav-next {
+.infinite-slider-next {
     right: -16px;
+}
+
+/* Patent card sizing inside .infinite-slider-track */
+.patent-card {
+    flex: 0 0 clamp(240px, 22vw, 300px);
+    background-color: var(--color-white);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+    transition: box-shadow 0.2s ease;
+}
+
+.patent-card:hover {
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--color-secondary) 12%, transparent);
 }
 
 
@@ -364,6 +371,13 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
     display: none;
+}
+
+.form-error {
+    margin: 0;
+    color: #b91c1c;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 /* Lightweight user motion */
@@ -419,4 +433,16 @@ body {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+/* Giữ nền input ổn định khi trình duyệt tự điền dữ liệu. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-dark);
+    -webkit-box-shadow: 0 0 0 1000px transparent inset;
+    box-shadow: 0 0 0 1000px transparent inset;
+    transition: background-color 9999s ease-out 0s;
 }

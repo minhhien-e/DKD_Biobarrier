@@ -31,12 +31,12 @@ $action = $isEdit ? APP_URL . '/admin/news/update/' . (int) $news->id : APP_URL 
 
         <div>
             <label class="admin-label">Mô tả ngắn</label>
-            <textarea name="description" rows="3" class="admin-input"><?= e($isEdit ? $news->description : '') ?></textarea>
+                <textarea name="description" rows="3" class="admin-input"><?= e($isEdit ? $news->description : '') ?></textarea>
         </div>
 
         <div>
             <label class="admin-label">Nội dung chi tiết</label>
-            <textarea name="content" rows="6" class="admin-input"><?= e($isEdit ? $news->content : '') ?></textarea>
+            <textarea name="content" rows="6" data-rich-text class="admin-input"><?= e($isEdit ? $news->content : '') ?></textarea>
         </div>
 
         <?php

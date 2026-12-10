@@ -3,6 +3,7 @@
 class Router
 {
     private Container $container;
+    private ExceptionHandler $exceptionHandler;
 
     /** @var array<string, array<string, array{0: string, 1: string}>> */
     private array $routes = [
@@ -10,9 +11,10 @@ class Router
         'POST' => [],
     ];
 
-    public function __construct(Container $container)
+    public function __construct(Container $container, ExceptionHandler $exceptionHandler)
     {
         $this->container = $container;
+        $this->exceptionHandler = $exceptionHandler;
     }
 
     /**
@@ -39,7 +41,11 @@ class Router
         if (isset($methodRoutes[$cleanPath])) {
             [$controllerClass, $action] = $methodRoutes[$cleanPath];
             $controller = $this->container->make($controllerClass);
-            $controller->$action();
+            try {
+                $controller->$action();
+            } catch (Throwable $exception) {
+                $this->exceptionHandler->handle($exception);
+            }
             return;
         }
 
@@ -52,7 +58,11 @@ class Router
             if (preg_match($regex, $cleanPath, $matches)) {
                 array_shift($matches);
                 $controller = $this->container->make($controllerClass);
-                $controller->$action(...$matches);
+                try {
+                    $controller->$action(...$matches);
+                } catch (Throwable $exception) {
+                    $this->exceptionHandler->handle($exception);
+                }
                 return;
             }
         }
