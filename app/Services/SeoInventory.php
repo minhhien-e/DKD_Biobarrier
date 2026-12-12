@@ -98,7 +98,7 @@ class SeoInventory
                 $issues[] = 'metadata_off';
             }
             if ($urls[mb_strtolower($target->url, 'UTF-8')] > 1 || (($target->entity instanceof Category || $target->entity instanceof Product)
-                && SlugGenerator::isReservedPublicSlug($target->entity->slug))) {
+                )) {
                 $issues[] = 'duplicate_url';
             }
             $rows[] = [

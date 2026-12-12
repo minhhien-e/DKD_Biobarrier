@@ -9,6 +9,11 @@ interface ProductRepositoryInterface extends ReadableRepositoryInterface, Slugga
 
     public function findBySlug(string $slug, ?string $language = null): ?Product;
 
+    public function findByGroupAndLanguage(int $groupId, string $language): ?Product;
+
+    /** @return list<Product> */
+    public function findTranslations(int $groupId): array;
+
     /** @return Product[] */
     public function searchCatalog(string $term, ?string $language = null): array;
 

@@ -2,17 +2,48 @@
 
 class ProductRepository extends BasePdoRepository implements ProductRepositoryInterface, AdminProductRepositoryInterface
 {
+    use GroupedContentRepository;
+
     protected string $table = 'products';
+    protected string $groupTable = 'product_groups';
 
     public function search(string $term, ?array $categoryIds = null): array
     {
         return $this->findTextMatches('name', $term, 'category_id', $categoryIds);
     }
 
+    public function searchGroups(string $term, ?array $categoryIds = null): array
+    {
+        if ($categoryIds === []) {
+            return [];
+        }
+
+        $conditions = ['matched.group_id = products.group_id'];
+        $params = [];
+        if ($term !== '') {
+            $conditions[] = SqlLike::match('matched.name');
+            $params[] = SqlLike::contains($term);
+        }
+        if ($categoryIds !== null) {
+            $placeholders = implode(', ', array_fill(0, count($categoryIds), '?'));
+            $conditions[] = "matched.category_id IN ({$placeholders})";
+            array_push($params, ...$categoryIds);
+        }
+        $where = count($conditions) === 1 ? '' : 'WHERE EXISTS (SELECT 1 FROM products matched WHERE '
+            . implode(' AND ', $conditions) . ')';
+
+        $groups = [];
+        foreach ($this->findRows($where, $params) as $product) {
+            $groups[$product->groupId][] = $product;
+        }
+        return $groups;
+    }
+
     protected function selectSql(): string
     {
-        return 'SELECT products.*, categories.name AS category_name
-                FROM products LEFT JOIN categories
+        return 'SELECT products.*, product_groups.sku, product_groups.price, categories.name AS category_name
+                FROM products JOIN product_groups ON product_groups.id = products.group_id
+                LEFT JOIN categories
                     ON categories.id = products.category_id AND categories.language_code = products.language_code';
     }
 
@@ -70,6 +101,38 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
         return $row === null ? null : $this->hydrate($row);
     }
 
+    public function findByGroupAndLanguage(int $groupId, string $language): ?Product
+    {
+        $row = $this->findRow('group_id', $groupId, $language);
+        return $row === null ? null : $this->hydrate($row);
+    }
+
+    protected function takeGroupData(array &$data): array
+    {
+        $shared = array_intersect_key($data, ['sku' => true, 'price' => true]);
+        $data = array_diff_key($data, $shared);
+
+        return $shared;
+    }
+
+    public function update(int $id, array $data): bool
+    {
+        $shared = $this->takeGroupData($data);
+        if ($shared === []) {
+            return $data === [] || parent::update($id, $data);
+        }
+
+        $assignments = [
+            ...array_map(static fn(string $key): string => "g.`{$key}` = :{$key}", array_keys($shared)),
+            ...array_map(static fn(string $key): string => "p.`{$key}` = :{$key}", array_keys($data)),
+        ];
+        $fields = implode(', ', $assignments);
+        $statement = $this->pdo->prepare("UPDATE products p JOIN product_groups g ON g.id = p.group_id
+            SET {$fields} WHERE p.id = :product_id");
+
+        return $statement->execute($shared + $data + ['product_id' => $id]);
+    }
+
     /** @param array<int, array{id: int, fields: array<string, mixed>}> $items */
     public function batchUpdate(array $items): int
     {
@@ -105,12 +168,11 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             description: (string) ($row['description'] ?? ''),
             shortDescription: (string) ($row['short_description'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
-            price: (float) $row['price'],
             slug: (string) $row['slug'],
             badges: array_keys(array_filter(['hot' => (bool) $row['is_hot'], 'new' => (bool) $row['is_new']])),
             gallery: $gallery,
             categoryName: (string) ($row['category_name'] ?? ''),
-            sku: (string) ($row['sku'] ?? '')
+            group: new ProductGroup((int) $row['group_id'], (string) $row['sku'], (float) $row['price'])
         );
         $product->languageCode = (string) $row['language_code'];
 

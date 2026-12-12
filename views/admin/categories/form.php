@@ -2,6 +2,7 @@
 /** @var Category|NewsCategory|null $category */
 $isEdit = $category !== null;
 $categoryBaseUrl = APP_URL . ($categoryBasePath ?? '/admin/categories');
+$translationBaseUrl = $categoryBaseUrl;
 $action = $isEdit ? $categoryBaseUrl . '/update/' . (int) $category->id : $categoryBaseUrl . '/store';
 ?>
 <div class="w-full admin-card p-6">
@@ -9,6 +10,7 @@ $action = $isEdit ? $categoryBaseUrl . '/update/' . (int) $category->id : $categ
         data-slug-check="<?= e($categoryBaseUrl . '/check-slug') ?>" data-slug-source="name"
         data-slug-entity-id="<?= e($category?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <?php require VIEWS_PATH . '/admin/_components/translation_fields.php'; ?>
 
         <div>
             <label class="admin-label"><?= e($t('admin.category_name_required')) ?></label>

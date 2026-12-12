@@ -8,13 +8,14 @@ class LayoutService implements LayoutServiceInterface
     public function __construct(
         ContentServiceInterface $contentService,
         CategoryServiceInterface $categoryService,
-        private LanguageService $languages
+        private LanguageService $languages,
+        private ContentTranslations $translations
     ) {
         $this->contentService = $contentService;
         $this->categoryService = $categoryService;
     }
 
-    public function getLayoutData(string $language = RequestLanguage::DEFAULT): array
+    public function getLayoutData(string $language = RequestLanguage::DEFAULT, ?BaseEntity $entity = null): array
     {
         $companyInfo = $this->contentService->getLocalizedSection('company_information', $language);
         $navMenu = $this->contentService->getLocalizedSection('navigation_menu', $language);
@@ -36,6 +37,8 @@ class LayoutService implements LayoutServiceInterface
             'language' => $language,
             'languages' => $this->languages->all(),
             'htmlLanguage' => RequestLanguage::htmlCode($language),
+            'translationUrls' => $this->translations->urls($entity),
+            'translationEntity' => $entity,
             'companyInfo' => $companyInfo,
             'menuItems' => $menuItems,
         ];

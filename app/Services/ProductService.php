@@ -39,6 +39,11 @@ class ProductService implements ProductServiceInterface
         return $this->productRepository->findBySlug($slug, $language);
     }
 
+    public function findProductByGroup(int $groupId, string $language): ?Product
+    {
+        return $this->productRepository->findByGroupAndLanguage($groupId, $language);
+    }
+
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array
     {
         return $this->productRepository->findByCategoryId($categoryId, $limit, $language);

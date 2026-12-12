@@ -12,6 +12,7 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Enums/',
         APP_PATH . '/Models/',
         APP_PATH . '/Services/',
+        APP_PATH . '/Services/Seo/',
         APP_PATH . '/Services/SchemaBuilders/',
         APP_PATH . '/Services/Interfaces/',
         APP_PATH . '/Exceptions/',
@@ -84,6 +85,7 @@ $container->singleton(ReviewServiceInterface::class, ReviewService::class);
 $container->singleton(NewsServiceInterface::class, NewsService::class);
 $container->singleton(LayoutServiceInterface::class, LayoutService::class);
 $container->singleton(LanguageService::class, LanguageService::class);
+$container->singleton(ContentTranslations::class, ContentTranslations::class);
 $container->singleton(GlobalSearchServiceInterface::class, GlobalSearchService::class);
 $container->singleton(SearchProviderInterface::class, SearchProvider::class);
 $container->singleton(SeoMetaRepositoryInterface::class, SeoMetaRepository::class);

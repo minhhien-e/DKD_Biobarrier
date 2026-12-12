@@ -9,6 +9,9 @@ interface CategoryRepositoryInterface extends ReadableRepositoryInterface, Slugg
 
     public function findBySlug(string $slug, ?string $language = null): ?Category;
 
+    /** @return list<Category> */
+    public function findTranslations(int $groupId): array;
+
     /** @return Category[] */
     public function findChildren(int $parentId, ?string $language = null): array;
 }

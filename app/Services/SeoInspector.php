@@ -16,7 +16,7 @@ class SeoInspector
             $publicRoute = preg_match('#^/tin-tuc/[^/]+$#D', $path) === 1;
         } elseif ($target->entity !== null) {
             $publicRoute = preg_match('#^/[^/]+$#D', $path) === 1
-                && !SlugGenerator::isReservedPublicSlug(substr($path, 1));
+            ;
         } else {
             $publicRoute = $path === (ContentSchema::schemaPages()[$target->key]['path'] ?? null);
         }

@@ -7,6 +7,7 @@ class NewsCategory extends BaseTreeEntity
     use HasImage;
     use HasSlug;
     use HasLanguage;
+    use HasTranslationGroup;
 
     public function __construct(
         ?int $id = null,

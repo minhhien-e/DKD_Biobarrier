@@ -2,7 +2,10 @@
 
 class NewsRepository extends BasePdoRepository implements NewsRepositoryInterface, AdminNewsRepositoryInterface
 {
+    use GroupedContentRepository;
+
     protected string $table = 'news';
+    protected string $groupTable = 'news_groups';
 
     public function search(string $term, ?array $categoryIds = null, ?string $language = null): array
     {
@@ -43,6 +46,7 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
             categoryName: (string) ($row['category_name'] ?? '')
         );
         $news->languageCode = (string) $row['language_code'];
+        $news->groupId = (int) $row['group_id'];
 
         return $news;
     }

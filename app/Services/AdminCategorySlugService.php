@@ -21,7 +21,7 @@ class AdminCategorySlugService
         $language ??= ($id === null ? null : $repository->findById($id)?->languageCode) ?? RequestLanguage::DEFAULT;
         $existing = $repository->findBySlug($candidate, $language);
         $conflict = $existing !== null && $existing->id !== $id;
-        if (!$newsCategory && (SlugGenerator::isReservedPublicSlug($candidate) || $this->products->findBySlug($candidate, $language) !== null)) {
+        if (!$newsCategory &&  $this->products->findBySlug($candidate, $language) !== null) {
             $conflict = true;
         }
 

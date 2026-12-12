@@ -135,7 +135,6 @@ class SeoSchemaService
 
     private function encodeDocument(array|object $document): ?string
     {
-        // Keep JSON valid inside a script element even if a field contains </script>.
         $encoded = json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
 
         return $encoded === false ? null : $encoded;

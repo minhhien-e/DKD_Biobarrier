@@ -81,6 +81,12 @@ abstract class AdminBaseController extends ViewController
         return $id === false ? null : $id;
     }
 
+    protected function selectedLanguageCode(): ?string
+    {
+        $code = $_GET['language_code'] ?? null;
+        return is_string($code) && $code !== '' ? $code : null;
+    }
+
     protected function renderAdmin(string $view, array $data = [], ?string $layout = 'layouts/admin/main.php'): void
     {
         $data = array_merge([

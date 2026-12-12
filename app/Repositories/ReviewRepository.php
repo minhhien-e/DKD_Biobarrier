@@ -31,6 +31,17 @@ class ReviewRepository extends BasePdoRepository implements ReviewRepositoryInte
         return array_map($this->hydrate(...), $statement->fetchAll());
     }
 
+    public function findByProductGroupId(int $groupId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT reviews.* FROM reviews JOIN products ON products.id = reviews.product_id
+             WHERE products.group_id = :group_id AND reviews.rating BETWEEN 1 AND 5 ORDER BY reviews.id DESC'
+        );
+        $statement->execute(['group_id' => $groupId]);
+
+        return array_map($this->hydrate(...), $statement->fetchAll());
+    }
+
     protected function hydrate(array $row): Review
     {
         return new Review(

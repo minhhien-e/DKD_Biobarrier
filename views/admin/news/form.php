@@ -1,6 +1,7 @@
 <?php
 /** @var News|null $news */
 $isEdit = $news !== null;
+$translationBaseUrl = APP_URL . '/admin/news';
 $action = $isEdit ? APP_URL . '/admin/news/update/' . (int) $news->id : APP_URL . '/admin/news/store';
 $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
 ?>
@@ -9,6 +10,7 @@ $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
         data-slug-check="<?= e(APP_URL . '/admin/news/check-slug') ?>" data-slug-source="title"
         data-slug-entity-id="<?= e($news?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <?php require VIEWS_PATH . '/admin/_components/translation_fields.php'; ?>
 
         <div>
             <label class="admin-label"><?= e($t('admin.article_title')) ?></label>

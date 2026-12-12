@@ -33,7 +33,14 @@
                 $switchQuery = $switchQuery === [] ? '' : '?' . http_build_query($switchQuery);
                 ?>
                 <?php foreach ($languages as $option): ?>
-                    <a href="<?= e(public_url($switchPath, $option->code) . $switchQuery) ?>"
+                    <?php
+                    $switchUrl = $translationEntity === null
+                        ? public_url($switchPath, $option->code) . $switchQuery
+                        : (isset($translationUrls[$option->code])
+                            ? $translationUrls[$option->code] . $switchQuery
+                            : public_url('/', $option->code));
+                    ?>
+                    <a href="<?= e($switchUrl) ?>"
                         lang="<?= e($option->htmlTag()) ?>"
                         aria-label="<?= e($option->name) ?>"
                         <?= $language === $option->code ? 'aria-current="true"' : '' ?>><?= e(strtoupper($option->code)) ?></a>

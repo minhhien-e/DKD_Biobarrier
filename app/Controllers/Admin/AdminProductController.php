@@ -10,7 +10,8 @@ class AdminProductController extends AdminBaseController
         private AdminSeoEditor $seoEditor,
         private ReviewServiceInterface $reviewService,
         private AdminProductService $adminProductService,
-        private AdminBatchDeleteService $deleteService
+        private AdminBatchDeleteService $deleteService,
+        private ContentTranslations $translations
     ) {
         parent::__construct();
         $this->productRepository = $productRepository;
@@ -26,7 +27,7 @@ class AdminProductController extends AdminBaseController
             'pageTitle' => Translator::translate('admin_pages.products') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.products'),
             'activeMenu' => 'products',
-            'products' => $this->productRepository->search($search, $categoryIds),
+            'productGroups' => $this->productRepository->searchGroups($search, $categoryIds),
             'searchTerm' => $search,
             'searchLabel' => Translator::translate('admin.product_name'),
             'listFilter' => AdminCategoryList::filter($roots, $rootId),
@@ -40,6 +41,7 @@ class AdminProductController extends AdminBaseController
             'pageHeading' => Translator::translate('admin_pages.product_create'),
             'activeMenu' => 'products',
             'product' => null,
+            ...$this->translations->formData(SeoSchemaType::Product, sourceId: $this->queryId('translation_of')),
             'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
     }
@@ -47,7 +49,7 @@ class AdminProductController extends AdminBaseController
     public function checkSlug(): void
     {
         $this->respondToSlugCheck(
-            $this->adminProductService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'))
+            $this->adminProductService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'), $this->selectedLanguageCode())
         );
     }
 
@@ -68,12 +70,13 @@ class AdminProductController extends AdminBaseController
             $this->redirect('/admin/products');
         }
 
-        $product->reviews = $this->reviewService->getProductReviews((int) $product->id);
+        $this->reviewService->loadProductReviews($product);
         $this->renderAdmin('admin/products/form.php', [
             'pageTitle' => Translator::translate('admin_pages.product_edit_title') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.product_edit'),
             'activeMenu' => 'products',
             'product' => $product,
+            ...$this->translations->formData(SeoSchemaType::Product, $product),
             'categoryTree' => $this->categoryService->getCategoryTree(),
             ...$this->seoEditor->viewData(SeoSchemaType::Product, (string) $product->id, $product),
         ]);

@@ -9,4 +9,7 @@ interface ReviewRepositoryInterface extends ReadableRepositoryInterface
 
     /** @return Review[] */
     public function findByProductId(int $productId): array;
+
+    /** @return Review[] */
+    public function findByProductGroupId(int $groupId): array;
 }

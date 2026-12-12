@@ -2,6 +2,8 @@
 /** @var Product|null $product */
 /** @var Category[] $categoryTree */
 $isEdit = $product !== null;
+$translationBaseUrl = APP_URL . '/admin/products';
+$sharedProduct = ($product ?? $translationSource)?->group;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
 $badgeOptions = [
     'hot' => ['field' => 'is_hot', 'label' => 'admin.bestseller'],
@@ -19,6 +21,10 @@ $badgeOptions = [
         data-slug-source="name"
         data-slug-entity-id="<?= e($product?->id ?? '') ?>">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <?php require VIEWS_PATH . '/admin/_components/translation_fields.php'; ?>
+        <?php if ($sharedProduct !== null): ?>
+            <p class="text-xs text-paragraph"><?= e($t('translation.shared_product')) ?></p>
+        <?php endif; ?>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -49,13 +55,15 @@ $badgeOptions = [
 
             <div>
                 <label class="admin-label"><?= e($t('admin.price_required')) ?></label>
-                <input type="number" name="price" min="0" step="1000" required value="<?= e($isEdit ? $product->price : 0) ?>" class="admin-input">
+                <input type="number" name="price" min="0" step="1000" required value="<?= e($sharedProduct?->price ?? 0) ?>" class="admin-input"
+                    <?= $translationSource === null ? '' : 'readonly' ?>>
             </div>
         </div>
 
         <label>
             <span class="admin-label">SKU</span>
-            <input type="text" name="sku" maxlength="100" value="<?= e($product?->sku ?? '') ?>" class="admin-input">
+            <input type="text" name="sku" maxlength="100" value="<?= e($sharedProduct?->sku ?? '') ?>" class="admin-input"
+                <?= $translationSource === null ? '' : 'readonly' ?>>
         </label>
 
         <div class="flex items-center gap-6">

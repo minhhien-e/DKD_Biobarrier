@@ -169,9 +169,11 @@ try {
         'slug' => $root->slug,
         'description' => '',
         'language_code' => 'en',
+        'translation_of' => $root->id,
     ], []);
     $englishId = $categories->findBySlug($root->slug, 'en')?->id;
-    check($englishId !== null && $englishId !== $root->id, 'Admin can reuse a slug in another language');
+    check($englishId !== null && $englishId !== $root->id
+        && $categories->findById($englishId)?->groupId === $root->groupId, 'Admin explicitly links a category translation');
     $categoryAdmin->saveForm(['name' => $englishName, 'slug' => $root->slug], [], $englishId);
     check($categories->findById($englishId)?->languageCode === 'en', 'Editing preserves the existing language');
     $categoryPath = '/' . $root->slug;
@@ -459,6 +461,92 @@ try {
         ['Home', APP_URL . '/en/'],
         ['About our laboratory', APP_URL . '/en/gioi-thieu'],
     ]);
+
+    $sourceProductSlug = 'nhom-san-pham-' . $token;
+    $translatedProductSlug = 'translated-product-' . $token;
+    $productAdmin->saveForm(['name' => 'Sản phẩm gốc', 'slug' => $sourceProductSlug, 'price' => '120000', 'sku' => 'GROUP-SKU'], []);
+    $sourceProduct = $catalog->findBySlug($sourceProductSlug, 'vi');
+    check($sourceProduct?->groupId !== null, 'An independent product creates its own group');
+    [$status, $translationForm] = page($router, '/admin/products/create', ['translation_of' => $sourceProduct->id]);
+    check($status === 200 && str_contains($translationForm, 'name="translation_of"')
+        && str_contains($translationForm, 'value="GROUP-SKU"'), 'Admin translation form inherits shared product data');
+    $productAdmin->saveForm([
+        'name' => 'Translated product', 'slug' => $translatedProductSlug, 'language_code' => 'en',
+        'translation_of' => $sourceProduct->id, 'price' => '5', 'sku' => 'IGNORED', 'is_hot' => '1',
+    ], []);
+    $productService = $container->make(ProductServiceInterface::class);
+    $translation = $productService->findProductByGroup($sourceProduct->groupId, 'en');
+    check($translation?->slug === $translatedProductSlug && $translation->group->sku === 'GROUP-SKU'
+        && $translation->group->price === 120000.0 && $translation->badges === ['hot'],
+        'Translated product inherits SKU and price and keeps locale-specific slug and badges');
+    [$status, $groupList] = page($router, '/admin/products', ['q' => 'Translated product']);
+    check($status === 200 && substr_count($groupList, 'data-product-group=') === 1
+        && str_contains($groupList, 'data-product-group="' . $sourceProduct->groupId . '"')
+        && str_contains($groupList, 'data-product-row="' . $sourceProduct->id . '"')
+        && str_contains($groupList, 'data-product-row="' . $translation->id . '"')
+        && substr_count($groupList, 'SKU GROUP-SKU') === 1,
+        'Admin lists one group with all translations when the search matches one variant');
+    check($productService->findProductByGroup($sourceProduct->groupId, 'ja') === null, 'A missing group language does not fall back');
+    $productAdmin->batchUpdate([['id' => $translation->id, 'price' => 135000]]);
+    check($catalog->findById($sourceProduct->id)?->group->price === 135000.0, 'Batch price update reaches all translations');
+    $productWriter = $container->make(AdminProductRepositoryInterface::class);
+    try {
+        $productWriter->update($translation->id, ['price' => 1, 'language_code' => 'vi']);
+        throw new RuntimeException('Expected an atomic product update to fail on the duplicate language');
+    } catch (PDOException $exception) {
+        check((int) ($exception->errorInfo[1] ?? 0) === 1062
+            && $catalog->findById($sourceProduct->id)?->group->price === 135000.0,
+            'A failed variant update does not change group pricing');
+    }
+    try {
+        $productWriter->create([
+            'group_id' => $sourceProduct->groupId, 'language_code' => 'en', 'name' => 'Duplicate variant',
+            'slug' => 'duplicate-' . $token, 'short_description' => '', 'description' => '',
+        ]);
+        throw new RuntimeException('Expected the group-language constraint to reject a duplicate');
+    } catch (ValidationException $exception) {
+        check(isset($exception->errors()['language_code']), 'Unique group-language constraint rejects duplicate translations');
+    }
+    [$status, $groupHtml] = page($router, '/vi/' . $sourceProductSlug);
+    check($status === 200
+        && str_contains($groupHtml, 'hreflang="en" href="' . APP_URL . '/en/' . $translatedProductSlug . '"')
+        && str_contains($groupHtml, 'href="' . APP_URL . '/ja/"')
+        && !str_contains($groupHtml, APP_URL . '/en/' . $sourceProductSlug)
+        && str_contains($groupHtml, '"sku":"GROUP-SKU"') && str_contains($groupHtml, '"price":"135000"'),
+        'Product switcher and SEO use the translated slug and shared facts');
+    $reviewAdmin->saveForm([
+        'author' => 'Khách VN', 'content' => 'Nhận xét riêng tiếng Việt', 'rating' => 5, 'product_id' => $sourceProduct->id,
+    ], []);
+    $reviewAdmin->saveForm([
+        'author' => 'English customer', 'content' => 'English-only review', 'rating' => 2, 'product_id' => $translation->id,
+    ], []);
+    foreach ([
+        ['/vi/' . $sourceProductSlug, 'Nhận xét riêng tiếng Việt', 'English-only review'],
+        ['/en/' . $translatedProductSlug, 'English-only review', 'Nhận xét riêng tiếng Việt'],
+    ] as [$reviewPath, $localReview, $otherReview]) {
+        [$status, $reviewHtml] = page($router, $reviewPath);
+        check($status === 200 && str_contains($reviewHtml, '3,50/5')
+            && str_contains($reviewHtml, '"ratingValue":3.5,"reviewCount":2')
+            && str_contains($reviewHtml, '"reviewBody":"' . $localReview . '"')
+            && !str_contains($reviewHtml, $otherReview),
+            'Product translations share the rating but publish only their local reviews');
+    }
+
+    $categoryAdmin->saveForm([
+        'name' => 'Research JP', 'slug' => 'research-jp-' . $token,
+        'language_code' => 'ja', 'translation_of' => $englishNewsCategory,
+    ], [], newsCategory: true);
+    $translatedCategory = $newsCategories->findBySlug('research-jp-' . $token, 'ja');
+    check($translatedCategory?->groupId === $newsCategories->findById($englishNewsCategory)?->groupId,
+        'News categories have explicit translation groups');
+    $sourceNews = $news->findBySlug($englishNewsSlug, 'en');
+    $newsAdmin->saveForm([
+        'title' => 'News in Japanese', 'slug' => 'article-jp-' . $token, 'content' => 'Translated body',
+        'language_code' => 'ja', 'translation_of' => $sourceNews->id, 'category_id' => $translatedCategory->id,
+    ], []);
+    [$status, $articleGroupHtml] = page($router, '/en/tin-tuc/' . $englishNewsSlug);
+    check($status === 200 && str_contains($articleGroupHtml, 'hreflang="ja" href="' . APP_URL . '/ja/tin-tuc/article-jp-' . $token . '"'),
+        'Article translation links use the matching group and localized slug');
 } finally {
     $pdo->rollBack();
     session_destroy();

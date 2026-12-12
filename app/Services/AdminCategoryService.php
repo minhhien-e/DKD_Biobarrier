@@ -10,16 +10,18 @@ class AdminCategoryService
         private AdminSeoEditor $seoEditor,
         private LanguageService $languages,
         private CategoryServiceInterface $categoryService,
-        private NewsCategoryService $newsCategoryService
+        private NewsCategoryService $newsCategoryService,
+        private ContentTranslations $translations
     ) {
     }
 
-    public function formData(Category|NewsCategory|null $category, bool $newsCategory = false): array
+    public function formData(Category|NewsCategory|null $category, bool $newsCategory = false, ?int $sourceId = null): array
     {
         $type = $newsCategory ? SeoSchemaType::NewsCategory : SeoSchemaType::Category;
 
         return [
             'category' => $category,
+            ...$this->translations->formData($type, $category, $sourceId),
             'categoryTree' => $newsCategory
                 ? $this->newsCategoryService->getCategoryTree()
                 : $this->categoryService->getCategoryTree(),
@@ -30,6 +32,7 @@ class AdminCategoryService
     public function saveForm(array $input, array $files, ?int $id = null, bool $newsCategory = false): void
     {
         $repository = $newsCategory ? $this->news : $this->products;
+        $type = $newsCategory ? SeoSchemaType::NewsCategory : SeoSchemaType::Category;
         $existing = $id === null ? null : $repository->findById($id);
         if ($id !== null && $existing === null) {
             throw new NotFoundException($newsCategory ? Translator::translate('admin.news_categories') : Translator::translate('admin.categories'), $id);
@@ -37,15 +40,20 @@ class AdminCategoryService
 
         $name = $input['name'] ?? '';
         $language = $this->languages->forContent($input, $existing?->languageCode);
+        $groupId = $this->translations->groupForSave($type, $input, $existing, $language);
         $slug = $this->slugs->validatedSlug($name, $input['slug'] ?? '', $id, $newsCategory, $language);
         $parent = $input['parent_id'] ?? $existing?->parentId ?? '';
         $parentId = $parent === '' ? null : filter_var($parent, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($parentId === false) {
             throw new ValidationException(Translator::translate('validation.parent_invalid'), ['parent_id' => Translator::translate('validation.choose_category')]);
         }
+        if ($parentId !== null && $groupId !== null && $repository->findById($parentId)?->languageCode !== $language) {
+            $message = Translator::translate('translation.category_language');
+            throw new ValidationException($message, ['parent_id' => $message]);
+        }
 
         try {
-            $this->uploads->withRollback(function () use ($repository, $input, $files, $existing, $id, $newsCategory, $name, $slug, $parentId, $language): void {
+            $this->uploads->withRollback(function () use ($repository, $input, $files, $existing, $id, $type, $name, $slug, $parentId, $language, $groupId): void {
                 $data = [
                     'name' => trim($name),
                     'slug' => $slug,
@@ -57,7 +65,9 @@ class AdminCategoryService
                 if ($id !== null) {
                     $repository->update($id, $data);
                 } else {
-                    $type = $newsCategory ? SeoSchemaType::NewsCategory : SeoSchemaType::Category;
+                    if ($groupId !== null) {
+                        $data['group_id'] = $groupId;
+                    }
                     $this->seoEditor->createWithDefaults($type, fn(): int => $repository->create($data));
                 }
             });

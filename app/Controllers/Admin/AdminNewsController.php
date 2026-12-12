@@ -9,7 +9,8 @@ class AdminNewsController extends AdminBaseController
         private AdminSeoEditor $seoEditor,
         private NewsCategoryService $categoryService,
         private AdminNewsService $adminNewsService,
-        private AdminBatchDeleteService $deleteService
+        private AdminBatchDeleteService $deleteService,
+        private ContentTranslations $translations
     ) {
         parent::__construct();
         $this->newsRepository = $newsRepository;
@@ -39,6 +40,7 @@ class AdminNewsController extends AdminBaseController
             'pageHeading' => Translator::translate('admin_pages.news_create'),
             'activeMenu' => 'news',
             'news' => null,
+            ...$this->translations->formData(SeoSchemaType::News, sourceId: $this->queryId('translation_of')),
             'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
     }
@@ -46,7 +48,7 @@ class AdminNewsController extends AdminBaseController
     public function checkSlug(): void
     {
         $this->respondToSlugCheck(
-            $this->adminNewsService->checkSlug($_GET['title'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'))
+            $this->adminNewsService->checkSlug($_GET['title'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'), $this->selectedLanguageCode())
         );
     }
 
@@ -72,6 +74,7 @@ class AdminNewsController extends AdminBaseController
             'pageHeading' => Translator::translate('admin_pages.news_edit'),
             'activeMenu' => 'news',
             'news' => $news,
+            ...$this->translations->formData(SeoSchemaType::News, $news),
             'categoryTree' => $this->categoryService->getCategoryTree(),
             ...$this->seoEditor->viewData(SeoSchemaType::News, (string) $news->id, $news),
         ]);

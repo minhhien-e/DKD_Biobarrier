@@ -21,8 +21,8 @@ $gallery = $product->gallery;
                 <?= e($product->getFormattedPrice()) ?>
             </h2>
 
-            <?php if ($product->sku !== ''): ?>
-                <p class="m-0 text-small">SKU <?= e($product->sku) ?></p>
+            <?php if ($product->group->sku !== ''): ?>
+                <p class="m-0 text-small">SKU <?= e($product->group->sku) ?></p>
             <?php endif; ?>
 
             <div class="m-0 leading-relaxed">

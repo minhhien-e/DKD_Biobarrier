@@ -12,6 +12,9 @@ interface AdminProductRepositoryInterface extends ReadableRepositoryInterface, W
      */
     public function search(string $term, ?array $categoryIds = null): array;
 
+    /** @param int[]|null $categoryIds @return array<int, list<Product>> */
+    public function searchGroups(string $term, ?array $categoryIds = null): array;
+
     /** @param array<int, array{id: int, fields: array<string, mixed>}> $items */
     public function batchUpdate(array $items): int;
 }

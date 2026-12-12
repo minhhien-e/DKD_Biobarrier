@@ -14,6 +14,8 @@ interface ProductServiceInterface
 
     public function findProductBySlug(string $slug, string $language): ?Product;
 
+    public function findProductByGroup(int $groupId, string $language): ?Product;
+
     /** @return Product[] */
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array;
 

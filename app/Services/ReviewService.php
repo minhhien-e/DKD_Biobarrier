@@ -16,8 +16,23 @@ class ReviewService implements ReviewServiceInterface
 
     public function getProductReviews(int $productId): array
     {
+        return $this->publishedReviews($this->reviewRepository->findByProductId($productId));
+    }
+
+    public function loadProductReviews(Product $product): void
+    {
+        $groupId = $product->groupId;
+        $reviews = $groupId === null
+            ? ($product->id === null ? [] : $this->getProductReviews($product->id))
+            : $this->publishedReviews($this->reviewRepository->findByProductGroupId($groupId));
+        $product->setGroupReviews($reviews);
+    }
+
+    /** @param list<Review> $reviews @return list<Review> */
+    private function publishedReviews(array $reviews): array
+    {
         return array_values(array_filter(
-            $this->reviewRepository->findByProductId($productId),
+            $reviews,
             static fn(Review $review): bool => trim($review->author) !== '' && $review->getContentText() !== ''
         ));
     }

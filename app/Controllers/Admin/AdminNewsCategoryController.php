@@ -45,7 +45,7 @@ class AdminNewsCategoryController extends AdminBaseController
     public function checkSlug(): void
     {
         $this->respondToSlugCheck(
-            $this->slugService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'), newsCategory: true)
+            $this->slugService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'), newsCategory: true, language: $this->selectedLanguageCode())
         );
     }
 
@@ -85,7 +85,8 @@ class AdminNewsCategoryController extends AdminBaseController
             'pageHeading' => $heading,
             'activeMenu' => 'news-categories',
             'categoryBasePath' => self::PATH,
-            ...$this->adminCategoryService->formData($category, newsCategory: true),
+            ...$this->adminCategoryService->formData($category, newsCategory: true,
+                sourceId: $category === null ? $this->queryId('translation_of') : null),
         ]);
     }
 

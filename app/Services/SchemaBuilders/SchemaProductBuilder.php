@@ -26,14 +26,14 @@ class SchemaProductBuilder implements SchemaBuilder
             'image' => $images,
             'category' => $entity->categoryName,
             'brand' => ['@type' => 'Brand', 'name' => APP_NAME],
-            'sku' => $entity->sku,
+            'sku' => $entity->group->sku,
         ], static fn($value) => $value !== '' && $value !== []);
 
-        if ($entity->price > 0) {
+        if ($entity->group->price > 0) {
             $document['offers'] = [
                 '@type' => 'Offer',
                 'url' => $url,
-                'price' => number_format($entity->price, 0, '.', ''),
+                'price' => number_format($entity->group->price, 0, '.', ''),
                 'priceCurrency' => 'VND',
             ];
         }
@@ -45,6 +45,9 @@ class SchemaProductBuilder implements SchemaBuilder
                 'bestRating' => 5,
                 'worstRating' => 1,
             ] + $summary;
+        }
+
+        if ($entity->reviews !== []) {
             $document['review'] = array_map(static fn(Review $review): array => [
                 '@type' => 'Review',
                 'author' => ['@type' => 'Person', 'name' => trim($review->author)],

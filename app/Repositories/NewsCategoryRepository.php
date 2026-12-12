@@ -2,7 +2,10 @@
 
 class NewsCategoryRepository extends BaseTreePdoRepository
 {
+    use GroupedContentRepository;
+
     protected string $table = 'news_categories';
+    protected string $groupTable = 'news_category_groups';
 
     public function findById(int $id): ?NewsCategory
     {
@@ -32,6 +35,7 @@ class NewsCategoryRepository extends BaseTreePdoRepository
             parentId: isset($row['parent_id']) ? (int) $row['parent_id'] : null
         );
         $category->languageCode = (string) $row['language_code'];
+        $category->groupId = (int) $row['group_id'];
 
         return $category;
     }

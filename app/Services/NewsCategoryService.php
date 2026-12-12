@@ -28,17 +28,22 @@ class NewsCategoryService
         return NewsCategory::pathTo($this->repository->findAll(language: $language), $categoryId);
     }
 
-    public function validateCategoryId(mixed $value): ?int
+    public function validateCategoryId(mixed $value, ?string $language = null): ?int
     {
         if ($value === '') {
             return null;
         }
 
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($id === false || $this->repository->findById($id) === null) {
+        $category = $id === false ? null : $this->repository->findById($id);
+        if ($category === null) {
             throw new ValidationException(Translator::translate('validation.news_category_invalid'), [
                 'category_id' => Translator::translate('validation.choose_news_category'),
             ]);
+        }
+        if ($language !== null && $category->languageCode !== $language) {
+            $message = Translator::translate('translation.category_language');
+            throw new ValidationException($message, ['category_id' => $message]);
         }
 
         return $id;

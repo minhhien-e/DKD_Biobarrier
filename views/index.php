@@ -22,6 +22,11 @@ $content = $content ?? '';
     <?php if ($canonicalUrl !== ''): ?>
         <link rel="canonical" href="<?= e($canonicalUrl) ?>">
     <?php endif; ?>
+    <?php if (count($translationUrls ?? []) > 1): ?>
+        <?php foreach ($translationUrls as $code => $translationUrl): ?>
+            <link rel="alternate" hreflang="<?= e($code) ?>" href="<?= e($translationUrl) ?>">
+        <?php endforeach; ?>
+    <?php endif; ?>
     <?php if ($metaRobots !== ''): ?>
         <meta name="robots" content="<?= e($metaRobots) ?>">
     <?php endif; ?>

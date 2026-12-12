@@ -34,7 +34,10 @@ class BaseController extends ViewController
             default => $key,
         };
         $meta = $this->seoMetaService?->findForTarget($schemaType, $targetKey, $legacyPath, $schemaEntity);
-        $canonical = $schemaEntity instanceof Category ? entity_url($schemaEntity) : public_url($path);
+        $canonical = $schemaEntity instanceof Product || $schemaEntity instanceof Category
+            || $schemaEntity instanceof News || $schemaEntity instanceof NewsCategory
+            ? entity_url($schemaEntity)
+            : public_url($path);
         $defaults = array_replace(SeoHead::defaults($key, $schemaEntity), ['canonicalUrl' => $canonical], $data);
         $seo = SeoHead::effective($defaults, $meta, $schemaEntity);
         $breadcrumbs = $this->breadcrumbService?->build($schemaType, $targetKey, $schemaEntity, $language) ?? [];
@@ -42,7 +45,7 @@ class BaseController extends ViewController
         $seo['breadcrumbNavigationLabel'] = $this->breadcrumbService?->navigationLabel($language);
         $seo['jsonLdForHead'] = $this->seoSchemaService?->forTarget($schemaType, $targetKey, $schemaEntity, $breadcrumbs);
 
-        $this->renderView($view, array_merge($this->layoutService->getLayoutData($language), $seo), $layout);
+        $this->renderView($view, array_merge($this->layoutService->getLayoutData($language, $schemaEntity), $seo), $layout);
     }
 
     public function renderNotFound(?string $message = null): void

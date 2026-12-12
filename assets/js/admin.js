@@ -88,6 +88,7 @@ document.querySelectorAll('[data-slug-check]').forEach((form) => {
     const sourceField = form.dataset.slugSource;
     const source = form.elements.namedItem(sourceField);
     const slug = form.elements.slug;
+    const language = form.elements.language_code;
     const message = form.querySelector('[data-slug-message]');
     let lastSource = source.value.trim();
     let automatic = !slug.value.trim();
@@ -121,6 +122,7 @@ document.querySelectorAll('[data-slug-check]').forEach((form) => {
         url.searchParams.set(sourceField, title);
         if (candidate) url.searchParams.set('slug', candidate);
         if (form.dataset.slugEntityId) url.searchParams.set('id', form.dataset.slugEntityId);
+        if (language?.value) url.searchParams.set('language_code', language.value);
 
         pending = fetch(url, { headers: { Accept: 'application/json' } })
             .then(async (response) => {
@@ -145,6 +147,10 @@ document.querySelectorAll('[data-slug-check]').forEach((form) => {
     };
 
     source.addEventListener('input', clearCheck);
+    language?.addEventListener('change', () => {
+        clearCheck();
+        checkSlug(automatic ? '' : slug.value.trim());
+    });
     source.addEventListener('blur', () => {
         const current = source.value.trim();
         if (current === lastSource && slug.value.trim()) return;
@@ -400,6 +406,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
             if (!res.ok || !data.ok) {
                 throw new Error(data.message || adminMessage('delete_failed'));
+            }
+
+            if (tableWrap.hasAttribute('data-bulk-reload')) {
+                window.location.reload();
+                return;
             }
 
             selected.forEach((cb) => cb.closest('tr')?.remove());

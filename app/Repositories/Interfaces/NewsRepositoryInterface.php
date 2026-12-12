@@ -8,4 +8,7 @@ interface NewsRepositoryInterface extends ReadableRepositoryInterface, Sluggable
     public function findById(int $id): ?News;
 
     public function findBySlug(string $slug, ?string $language = null): ?News;
+
+    /** @return list<News> */
+    public function findTranslations(int $groupId): array;
 }

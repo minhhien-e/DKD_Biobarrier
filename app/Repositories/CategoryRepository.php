@@ -2,7 +2,10 @@
 
 class CategoryRepository extends BaseTreePdoRepository implements CategoryRepositoryInterface, AdminCategoryRepositoryInterface
 {
+    use GroupedContentRepository;
+
     protected string $table = 'categories';
+    protected string $groupTable = 'category_groups';
 
     public function search(string $term, ?array $ids = null): array
     {
@@ -45,7 +48,7 @@ class CategoryRepository extends BaseTreePdoRepository implements CategoryReposi
 
     protected function hydrate(array $row): Category
     {
-        return new Category(
+        $category = new Category(
             id: (int) $row['id'],
             name: (string) $row['name'],
             description: (string) ($row['description'] ?? ''),
@@ -54,5 +57,8 @@ class CategoryRepository extends BaseTreePdoRepository implements CategoryReposi
             parentId: isset($row['parent_id']) ? (int) $row['parent_id'] : null,
             languageCode: (string) $row['language_code']
         );
+        $category->groupId = (int) $row['group_id'];
+
+        return $category;
     }
 }

@@ -9,4 +9,6 @@ interface ReviewServiceInterface
 
     /** @return Review[] */
     public function getProductReviews(int $productId): array;
+
+    public function loadProductReviews(Product $product): void;
 }

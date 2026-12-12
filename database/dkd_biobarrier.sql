@@ -33,8 +33,15 @@ INSERT INTO `languages` (`code`, `name`, `locale`) VALUES
 -- 1. BẢNG CATEGORIES (Danh mục chăm sóc da / sản phẩm)
 -- ========================================================
 DROP TABLE IF EXISTS `categories`;
+DROP TABLE IF EXISTS `category_groups`;
+CREATE TABLE `category_groups` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `categories` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `group_id` INT UNSIGNED NOT NULL,
     `parent_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
@@ -47,29 +54,43 @@ CREATE TABLE `categories` (
     UNIQUE KEY `uq_categories_language_slug` (`language_code`, `slug`),
     KEY `idx_categories_parent_id` (`parent_id`),
     CONSTRAINT `fk_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT `fk_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    UNIQUE KEY `uq_categories_group_language` (`group_id`, `language_code`),
+    CONSTRAINT `fk_categories_group` FOREIGN KEY (`group_id`) REFERENCES `category_groups` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `image`) VALUES
-(1, 'Da nhạy cảm & mỏng yếu', 'da-nhay-cam', 'Tăng cường sức đề kháng, làm dịu tức thì các triệu chứng mẩn đỏ, kích ứng do nhiệt độ hoặc mỹ phẩm kém chất lượng.', 'assets/images/chamda.png'),
-(2, 'Da khô & thiếu ẩm', 'da-kho', 'Cấp ẩm chuyên sâu, khóa ẩm bền vững giúp khôi phục độ đàn hồi và mang lại làn da căng mịn tự nhiên.', 'assets/images/chamda.png'),
-(3, 'Da tổn thương sau liệu trình', 'da-phuc-hoi', 'Hỗ trợ phục hồi hàng rào bảo vệ da nhanh chóng, giảm nguy cơ tăng sắc tố sau các liệu trình thẩm mỹ.', 'assets/images/chamda.png');
+INSERT INTO `category_groups` (`id`) VALUES
+(1),
+(2),
+(3);
+
+INSERT INTO `categories` (`id`, `group_id`, `name`, `slug`, `description`, `image`) VALUES
+(1, 1, 'Da nhạy cảm & mỏng yếu', 'da-nhay-cam', 'Tăng cường sức đề kháng, làm dịu tức thì các triệu chứng mẩn đỏ, kích ứng do nhiệt độ hoặc mỹ phẩm kém chất lượng.', 'assets/images/chamda.png'),
+(2, 2, 'Da khô & thiếu ẩm', 'da-kho', 'Cấp ẩm chuyên sâu, khóa ẩm bền vững giúp khôi phục độ đàn hồi và mang lại làn da căng mịn tự nhiên.', 'assets/images/chamda.png'),
+(3, 3, 'Da tổn thương sau liệu trình', 'da-phuc-hoi', 'Hỗ trợ phục hồi hàng rào bảo vệ da nhanh chóng, giảm nguy cơ tăng sắc tố sau các liệu trình thẩm mỹ.', 'assets/images/chamda.png');
 
 -- ========================================================
 -- 2. BẢNG PRODUCTS (Sản phẩm)
 -- ========================================================
 DROP TABLE IF EXISTS `products`;
+DROP TABLE IF EXISTS `product_groups`;
+CREATE TABLE `product_groups` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `sku` VARCHAR(100) NOT NULL DEFAULT '',
+    `price` DECIMAL(12, 0) NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `products` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `group_id` INT UNSIGNED NOT NULL,
     `category_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
     `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
-    `sku` VARCHAR(100) NOT NULL DEFAULT '',
     `short_description` TEXT NOT NULL,
     `description` TEXT NOT NULL,
     `image` VARCHAR(500) NOT NULL DEFAULT '',
-    `price` DECIMAL(12, 0) NOT NULL DEFAULT 0,
     `is_new` TINYINT(1) NOT NULL DEFAULT 0,
     `is_hot` TINYINT(1) NOT NULL DEFAULT 0,
     `gallery` JSON NULL,
@@ -78,22 +99,37 @@ CREATE TABLE `products` (
     UNIQUE KEY `uq_products_language_slug` (`language_code`, `slug`),
     KEY `idx_products_category_id` (`category_id`),
     CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_products_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT `fk_products_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    UNIQUE KEY `uq_products_group_language` (`group_id`, `language_code`),
+    CONSTRAINT `fk_products_group` FOREIGN KEY (`group_id`) REFERENCES `product_groups` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `sku`, `short_description`, `description`, `image`, `price`, `is_new`, `is_hot`, `gallery`) VALUES
-(1, 1, 'Serum làm sáng da dành cho da nhạy cảm', 'serum-lam-sang-da-nhay-cam', 'DKD-SRM-01', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'assets/images/product.png', 300000, 0, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png","assets/images/product.png","assets/images/chamda.png"]'),
-(2, 1, 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'kem-duong-phuc-hoi-bio-barrier', 'DKD-CRM-02', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'assets/images/product.png', 450000, 1, 0, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png","assets/images/product.png"]'),
-(3, 2, 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'sua-rua-mat-can-bang-ph', 'DKD-CLN-03', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'assets/images/product.png', 280000, 1, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png"]'),
-(4, 3, 'Tinh chất tái tạo phục hồi sau liệu trình DKD', 'tinh-chat-tai-tao-phuc-hoi-dkd', 'DKD-ESS-04', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'assets/images/product.png', 795000, 1, 1, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png"]');
+INSERT INTO `product_groups` (`id`, `sku`, `price`) VALUES
+(1, 'DKD-SRM-01', 300000),
+(2, 'DKD-CRM-02', 450000),
+(3, 'DKD-CLN-03', 280000),
+(4, 'DKD-ESS-04', 795000);
+
+INSERT INTO `products` (`id`, `group_id`, `category_id`, `name`, `slug`, `short_description`, `description`, `image`, `is_new`, `is_hot`, `gallery`) VALUES
+(1, 1, 1, 'Serum làm sáng da dành cho da nhạy cảm', 'serum-lam-sang-da-nhay-cam', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'Hỗ trợ làm sáng đều màu da và củng cố hàng rào bảo vệ da tự nhiên.', 'assets/images/product.png', 0, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png","assets/images/product.png","assets/images/chamda.png"]'),
+(2, 2, 1, 'Kem dưỡng phục hồi màng sinh học Bio Barrier', 'kem-duong-phuc-hoi-bio-barrier', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'Cấp ẩm chuyên sâu, làm dịu tức thì làn da mỏng yếu và kích ứng.', 'assets/images/product.png', 1, 0, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png","assets/images/product.png"]'),
+(3, 3, 2, 'Sữa rửa mặt cân bằng pH cho da nhạy cảm', 'sua-rua-mat-can-bang-ph', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'Làm sạch dịu nhẹ không gây khô căng, bảo vệ lớp màng ẩm tự nhiên.', 'assets/images/product.png', 1, 1, '["assets/images/product.png","assets/images/chamda.png","assets/images/about.png"]'),
+(4, 4, 3, 'Tinh chất tái tạo phục hồi sau liệu trình DKD', 'tinh-chat-tai-tao-phuc-hoi-dkd', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'Công thức sinh học giúp làm dịu nhanh, rút ngắn thời gian phục hồi da sau xâm lấn và tăng cường độ bền màng lipid.', 'assets/images/product.png', 1, 1, '["assets/images/product.png","assets/images/about.png","assets/images/chamda.png"]');
 
 -- ========================================================
 -- 3. BẢNG NEWS (Blog làm đẹp / Tin tức)
 -- ========================================================
 DROP TABLE IF EXISTS `news`;
 DROP TABLE IF EXISTS `news_categories`;
+DROP TABLE IF EXISTS `news_category_groups`;
+CREATE TABLE `news_category_groups` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `news_categories` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `group_id` INT UNSIGNED NOT NULL,
     `parent_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
@@ -105,11 +141,20 @@ CREATE TABLE `news_categories` (
     UNIQUE KEY `uq_news_categories_language_slug` (`language_code`, `slug`),
     KEY `idx_news_categories_parent_id` (`parent_id`),
     CONSTRAINT `fk_news_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_news_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT `fk_news_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    UNIQUE KEY `uq_news_categories_group_language` (`group_id`, `language_code`),
+    CONSTRAINT `fk_news_categories_group` FOREIGN KEY (`group_id`) REFERENCES `news_category_groups` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `news_groups`;
+CREATE TABLE `news_groups` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `news` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `group_id` INT UNSIGNED NOT NULL,
     `category_id` INT UNSIGNED NULL,
     `title` VARCHAR(500) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
@@ -124,14 +169,22 @@ CREATE TABLE `news` (
     UNIQUE KEY `uq_news_language_slug` (`language_code`, `slug`),
     KEY `idx_news_category_id` (`category_id`),
     CONSTRAINT `fk_news_article_category` FOREIGN KEY (`category_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_news_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT `fk_news_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    UNIQUE KEY `uq_news_group_language` (`group_id`, `language_code`),
+    CONSTRAINT `fk_news_group` FOREIGN KEY (`group_id`) REFERENCES `news_groups` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `news` (`id`, `title`, `slug`, `description`, `content`, `image`, `published_at`, `location`) VALUES
-(1, 'Nhà sáng lập DKD đã được vinh danh trong Top 5 tác giả sáng tạo tại chương trình IPSTAR 2025.', 'ipstar-2025', 'Tại lễ kỷ niệm 10 năm thành lập Hiệp hội Nhà sáng chế Việt Nam, nhà sáng lập DKD – Đào Thị Kim Dung – đã được vinh danh là một trong 5 tác giả có sáng chế xuất sắc nhất tại IPSTAR 2025. Sự kiện diễn ra trong bối cảnh Việt Nam đang hướng tới Techfest 2025, đồng thời lan tỏa tinh thần đổi mới sáng tạo theo tinh thần của Nghị quyết 57-NQ.', 'Tại lễ kỷ niệm 10 năm thành lập Hiệp hội Nhà sáng chế Việt Nam, nhà sáng lập DKD Bio Barrier – Mrs. Đào Thị Kim Dung – đã xuất sắc góp mặt trong Top 5 tác giả sáng tạo tiêu biểu tại chương trình IPSTAR 2025 nhờ các công trình nghiên cứu ứng dụng công nghệ sinh học phục hồi màng bảo vệ da.', 'assets/images/chamda.png', '22 tháng 11, 2025', 'TP Hồ Chí Minh'),
-(2, 'Bí quyết phục hồi hàng rào bảo vệ da (Skin Barrier) hiệu quả tại nhà', 'hang-rao-sinh-hoc', 'Hiểu đúng về cấu trúc màng sinh học tự nhiên giúp bạn lựa chọn quy trình chăm sóc da chuẩn y khoa, giảm thiểu kích ứng và tăng cường sức đề kháng cho làn da trước tác động của môi trường.', 'Hàng rào bảo vệ da đóng vai trò như lớp khiên sinh học giúp giữ ẩm và ngăn chặn tác nhân gây hại từ môi trường. Việc tối giản quy trình, ưu tiên sản phẩm cân bằng pH và bổ sung lipid sinh học là chìa khóa giúp da nhanh chóng phục hồi.', 'assets/images/chamda.png', '15 tháng 12, 2025', 'TP Hồ Chí Minh'),
-(3, 'Workshop chuyển hóa Lipid và ứng dụng công nghệ sinh học trong chăm sóc da chuyên sâu.', 'workshop-chuyen-hoa-lipid', 'Sự kiện quy tụ các chuyên gia da liễu và chủ Spa/Clinic chia sẻ giải pháp khoa học giúp tối ưu hiệu quả điều trị và phục hồi da an toàn, bền vững.', 'Chương trình Workshop mang đến góc nhìn khoa học chuyên sâu về cơ chế chuyển hóa Lipid và ứng dụng thực tiễn của công nghệ màng sinh học Bio-Barrier tại các phòng khám da liễu và Spa chuyên nghiệp.', 'assets/images/chamda.png', '05 tháng 01, 2026', 'Hà Nội'),
-(4, 'Phân biệt các hoạt chất tái tạo da an toàn và lưu ý khi sử dụng', 'hoat-chat-tai-tao-da', 'Hướng dẫn nhận biết các hoạt chất phục hồi lành tính, không gây bào mòn da và cách kết hợp vào liệu trình chăm sóc da hàng ngày.', 'Lựa chọn đúng hoạt chất tái tạo giúp cải thiện kết cấu da mà không làm suy yếu lớp màng ẩm tự nhiên. Cần ưu tiên các hoạt chất sinh học tinh khiết và tuân thủ tần suất sử dụng theo tư vấn chuyên gia.', 'assets/images/about.png', '18 tháng 01, 2026', 'TP Hồ Chí Minh');
+INSERT INTO `news_groups` (`id`) VALUES
+(1),
+(2),
+(3),
+(4);
+
+INSERT INTO `news` (`id`, `group_id`, `title`, `slug`, `description`, `content`, `image`, `published_at`, `location`) VALUES
+(1, 1, 'Nhà sáng lập DKD đã được vinh danh trong Top 5 tác giả sáng tạo tại chương trình IPSTAR 2025.', 'ipstar-2025', 'Tại lễ kỷ niệm 10 năm thành lập Hiệp hội Nhà sáng chế Việt Nam, nhà sáng lập DKD – Đào Thị Kim Dung – đã được vinh danh là một trong 5 tác giả có sáng chế xuất sắc nhất tại IPSTAR 2025. Sự kiện diễn ra trong bối cảnh Việt Nam đang hướng tới Techfest 2025, đồng thời lan tỏa tinh thần đổi mới sáng tạo theo tinh thần của Nghị quyết 57-NQ.', 'Tại lễ kỷ niệm 10 năm thành lập Hiệp hội Nhà sáng chế Việt Nam, nhà sáng lập DKD Bio Barrier – Mrs. Đào Thị Kim Dung – đã xuất sắc góp mặt trong Top 5 tác giả sáng tạo tiêu biểu tại chương trình IPSTAR 2025 nhờ các công trình nghiên cứu ứng dụng công nghệ sinh học phục hồi màng bảo vệ da.', 'assets/images/chamda.png', '22 tháng 11, 2025', 'TP Hồ Chí Minh'),
+(2, 2, 'Bí quyết phục hồi hàng rào bảo vệ da (Skin Barrier) hiệu quả tại nhà', 'hang-rao-sinh-hoc', 'Hiểu đúng về cấu trúc màng sinh học tự nhiên giúp bạn lựa chọn quy trình chăm sóc da chuẩn y khoa, giảm thiểu kích ứng và tăng cường sức đề kháng cho làn da trước tác động của môi trường.', 'Hàng rào bảo vệ da đóng vai trò như lớp khiên sinh học giúp giữ ẩm và ngăn chặn tác nhân gây hại từ môi trường. Việc tối giản quy trình, ưu tiên sản phẩm cân bằng pH và bổ sung lipid sinh học là chìa khóa giúp da nhanh chóng phục hồi.', 'assets/images/chamda.png', '15 tháng 12, 2025', 'TP Hồ Chí Minh'),
+(3, 3, 'Workshop chuyển hóa Lipid và ứng dụng công nghệ sinh học trong chăm sóc da chuyên sâu.', 'workshop-chuyen-hoa-lipid', 'Sự kiện quy tụ các chuyên gia da liễu và chủ Spa/Clinic chia sẻ giải pháp khoa học giúp tối ưu hiệu quả điều trị và phục hồi da an toàn, bền vững.', 'Chương trình Workshop mang đến góc nhìn khoa học chuyên sâu về cơ chế chuyển hóa Lipid và ứng dụng thực tiễn của công nghệ màng sinh học Bio-Barrier tại các phòng khám da liễu và Spa chuyên nghiệp.', 'assets/images/chamda.png', '05 tháng 01, 2026', 'Hà Nội'),
+(4, 4, 'Phân biệt các hoạt chất tái tạo da an toàn và lưu ý khi sử dụng', 'hoat-chat-tai-tao-da', 'Hướng dẫn nhận biết các hoạt chất phục hồi lành tính, không gây bào mòn da và cách kết hợp vào liệu trình chăm sóc da hàng ngày.', 'Lựa chọn đúng hoạt chất tái tạo giúp cải thiện kết cấu da mà không làm suy yếu lớp màng ẩm tự nhiên. Cần ưu tiên các hoạt chất sinh học tinh khiết và tuân thủ tần suất sử dụng theo tư vấn chuyên gia.', 'assets/images/about.png', '18 tháng 01, 2026', 'TP Hồ Chí Minh');
 
 -- ========================================================
 -- 4. BẢNG REVIEWS (Đánh giá khách hàng)

@@ -9,7 +9,8 @@ class AdminNewsService
         private NewsCategoryService $categories,
         private ImageUploader $uploads,
         private AdminSeoEditor $seoEditor,
-        private LanguageService $languages
+        private LanguageService $languages,
+        private ContentTranslations $translations
     ) {
     }
 
@@ -69,16 +70,17 @@ class AdminNewsService
         }
         $title = $this->validatedTitle($input['title'] ?? '');
         $language = $this->languages->forContent($input, $news?->languageCode);
+        $groupId = $this->translations->groupForSave(SeoSchemaType::News, $input, $news, $language);
         $slug = $this->validatedSlug($title, $input['slug'] ?? '', $id, $language);
         $categoryId = array_key_exists('category_id', $input)
-            ? $this->categories->validateCategoryId($input['category_id'])
+            ? $this->categories->validateCategoryId($input['category_id'], $groupId === null ? null : $language)
             : $news?->categoryId;
         $date = $input['published_at'] ?? '';
         $publication = $date !== '' || $id === null
             ? ['published_at' => $this->publicationDate($date === '' ? date('Y-m-d') : $date)]
             : [];
 
-        $this->uploads->withRollback(function () use ($input, $files, $id, $news, $title, $slug, $categoryId, $publication, $language): void {
+        $this->uploads->withRollback(function () use ($input, $files, $id, $news, $title, $slug, $categoryId, $publication, $language, $groupId): void {
             $data = $publication + [
                 'category_id' => $categoryId,
                 'title' => $title,
@@ -90,6 +92,9 @@ class AdminNewsService
                 'location' => trim((string) ($input['location'] ?? '')),
             ];
             if ($id === null) {
+                if ($groupId !== null) {
+                    $data['group_id'] = $groupId;
+                }
                 $this->seoEditor->createWithDefaults(SeoSchemaType::News, fn(): int => $this->save($data));
             } else {
                 $this->save($data, $id);

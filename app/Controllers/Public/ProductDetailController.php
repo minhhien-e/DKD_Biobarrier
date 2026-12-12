@@ -21,7 +21,7 @@ class ProductDetailController extends BaseController
 
     public function index(Product $product): void
     {
-        $product->reviews = $this->reviewService->getProductReviews((int) $product->id);
+        $this->reviewService->loadProductReviews($product);
 
         $this->render('product_detail.php', [
             'product' => $product,

@@ -42,14 +42,14 @@ class AdminCategoryController extends AdminBaseController
             'pageTitle' => Translator::translate('admin_pages.category_create_title') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.category_create'),
             'activeMenu' => 'categories',
-            ...$this->adminCategoryService->formData(null),
+            ...$this->adminCategoryService->formData(null, sourceId: $this->queryId('translation_of')),
         ]);
     }
 
     public function checkSlug(): void
     {
         $this->respondToSlugCheck(
-            $this->slugService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'))
+            $this->slugService->checkSlug($_GET['name'] ?? '', $_GET['slug'] ?? '', $this->queryId('id'), language: $this->selectedLanguageCode())
         );
     }
 

@@ -7,6 +7,7 @@ class Category extends BaseTreeEntity
     use HasImage;
     use HasSlug;
     use HasLanguage;
+    use HasTranslationGroup;
 
     /** @var Product[] */
     public array $products = [];

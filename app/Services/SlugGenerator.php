@@ -2,11 +2,6 @@
 
 class SlugGenerator
 {
-    public static function isReservedPublicSlug(string $slug): bool
-    {
-        return in_array(strtolower($slug), ['admin', 'gioi-thieu', 'san-pham', 'tin-tuc', 'index.php', 'robots.txt', 'sitemap.xml'], true);
-    }
-
     public static function candidate(mixed $slug, string $source): string
     {
         if (!is_string($slug)) {

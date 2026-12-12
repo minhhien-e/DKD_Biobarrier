@@ -77,7 +77,6 @@ class AdminContentController extends AdminBaseController
             $this->flash('error', Translator::translate('admin_pages.content_save_failed', ['message' => $e->getMessage()]));
         }
 
-        // Giữ nguyên ở trang chỉnh sửa để người dùng thấy ngay dữ liệu vừa cập nhật
         $this->redirect('/admin/contents/edit/' . $key);
     }
 }

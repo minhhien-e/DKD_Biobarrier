@@ -57,6 +57,34 @@
     white-space: nowrap;
 }
 
+.admin-product-group + .admin-product-group {
+    border-top: 1px solid var(--color-border);
+}
+
+.admin-product-group-summary {
+    display: grid;
+    grid-template-columns: 4rem 3rem minmax(12rem, 1fr) auto auto 1rem;
+    align-items: center;
+    gap: 1rem;
+    min-width: 38rem;
+    padding: 0.875rem 1.5rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-product-group-summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-product-group-summary::after {
+    content: '▸';
+    justify-self: end;
+}
+
+.admin-product-group[open] .admin-product-group-summary::after {
+    transform: rotate(90deg);
+}
+
 .admin-table {
     width: 100%;
     text-align: left;
