@@ -41,11 +41,13 @@ if (!function_exists('normalize_request_path')) {
     }
 }
 
-function entity_url(Category|Product|News $entity): string
+function entity_url(Category|Product|News|NewsCategory $entity): string
 {
-    return $entity instanceof News
-        ? APP_URL . '/tin-tuc/' . rawurlencode($entity->slug)
-        : url($entity->slug);
+    return match (true) {
+        $entity instanceof NewsCategory => APP_URL . '/tin-tuc/danh-muc/' . rawurlencode($entity->slug),
+        $entity instanceof News => APP_URL . '/tin-tuc/' . rawurlencode($entity->slug),
+        default => url($entity->slug),
+    };
 }
 
 function seo_absolute_url(string $value, bool $allowFragment = true): ?string

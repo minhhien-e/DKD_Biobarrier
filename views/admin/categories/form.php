@@ -4,7 +4,7 @@ $isEdit = $category !== null;
 $categoryBaseUrl = APP_URL . ($categoryBasePath ?? '/admin/categories');
 $action = $isEdit ? $categoryBaseUrl . '/update/' . (int) $category->id : $categoryBaseUrl . '/store';
 ?>
-<div class="max-w-2xl admin-card p-6">
+<div class="w-full admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
         data-slug-check="<?= e($categoryBaseUrl . '/check-slug') ?>" data-slug-source="name"
         data-slug-entity-id="<?= e($category?->id ?? '') ?>">
@@ -54,9 +54,8 @@ $action = $isEdit ? $categoryBaseUrl . '/update/' . (int) $category->id : $categ
         ?>
     </form>
 </div>
-<?php if ($isEdit && ($categorySeoEnabled ?? true)):
-    $schemaAction = APP_URL . '/admin/seo-schema/entity/category/' . $category->id;
-    $metadataAction = APP_URL . '/admin/seo-schema/entity/category/' . $category->id . '/metadata';
-    $schemaCardWidth = 'max-w-2xl';
+<?php if ($isEdit && isset($seoTarget)):
+    $schemaAction = APP_URL . '/admin/seo-schema/entity/' . $seoTarget->type->value . '/' . $seoTarget->key;
+    $metadataAction = $schemaAction . '/metadata';
     require VIEWS_PATH . '/admin/_components/seo.php';
 endif; ?>

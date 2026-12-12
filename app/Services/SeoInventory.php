@@ -4,6 +4,7 @@ class SeoInventory
 {
     public const TYPES = [
         'page' => 'Trang cố định', 'product' => 'Sản phẩm', 'category' => 'Danh mục sản phẩm', 'news' => 'Bài viết',
+        'news_category' => 'Danh mục tin tức',
     ];
     public const ISSUES = [
         'description' => 'Thiếu mô tả',
@@ -22,7 +23,8 @@ class SeoInventory
         private CategoryRepositoryInterface $categories,
         private NewsRepositoryInterface $news,
         private SeoMetaServiceInterface $metadata,
-        private SeoSchemaService $schema
+        private SeoSchemaService $schema,
+        private NewsCategoryRepository $newsCategories
     ) {
     }
 
@@ -33,6 +35,7 @@ class SeoInventory
             ...array_map(SeoTarget::entity(...), $this->products->findAll()),
             ...array_map(SeoTarget::entity(...), $this->categories->findAll()),
             ...array_map(SeoTarget::entity(...), $this->news->findAll()),
+            ...array_map(SeoTarget::entity(...), $this->newsCategories->findAll()),
         ];
     }
 
@@ -89,7 +92,7 @@ class SeoInventory
             if ($meta?->isActive === false) {
                 $issues[] = 'metadata_off';
             }
-            if ($urls[mb_strtolower($target->url, 'UTF-8')] > 1 || ($target->entity !== null && !($target->entity instanceof News)
+            if ($urls[mb_strtolower($target->url, 'UTF-8')] > 1 || (($target->entity instanceof Category || $target->entity instanceof Product)
                 && SlugGenerator::isReservedPublicSlug($target->entity->slug))) {
                 $issues[] = 'duplicate_url';
             }

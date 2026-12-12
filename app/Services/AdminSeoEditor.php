@@ -8,7 +8,8 @@ class AdminSeoEditor
         private SeoSchemaService $schema,
         private ProductRepositoryInterface $products,
         private CategoryRepositoryInterface $categories,
-        private NewsRepositoryInterface $news
+        private NewsRepositoryInterface $news,
+        private NewsCategoryRepository $newsCategories
     ) {
     }
 
@@ -18,6 +19,7 @@ class AdminSeoEditor
         return match ($type) {
             SeoSchemaType::Product => [$this->products->findById($id), 'products'],
             SeoSchemaType::Category => [$this->categories->findById($id), 'categories'],
+            SeoSchemaType::NewsCategory => [$this->newsCategories->findById($id), 'news-categories'],
             SeoSchemaType::News => [$this->news->findById($id), 'news'],
             default => [null, null],
         };

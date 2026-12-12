@@ -15,6 +15,7 @@ $router->post('/tu-van-san-pham', [LeadController::class, 'storeConsultation']);
 
 require_once __DIR__ . '/admin.php';
 
+$router->get('/tin-tuc/danh-muc/{slug}', [NewsCategoryController::class, 'index']);
 $router->get('/tin-tuc/{slug}', [NewsDetailController::class, 'index']);
 $router->get('/{slug}', [SlugController::class, 'resolve']);
 

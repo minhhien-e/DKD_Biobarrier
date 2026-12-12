@@ -20,11 +20,12 @@ final readonly class SeoTarget
         );
     }
 
-    public static function entity(Product|Category|News $entity): self
+    public static function entity(Product|Category|News|NewsCategory $entity): self
     {
         [$type, $section, $label] = match (true) {
             $entity instanceof Product => [SeoSchemaType::Product, 'products', $entity->name],
             $entity instanceof Category => [SeoSchemaType::Category, 'categories', $entity->name],
+            $entity instanceof NewsCategory => [SeoSchemaType::NewsCategory, 'news-categories', $entity->name],
             $entity instanceof News => [SeoSchemaType::News, 'news', $entity->title],
         };
         return new self($type, (string) $entity->id, $label, entity_url($entity), "/admin/$section/edit/" . $entity->id, $entity);
@@ -32,7 +33,7 @@ final readonly class SeoTarget
 
     public function legacyKey(): ?string
     {
-        return $this->entity?->slug;
+        return $this->entity instanceof NewsCategory ? null : $this->entity?->slug;
     }
 
     public function defaults(): array

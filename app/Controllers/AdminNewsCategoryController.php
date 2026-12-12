@@ -9,7 +9,8 @@ class AdminNewsCategoryController extends AdminBaseController
         private NewsCategoryService $categoryService,
         private AdminCategoryService $adminCategoryService,
         private AdminCategorySlugService $slugService,
-        private AdminBatchDeleteService $deleteService
+        private AdminBatchDeleteService $deleteService,
+        private AdminSeoEditor $seoEditor
     ) {
         parent::__construct();
     }
@@ -85,9 +86,9 @@ class AdminNewsCategoryController extends AdminBaseController
             'pageHeading' => $heading,
             'activeMenu' => 'news-categories',
             'categoryBasePath' => self::PATH,
-            'categorySeoEnabled' => false,
             'category' => $category,
             'categoryTree' => $this->categoryService->getCategoryTree(),
+            ...($category === null ? [] : $this->seoEditor->viewData(SeoSchemaType::NewsCategory, (string) $category->id, $category)),
         ]);
     }
 

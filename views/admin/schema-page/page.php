@@ -1,4 +1,4 @@
-<div class="max-w-3xl flex flex-wrap justify-between gap-3">
+<div class="flex flex-wrap justify-between gap-3">
     <nav class="flex flex-wrap gap-2" aria-label="Chọn trang">
         <?php foreach ($schemaPages as $key => $page): ?>
             <a class="<?= $key === $schemaPageKey ? 'admin-btn-primary' : 'admin-btn-ghost' ?>"

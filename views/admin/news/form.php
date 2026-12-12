@@ -4,7 +4,7 @@ $isEdit = $news !== null;
 $action = $isEdit ? APP_URL . '/admin/news/update/' . (int) $news->id : APP_URL . '/admin/news/store';
 $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
 ?>
-<div class="max-w-3xl admin-card p-6">
+<div class="w-full admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
         data-slug-check="<?= e(APP_URL . '/admin/news/check-slug') ?>" data-slug-source="title"
         data-slug-entity-id="<?= e($news?->id ?? '') ?>">

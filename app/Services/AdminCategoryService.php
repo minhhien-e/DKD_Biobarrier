@@ -38,10 +38,9 @@ class AdminCategoryService
                 ];
                 if ($id !== null) {
                     $repository->update($id, $data);
-                } elseif ($newsCategory) {
-                    $repository->create($data);
                 } else {
-                    $this->seoEditor->createWithDefaults(SeoSchemaType::Category, fn(): int => $repository->create($data));
+                    $type = $newsCategory ? SeoSchemaType::NewsCategory : SeoSchemaType::Category;
+                    $this->seoEditor->createWithDefaults($type, fn(): int => $repository->create($data));
                 }
             });
         } catch (PDOException $exception) {

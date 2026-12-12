@@ -220,7 +220,7 @@ INSERT INTO `leads` (`id`, `type`, `fullname`, `phone`, `email`, `description`, 
 DROP TABLE IF EXISTS `seo_metas`;
 CREATE TABLE `seo_metas` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `type` ENUM('product', 'category', 'news', 'page') NOT NULL DEFAULT 'page',
+    `type` ENUM('product', 'category', 'news', 'page', 'news_category') NOT NULL DEFAULT 'page',
     `target_key` VARCHAR(150) NOT NULL,
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `description` VARCHAR(320) NOT NULL DEFAULT '',
@@ -256,7 +256,7 @@ INSERT INTO `seo_metas` (`type`, `target_key`, `title`, `description`, `robots`,
 DROP TABLE IF EXISTS `seo_schema`;
 CREATE TABLE `seo_schema` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `type` ENUM('product', 'category', 'news', 'page') NOT NULL,
+    `type` ENUM('product', 'category', 'news', 'page', 'news_category') NOT NULL,
     `target_key` VARCHAR(190) COLLATE utf8mb4_bin NOT NULL COMMENT 'Page key for pages, entity ID for other types',
     `json_ld` LONGTEXT NOT NULL,
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,

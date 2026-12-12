@@ -30,7 +30,7 @@ $draftActive = $seoMetaDraft['active'] ?? $meta?->isActive ?? true;
 $editableMeta = $meta?->isGenerated ? null : $meta;
 $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 ?>
-<section id="<?= e($schemaAnchor) ?>" class="<?= e($schemaCardWidth ?? 'max-w-3xl') ?> mt-6 admin-card admin-seo-card" data-seo-card>
+<section id="<?= e($schemaAnchor) ?>" class="w-full mt-6 admin-card admin-seo-card" data-seo-card>
     <div class="admin-seo-card-header">
         <div>
             <h2>SEO</h2>
@@ -142,4 +142,4 @@ $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_
     </div>
 </section>
 
-<?php unset($metadataAction, $schemaSectionId, $schemaCardWidth); ?>
+<?php unset($metadataAction, $schemaSectionId); ?>

@@ -130,6 +130,25 @@ try {
     check($status === 200 && str_contains($html, 'Nội dung <em>bài viết</em>'), 'News route renders rich text');
     check(str_contains($html, '"datePublished":"2025-11-22"'), 'Legacy publication date in JSON-LD');
     check(str_contains($html, entity_url($article)), 'Canonical news route');
+    check(str_contains($html, entity_url($newsRoot)), 'Article links to its news category');
+    $newsCategoryKey = (string) $newsRoot->id;
+    $newsCategoryType = SeoSchemaType::NewsCategory;
+    $newsCategoryPath = '/tin-tuc/danh-muc/' . $newsRoot->slug;
+    $newsCategoryMeta = $metadata->findForTarget($newsCategoryType, $newsCategoryKey, entity: $newsRoot);
+    check($newsCategoryMeta?->isGenerated && $newsCategoryMeta->canonicalUrl === entity_url($newsRoot),
+        'News category gets its own generated metadata even when its slug matches a product category');
+    $metadata->saveForTarget($newsCategoryType, $newsCategoryKey, [
+        'title' => 'Tin tức ' . $token, 'description' => 'Mô tả tin tức ' . $token, 'is_active' => '1',
+    ]);
+    [$status, $categoryHtml] = page($router, $newsCategoryPath);
+    check($status === 200 && str_contains($categoryHtml, '<title>Tin tức ' . $token . '</title>')
+        && str_contains($categoryHtml, entity_url($article)) && str_contains($categoryHtml, '"CollectionPage"'),
+        'News category renders custom metadata, article links and generated schema');
+    [$status, $categoryEditor] = page($router, '/admin/news-categories/edit/' . $newsCategoryKey);
+    check($status === 200 && str_contains($categoryEditor, '/admin/seo-schema/entity/news_category/' . $newsCategoryKey . '/metadata'),
+        'News category edit form includes the SEO editor');
+    [$status, $categoryInspection] = page($router, '/admin/seo/check', ['type' => 'news_category', 'key' => $newsCategoryKey]);
+    check($status === 200 && str_contains($categoryInspection, 'Mô tả tin tức ' . $token), 'SEO inspection opens the news category route');
     check(page($router, '/' . $article->slug)[0] === 301, 'Legacy news slug redirect');
     [$searchStatus, $searchHtml] = page($router, '/san-pham', ['search' => 'KEM ĐỎ ' . strtoupper($token)]);
     check($searchStatus === 200 && str_contains($searchHtml, $product->name), 'Product list route ignores case');
@@ -176,6 +195,7 @@ try {
     [$status, $sitemap] = page($router, '/sitemap.xml');
     check($status === 200 && str_contains($sitemap, entity_url($article)) && !str_contains($sitemap, entity_url($product)),
         'Sitemap includes article and excludes noindex product');
+    check(str_contains($sitemap, entity_url($newsRoot)), 'Sitemap includes news category');
     check(str_contains(page($router, '/robots.txt')[1], 'Sitemap: ' . APP_URL . '/sitemap.xml'), 'Robots advertises sitemap');
     $metadataController = $container->make(RegressionMetadataController::class);
     $editRedirect = SeoAdminQuery::editorPath('/admin/products/edit/' . $key, $context, 'seo-metadata');
@@ -202,6 +222,10 @@ try {
     check($container->make(AdminBatchDeleteService::class)->delete('products', [$product->id]) === 1, 'Shared delete handles one item');
     check($metadata->findForTarget(SeoSchemaType::Product, $key) === null
         && $schema->findForTarget(SeoSchemaType::Product, $key) === null, 'Delete removes associated SEO');
+    $schema->saveForTarget($newsCategoryType, $newsCategoryKey, '{"name":"Custom news category"}');
+    check($container->make(AdminBatchDeleteService::class)->delete('news_categories', [$newsRoot->id]) === 1
+        && $metadata->findForTarget($newsCategoryType, $newsCategoryKey) === null
+        && $schema->findForTarget($newsCategoryType, $newsCategoryKey) === null, 'Delete removes news category SEO');
 } finally {
     $pdo->rollBack();
     session_destroy();

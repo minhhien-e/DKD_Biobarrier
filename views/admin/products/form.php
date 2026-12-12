@@ -9,7 +9,7 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
         <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost">Đánh giá sản phẩm</a>
     </div>
 <?php endif; ?>
-<div class="max-w-3xl admin-card p-6">
+<div class="w-full admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
         data-slug-check="<?= e(APP_URL . '/admin/products/check-slug') ?>"
         data-slug-source="name"

@@ -13,6 +13,11 @@ class SeoHead
             $entity instanceof Category => [
                 $entity->name, 'Sản phẩm chăm sóc da thuộc nhóm ' . $entity->name . ' của ' . APP_NAME . '.', '',
             ],
+            $entity instanceof NewsCategory => [
+                $entity->name,
+                $entity->description !== '' ? $entity->description : 'Tin tức thuộc danh mục ' . $entity->name . ' của ' . APP_NAME . '.',
+                $entity->image,
+            ],
             $entity instanceof News => [$entity->title, $entity->description, $entity->image],
             $pageKey === 'gioi-thieu' => ['Giới thiệu', 'Tìm hiểu về ' . APP_NAME . ', hành trình phát triển và các giải pháp chăm sóc da.', ''],
             $pageKey === 'san-pham' => ['Tất cả sản phẩm', 'Khám phá các sản phẩm chăm sóc da của ' . APP_NAME . '.', ''],

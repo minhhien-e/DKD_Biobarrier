@@ -18,7 +18,7 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
     return $cur;
 };
 ?>
-<div class="max-w-4xl">
+<div class="w-full">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 text-sm">
         <span class="text-paragraph">
             Cập nhật gần nhất: <strong class="text-dark"><?= e($sectionData['updated_at']) ?></strong>

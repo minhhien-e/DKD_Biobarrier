@@ -4,7 +4,7 @@ $isEdit = $review !== null;
 $selectedProductId = $isEdit ? $review->productId : ($selectedProductId ?? null);
 $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP_URL . '/admin/reviews/store';
 ?>
-<div class="max-w-2xl admin-card p-6">
+<div class="w-full admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4">
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
@@ -39,7 +39,7 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
 
         <div>
             <label class="admin-label">Nội dung đánh giá *</label>
-            <textarea name="content" rows="4" data-rich-text required class="admin-input"><?= e($isEdit ? $review->content : '') ?></textarea>
+            <input type="text" name="content" required value="<?= e($isEdit ? $review->getContentText() : '') ?>" class="admin-input">
         </div>
 
         <?php

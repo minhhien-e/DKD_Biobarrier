@@ -87,10 +87,13 @@ $container->singleton(SeoMetaServiceInterface::class, SeoMetaService::class);
 $container->singleton(SeoSchemaRepository::class, SeoSchemaRepository::class);
 $container->singleton(SeoSchemaService::class, function (Container $container): SeoSchemaService {
     $builders = [];
-    foreach ([SchemaProductBuilder::class, SchemaCategoryBuilder::class, SchemaNewsBuilder::class, SchemaPageBuilder::class] as $builderClass) {
+    foreach ([SchemaProductBuilder::class, SchemaNewsBuilder::class, SchemaPageBuilder::class] as $builderClass) {
         $builder = $container->make($builderClass);
         $builders[$builder->getType()->value] = $builder;
     }
+
+    $builders[SeoSchemaType::Category->value] = new SchemaCategoryBuilder();
+    $builders[SeoSchemaType::NewsCategory->value] = new SchemaCategoryBuilder(SeoSchemaType::NewsCategory);
 
     return new SeoSchemaService($container->make(SeoSchemaRepository::class), $builders);
 });

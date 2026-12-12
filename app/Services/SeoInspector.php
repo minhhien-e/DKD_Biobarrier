@@ -10,7 +10,9 @@ class SeoInspector
     {
         $url = parse_url($target->url, PHP_URL_PATH);
         $path = normalize_request_path(is_string($url) ? $url : '/');
-        if ($target->entity instanceof News) {
+        if ($target->entity instanceof NewsCategory) {
+            $publicRoute = preg_match('#^/tin-tuc/danh-muc/[^/]+$#D', $path) === 1;
+        } elseif ($target->entity instanceof News) {
             $publicRoute = preg_match('#^/tin-tuc/[^/]+$#D', $path) === 1;
         } elseif ($target->entity !== null) {
             $publicRoute = preg_match('#^/[^/]+$#D', $path) === 1

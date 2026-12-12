@@ -1,17 +1,21 @@
 <?php
 
-/** @implements SchemaBuilder<Category> */
+/** @implements SchemaBuilder<Category|NewsCategory> */
 class SchemaCategoryBuilder implements SchemaBuilder
 {
+    public function __construct(private SeoSchemaType $type = SeoSchemaType::Category)
+    {
+    }
+
     public function getType(): SeoSchemaType
     {
-        return SeoSchemaType::Category;
+        return $this->type;
     }
 
     public function build(?BaseEntity $entity, string $targetKey = ''): array
     {
-        if (!$entity instanceof Category) {
-            throw new InvalidArgumentException('SchemaCategoryBuilder requires a Category.');
+        if (!$entity instanceof Category && !$entity instanceof NewsCategory) {
+            throw new InvalidArgumentException('SchemaCategoryBuilder requires a category.');
         }
 
         $document = array_filter([
@@ -23,7 +27,7 @@ class SchemaCategoryBuilder implements SchemaBuilder
             'image' => seo_absolute_url($entity->image),
         ], static fn($value) => $value !== null && $value !== '');
 
-        if ($entity->products !== []) {
+        if ($entity instanceof Category && $entity->products !== []) {
             $items = [];
             foreach ($entity->products as $product) {
                 $items[] = [

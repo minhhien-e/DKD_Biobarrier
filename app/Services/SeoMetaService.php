@@ -113,6 +113,12 @@ class SeoMetaService implements SeoMetaServiceInterface
                 $entity->image,
                 entity_url($entity),
             ],
+            $entity instanceof NewsCategory => [
+                $entity->name,
+                SeoHead::defaults('', $entity)['metaDescription'],
+                $entity->image,
+                entity_url($entity),
+            ],
             $entity instanceof News => [
                 $entity->title,
                 $entity->description !== '' ? $entity->description : trim(strip_tags($entity->content)),

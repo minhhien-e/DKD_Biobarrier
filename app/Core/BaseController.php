@@ -25,7 +25,11 @@ class BaseController extends ViewController
         $key = trim($path, '/') ?: HOME_PAGE_KEY;
         $targetKey = $schemaType === SeoSchemaType::Page ? $key : (string) $schemaEntity?->id;
 
-        $legacyPath = $schemaEntity instanceof News ? $schemaEntity->slug : $key;
+        $legacyPath = match (true) {
+            $schemaEntity instanceof NewsCategory => null,
+            $schemaEntity instanceof News => $schemaEntity->slug,
+            default => $key,
+        };
         $meta = $this->seoMetaService?->findForTarget($schemaType, $targetKey, $legacyPath, $schemaEntity);
         $defaults = array_replace(SeoHead::defaults($key, $schemaEntity), ['canonicalUrl' => APP_URL . $path], $data);
         $seo = SeoHead::effective($defaults, $meta, $schemaEntity);

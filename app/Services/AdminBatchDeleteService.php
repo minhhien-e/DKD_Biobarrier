@@ -29,7 +29,7 @@ class AdminBatchDeleteService
             'products' => [$this->productRepository, SeoSchemaType::Product],
             'categories' => [$this->categoryRepository, SeoSchemaType::Category],
             'news' => [$this->newsRepository, SeoSchemaType::News],
-            'news_categories' => [$this->newsCategoryRepository, null],
+            'news_categories' => [$this->newsCategoryRepository, SeoSchemaType::NewsCategory],
             'reviews' => [$this->reviewRepository, null],
             'leads' => [$this->leadRepository, null],
             default => [null, null],
