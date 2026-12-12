@@ -3,19 +3,22 @@
 class SeoInventory
 {
     public const TYPES = [
-        'page' => 'Trang cố định', 'product' => 'Sản phẩm', 'category' => 'Danh mục sản phẩm', 'news' => 'Bài viết',
-        'news_category' => 'Danh mục tin tức',
+        'page' => 'seo_admin.fixed_page',
+        'product' => 'admin.products',
+        'category' => 'admin.categories',
+        'news' => 'seo_admin.article',
+        'news_category' => 'admin.news_categories',
     ];
     public const ISSUES = [
-        'description' => 'Thiếu mô tả',
-        'duplicate_title' => 'Trùng tiêu đề SEO',
-        'canonical' => 'Canonical không hợp lệ',
-        'canonical_override' => 'Canonical trỏ sang URL khác',
-        'schema' => 'JSON-LD đã lưu không hợp lệ',
-        'metadata_off' => 'Đang tắt metadata tùy chỉnh',
-        'schema_off' => 'Đang tắt schema',
-        'noindex' => 'Đang đặt noindex',
-        'duplicate_url' => 'URL trùng nội dung khác',
+        'description' => 'seo_admin.description',
+        'duplicate_title' => 'seo_admin.duplicate_title',
+        'canonical' => 'seo_admin.canonical',
+        'canonical_override' => 'seo_admin.canonical_override',
+        'schema' => 'seo_admin.schema',
+        'metadata_off' => 'seo_admin.metadata_off',
+        'schema_off' => 'seo_admin.schema_off',
+        'noindex' => 'seo_admin.noindex',
+        'duplicate_url' => 'seo_admin.duplicate_url',
     ];
 
     public function __construct(
@@ -56,7 +59,9 @@ class SeoInventory
             } elseif ($schema?->isActive === false) {
                 $row['issues'][] = 'schema_off';
             }
-            $row['schemaState'] = $schema === null ? 'Tự động' : ($schema->isActive ? 'Tùy chỉnh' : 'Đang tắt');
+            $row['schemaState'] = Translator::translate(
+                $schema === null ? 'admin.seo_auto' : ($schema->isActive ? 'admin.seo_custom' : 'admin.seo_off')
+            );
             return $row;
         }, $this->metadataRows());
     }
@@ -101,7 +106,7 @@ class SeoInventory
                 'head' => $head,
                 'titleKey' => $title,
                 'issues' => $issues,
-                'metadataState' => $meta === null || $meta->isGenerated ? 'Tự động' : 'Tùy chỉnh',
+                'metadataState' => Translator::translate($meta === null || $meta->isGenerated ? 'admin.seo_auto' : 'admin.seo_custom'),
                 'metadataActive' => $meta?->isActive ?? true,
             ];
         }

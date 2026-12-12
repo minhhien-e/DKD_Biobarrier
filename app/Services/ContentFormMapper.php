@@ -39,8 +39,8 @@ class ContentFormMapper
             if (!str_starts_with($name, 'meta.')) {
                 $val = trim((string) ($post[$name] ?? ''));
                 if (!empty($field['required']) && $val === '') {
-                    throw new ValidationException('Vui lòng nhập "' . $field['label'] . '".', [
-                        $name => 'Trường này là bắt buộc.',
+                    throw new ValidationException(Translator::translate('feedback.please_enter', ['field' => $field['label']]), [
+                        $name => Translator::translate('feedback.required_field'),
                     ]);
                 }
                 $payload[$name] = $val;

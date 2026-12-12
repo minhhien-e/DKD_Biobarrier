@@ -65,7 +65,6 @@ define('UPLOAD_MAX_BYTES', max(1, (int) (getenv('UPLOAD_MAX_BYTES') ?: 5 * 1024 
 
 define('APP_NAME', 'DKD Biobarrier');
 define('HOME_PAGE_KEY', 'home');
-define('HOME_META_DESCRIPTION', APP_NAME . ' - giải pháp chăm sóc và bảo vệ làn da chuyên sâu.');
 define('APP_TIMEZONE', 'Asia/Ho_Chi_Minh');
 
 date_default_timezone_set(APP_TIMEZONE);

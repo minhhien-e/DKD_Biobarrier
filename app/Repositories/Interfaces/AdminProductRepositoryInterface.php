@@ -4,7 +4,7 @@ interface AdminProductRepositoryInterface extends ReadableRepositoryInterface, W
 {
     public function findById(int $id): ?Product;
 
-    public function findBySlug(string $slug): ?Product;
+    public function findBySlug(string $slug, ?string $language = null): ?Product;
 
     /**
      * @param int[]|null $categoryIds

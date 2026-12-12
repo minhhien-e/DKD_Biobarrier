@@ -1,27 +1,24 @@
 <?php
-$breadcrumbs = $breadcrumbs ?? [];
 if (empty($breadcrumbs)) {
     return;
 }
 $lastIndex = count($breadcrumbs) - 1;
 ?>
-<nav aria-label="Breadcrumb" class="py-4">
+<nav aria-label="<?= e($breadcrumbNavigationLabel) ?>" class="py-4">
     <ol class="flex flex-wrap items-center gap-2 list-none m-0 p-0 text-dark text-sm">
         <?php foreach ($breadcrumbs as $index => $crumb): ?>
             <?php
-            $crumbName = $crumb['name'] ?? '';
-            $crumbUrl = $crumb['url'] ?? null;
             $isLast = ($index === $lastIndex);
             ?>
             <li class="inline-flex items-center gap-2 breadcrumb-item <?= $isLast ? 'is-current' : '' ?>">
-                <?php if (!$isLast && $crumbUrl): ?>
-                    <a href="<?= e($crumbUrl) ?>"
+                <?php if (!$isLast): ?>
+                    <a href="<?= e($crumb->url) ?>"
                         class="no-underline text-dark hover:text-secondary transition-colors">
-                        <?= e($crumbName) ?>
+                        <?= e($crumb->label) ?>
                     </a>
                 <?php else: ?>
                     <span <?= $isLast ? 'aria-current="page"' : '' ?>>
-                        <?= e($crumbName) ?>
+                        <?= e($crumb->label) ?>
                     </span>
                 <?php endif; ?>
 
@@ -32,4 +29,3 @@ $lastIndex = count($breadcrumbs) - 1;
         <?php endforeach; ?>
     </ol>
 </nav>
-<?php unset($breadcrumbs); ?>

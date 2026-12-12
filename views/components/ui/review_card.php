@@ -25,7 +25,7 @@ $avatarSrc = $review->avatar !== '' ? $review->avatar : $review->image;
             <?= e($review->customer_type) ?>
         </p>
 
-        <div class="flex items-center gap-1" aria-label="Đánh giá <?= $review->rating ?> trên 5 sao">
+        <div class="flex items-center gap-1" aria-label="<?= e($t('common.reviews.rating', ['rating' => $review->rating])) ?>">
             <?php for ($i = 1; $i <= 5; $i++): ?>
                 <img src="<?= IMAGES_URL ?>/icons/star.svg"
                     alt=""

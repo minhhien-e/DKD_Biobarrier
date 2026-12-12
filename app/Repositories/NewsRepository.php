@@ -4,15 +4,16 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
 {
     protected string $table = 'news';
 
-    public function search(string $term, ?array $categoryIds = null): array
+    public function search(string $term, ?array $categoryIds = null, ?string $language = null): array
     {
-        return $this->findTextMatches('title', $term, 'category_id', $categoryIds);
+        return $this->findTextMatches('title', $term, 'category_id', $categoryIds, $language);
     }
 
     protected function selectSql(): string
     {
         return 'SELECT news.*, news_categories.name AS category_name
-                FROM news LEFT JOIN news_categories ON news_categories.id = news.category_id';
+                FROM news LEFT JOIN news_categories
+                    ON news_categories.id = news.category_id AND news_categories.language_code = news.language_code';
     }
 
     public function findById(int $id): ?News
@@ -21,15 +22,15 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
         return $row === null ? null : $this->hydrate($row);
     }
 
-    public function findBySlug(string $slug): ?News
+    public function findBySlug(string $slug, ?string $language = null): ?News
     {
-        $row = $this->findRow('slug', $slug);
+        $row = $this->findRow('slug', $slug, $language);
         return $row === null ? null : $this->hydrate($row);
     }
 
     protected function hydrate(array $row): News
     {
-        return new News(
+        $news = new News(
             id: (int) $row['id'],
             title: (string) $row['title'],
             description: (string) ($row['description'] ?? ''),
@@ -41,5 +42,8 @@ class NewsRepository extends BasePdoRepository implements NewsRepositoryInterfac
             categoryId: isset($row['category_id']) ? (int) $row['category_id'] : null,
             categoryName: (string) ($row['category_name'] ?? '')
         );
+        $news->languageCode = (string) $row['language_code'];
+
+        return $news;
     }
 }

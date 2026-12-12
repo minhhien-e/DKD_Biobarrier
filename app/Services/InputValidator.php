@@ -9,12 +9,12 @@ class InputValidator
         foreach ($rules as $field => $label) {
             $value = $input[$field] ?? '';
             if (!is_scalar($value) || trim((string) $value) === '') {
-                $errors[$field] = "{$label} là bắt buộc.";
+                $errors[$field] = Translator::translate('contact.required', ['field' => $label]);
             }
         }
 
         if ($errors !== []) {
-            throw new ValidationException('Dữ liệu nhập còn thiếu.', $errors);
+            throw new ValidationException(Translator::translate('contact.invalid'), $errors);
         }
     }
 
@@ -22,8 +22,8 @@ class InputValidator
     {
         $value = filter_var($input[$field] ?? null, FILTER_VALIDATE_FLOAT);
         if ($value === false || $value < 0) {
-            throw new ValidationException("{$label} không hợp lệ.", [
-                $field => "{$label} phải là số lớn hơn hoặc bằng 0.",
+            throw new ValidationException(Translator::translate('feedback.invalid_field', ['field' => $label]), [
+                $field => Translator::translate('feedback.non_negative', ['field' => $label]),
             ]);
         }
 

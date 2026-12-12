@@ -33,8 +33,52 @@ function page(Router $router, string $url, array $query = []): array
     }
 }
 
+function checkBreadcrumbs(Router $router, string $path, array $expected, ?string $navigationLabel = null): void
+{
+    [$status, $html] = page($router, $path);
+    check($status === 200, 'Breadcrumb page loads: ' . $path);
+    $document = new DOMDocument();
+    $document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($document);
+    $htmlNames = [];
+    $htmlUrls = [];
+    foreach ($xpath->query('//li[contains(@class, "breadcrumb-item")]/*[self::a or @aria-current="page"]') as $item) {
+        $htmlNames[] = trim($item->textContent);
+        if ($item->hasAttribute('href')) {
+            $htmlUrls[] = $item->getAttribute('href');
+        }
+    }
+    $nodes = json_decode($xpath->evaluate('string(//head/script[@type="application/ld+json"])'), true, flags: JSON_THROW_ON_ERROR);
+    $nodes = array_is_list($nodes) ? $nodes : [$nodes];
+    $lists = array_values(array_filter($nodes, static fn(array $node): bool => ($node['@type'] ?? null) === 'BreadcrumbList'));
+    if ($expected === []) {
+        check($htmlNames === [] && $lists === [], 'No breadcrumbs on ' . $path);
+        return;
+    }
+    if ($navigationLabel !== null) {
+        $label = $xpath->evaluate('string(//nav[.//li[contains(@class, "breadcrumb-item")]]/@aria-label)');
+        check($label === $navigationLabel, 'Localized breadcrumb navigation label: ' . $path);
+    }
+    check(count($lists) === 1, 'Exactly one BreadcrumbList: ' . $path);
+    $items = $lists[0]['itemListElement'];
+    check(array_column($items, 'name') === $htmlNames && $htmlNames === array_column($expected, 0),
+        'Breadcrumb names match HTML and locale: ' . $path);
+    check(array_column($items, 'position') === range(1, count($expected))
+        && array_column($items, 'item') === array_column($expected, 1)
+        && $htmlUrls === array_slice(array_column($expected, 1), 0, -1),
+        'Breadcrumb order and URLs match HTML and schema: ' . $path);
+}
+
 class RegressionRedirect extends RuntimeException
 {
+}
+
+class RegressionProductDetailController extends ProductDetailController
+{
+    public function index(Product $product): void
+    {
+        throw new NotFoundException('Render product', $product->id);
+    }
 }
 
 class RegressionMetadataController extends AdminSeoMetaController
@@ -45,15 +89,16 @@ class RegressionMetadataController extends AdminSeoMetaController
     }
 }
 
-ob_start();
-try {
-    require ROUTES_PATH . '/web.php';
-} finally {
-    ob_end_clean();
-}
-
 $pdo->beginTransaction();
 try {
+    $pdo->exec("INSERT INTO languages (code, name, locale) VALUES ('fr', 'Français', 'fr_FR')");
+    ob_start();
+    try {
+        require ROUTES_PATH . '/web.php';
+    } finally {
+        ob_end_clean();
+    }
+
     $token = 'regression-' . bin2hex(random_bytes(6));
     $catalog = $container->make(ProductRepositoryInterface::class);
     $categories = $container->make(CategoryRepositoryInterface::class);
@@ -66,13 +111,98 @@ try {
     $schema = $container->make(SeoSchemaService::class);
     $metadata = $container->make(SeoMetaServiceInterface::class);
 
+    $translator = $container->make(Translator::class);
+    check($translator->get('contact.name.label', code: 'en') === 'Full name', 'Translator resolves nested keys');
+    check($translator->get('contact.name.label', code: 'fr') === 'Họ và tên', 'Missing language files fall back to Vietnamese');
+    check($translator->get('contact.name.label', code: '../en') === 'Họ và tên', 'Malformed language code cannot select a file');
+    check($translator->get('../config.secret', code: 'vi') === '../config.secret', 'Malformed group cannot select a file');
+    check($translator->get('contact.missing', code: 'ja') === 'contact.missing', 'A missing key is returned unchanged');
+    check($translator->get('common.map_title', ['name' => 'DKD'], 'en') === 'Map for DKD', 'Translation parameters interpolate');
+    foreach ([
+        'vi' => ['Tìm sản phẩm...', 'ĐĂNG KÝ NHẬN TIN', 'Giá trị cốt lõi', 'Tất cả sản phẩm', 'Không tìm thấy trang'],
+        'en' => ['Search for products…', 'SUBSCRIBE TO OUR NEWSLETTER', 'Core values', 'All products', 'Page not found'],
+        'ja' => ['商品を検索…', 'ニュースレター登録', '私たちの価値観', 'すべての商品', 'ページが見つかりません'],
+    ] as $code => [$search, $newsletter, $about, $catalogHeading, $errorTitle]) {
+        [$status, $pageHtml] = page($router, '/' . $code . '/');
+        check($status === 200 && str_contains($pageHtml, $search) && str_contains($pageHtml, $newsletter),
+            'Localizes navigation and newsletter on ' . $code);
+        [$status, $pageHtml] = page($router, '/' . $code . '/gioi-thieu');
+        check($status === 200 && str_contains($pageHtml, $about), 'Localizes About on ' . $code);
+        [$status, $pageHtml] = page($router, '/' . $code . '/san-pham');
+        check($status === 200 && str_contains($pageHtml, $catalogHeading), 'Localizes catalog on ' . $code);
+        [$status, $pageHtml] = page($router, '/' . $code . '/missing-i18n-page');
+        check($status === 404 && str_contains($pageHtml, $errorTitle), 'Localizes 404 on ' . $code);
+    }
+
     $categoryAdmin->saveForm(['name' => 'Danh mục ' . $token], []);
     $root = $categories->findBySlug('danh-muc-' . $token);
-    check($root?->id !== null, 'Vietnamese category slug');
+    check($root?->id !== null && $root->languageCode === 'vi', 'Vietnamese category slug and default language');
+    [$status, $french] = page($router, '/fr/san-pham');
+    check($status === 200 && str_contains($french, '<html lang="fr-FR">')
+        && str_contains($french, 'aria-label="Français"') && str_contains($french, APP_URL . '/fr/san-pham'),
+        'A database language is available in routing and the switcher');
+    try {
+        $categoryAdmin->saveForm(['name' => $root->name, 'language_code' => 'xx'], [], $root->id);
+        throw new RuntimeException('Unknown language must fail service validation');
+    } catch (ValidationException $exception) {
+        check(isset($exception->errors()['language_code']), 'Unknown language is reported on the language field');
+    }
+    $categoryWriter = $container->make(AdminCategoryRepositoryInterface::class);
+    foreach ([
+        fn() => $categoryWriter->create(['name' => 'Invalid language', 'slug' => 'invalid-lang-' . $token, 'description' => '', 'language_code' => 'xx']),
+        fn() => $categoryWriter->update($root->id, ['language_code' => 'xx']),
+    ] as $invalidWrite) {
+        try {
+            $invalidWrite();
+            throw new RuntimeException('Unknown language must fail the foreign key');
+        } catch (PDOException $exception) {
+            check((int) ($exception->errorInfo[1] ?? 0) === 1452, 'Foreign key rejects unknown content language');
+        }
+    }
     $categoryAdmin->saveForm(['name' => $token . '-child', 'parent_id' => $root->id], []);
     $child = $categories->findBySlug($token . '-child');
     $categoryAdmin->saveForm(['name' => $token . '-leaf', 'parent_id' => $child->id], []);
     $leaf = $categories->findBySlug($token . '-leaf');
+    $englishName = 'English category ' . $token;
+    $categoryAdmin->saveForm([
+        'name' => $englishName,
+        'slug' => $root->slug,
+        'description' => '',
+        'language_code' => 'en',
+    ], []);
+    $englishId = $categories->findBySlug($root->slug, 'en')?->id;
+    check($englishId !== null && $englishId !== $root->id, 'Admin can reuse a slug in another language');
+    $categoryAdmin->saveForm(['name' => $englishName, 'slug' => $root->slug], [], $englishId);
+    check($categories->findById($englishId)?->languageCode === 'en', 'Editing preserves the existing language');
+    $categoryPath = '/' . $root->slug;
+    check($categories->findBySlug($root->slug, 'en')?->id === $englishId, 'Slug lookup is scoped by language');
+    check($categories->findBySlug($child->slug, 'en') === null, 'Slug lookup does not fall back to Vietnamese');
+    $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'vi-VN, en;q=0.4';
+    $_COOKIE['language'] = 'vn';
+    [$status, $englishHtml] = page($router, '/en' . $categoryPath . '?language=vn', ['language' => 'vn']);
+    check($status === 200 && str_contains($englishHtml, '<html lang="en-US">')
+        && str_contains($englishHtml, $englishName) && !str_contains($englishHtml, $child->name)
+        && str_contains($englishHtml, APP_URL . '/vi' . $categoryPath)
+        && str_contains($englishHtml, APP_URL . '/en/san-pham')
+        && !str_contains($englishHtml, '?language='),
+        'English prefix controls the category, layout and links despite other language inputs');
+    [$status, $vietnameseHtml] = page($router, '/vi' . $categoryPath);
+    check($status === 200 && str_contains($vietnameseHtml, '<html lang="vi-VN">')
+        && str_contains($vietnameseHtml, $child->name) && !str_contains($vietnameseHtml, $englishName),
+        'Vietnamese category route renders the Vietnamese category and its children');
+    $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en';
+    $_COOKIE['language'] = 'en';
+    [$status, $legacyHtml] = page($router, $categoryPath . '?language=en', ['language' => 'en']);
+    unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
+    unset($_COOKIE['language']);
+    check($status === 200 && str_contains($legacyHtml, $child->name), 'Unprefixed routes default to Vietnamese');
+    check(page($router, '/en/' . $child->slug)[0] === 404, 'Missing category translation returns 404');
+    [$status, $homeHtml] = page($router, '/en/');
+    check($status === 200 && str_contains($homeHtml, '<html lang="en-US">')
+        && str_contains($homeHtml, $englishName), 'English prefix filters home categories and navigation');
+    [$status, $catalogHtml] = page($router, '/vi/san-pham?search=abc', ['search' => 'abc']);
+    check($status === 200 && str_contains($catalogHtml, APP_URL . '/en/san-pham?search=abc'),
+        'Language switch preserves search when changing the URL prefix');
     $roots = $container->make(CategoryServiceInterface::class)->getRootCategoryTree();
     check($roots[$root->id]->getSubtreeIds() === [$root->id, $child->id, $leaf->id], 'Three levels of categories');
     try {
@@ -92,15 +222,40 @@ try {
         'short_description' => 'Mô tả ' . $token . ' 20%',
         'description' => '<p>Đoạn mô tả <strong>có định dạng</strong>.</p>',
         'price' => 0,
+        'is_hot' => '1',
+        'is_new' => '1',
     ];
     $productAdmin->saveForm($productForm, []);
     $product = $catalog->findBySlug($productForm['slug']);
     check($product !== null && $product->categoryId === $leaf->id, 'Product category assignment');
+    check($product->badges === ['hot', 'new'],
+        'Product badges are mapped from the stored flags');
+    check((new Product(badges: ['new', 'limited', 'new', true, ['hot'], ' ']))->badges === ['new', 'limited'],
+        'Product accepts new badge codes and filters blank, non-string and duplicate values');
+    $newsFallback = new class($pdo) extends NewsRepository {
+        public function findBySlug(string $slug, ?string $language = null): ?News
+        {
+            throw new LogicException('A product rendering error must not enter the legacy news fallback.');
+        }
+    };
+    $slugController = new SlugController(
+        $container->make(CategoryServiceInterface::class),
+        $container->make(ProductController::class),
+        $container->make(RegressionProductDetailController::class),
+        $container->make(ProductServiceInterface::class),
+        $newsFallback
+    );
+    try {
+        $slugController->resolve($product->slug);
+        throw new RuntimeException('Expected a product rendering error.');
+    } catch (NotFoundException $exception) {
+        check(str_contains($exception->detail(), 'Render product'), 'Slug resolution preserves rendering errors');
+    }
     check(($catalog->searchCatalog('KEM ĐỎ ' . $token)[0]->id ?? null) === $product->id, 'Case-insensitive catalog search');
     check($catalog->searchCatalog('Kem Do ' . $token) === [], 'Accent-sensitive catalog search');
     check(($catalog->searchCatalog($token . ' 20%')[0]->id ?? null) === $product->id, 'Percent is literal in SQL search');
     $global = $container->make(GlobalSearchServiceInterface::class)->search(strtoupper($token));
-    check(count($global['products']) === 1 && count($global['categories']) === 3, 'Global search with native PDO prepares');
+    check(count($global['products']) === 1 && count($global['categories']) === 4, 'Global search with native PDO prepares');
     $adminProducts = $container->make(AdminProductRepositoryInterface::class);
     check(($adminProducts->search('KEM ĐỎ ' . strtoupper($token), [$leaf->id])[0]->id ?? null) === $product->id,
         'Admin LIKE ignores case and keeps category filters');
@@ -112,6 +267,15 @@ try {
         'fullname' => 'Khách hàng ' . $token, 'phone' => '0900000000', 'email' => '', 'description' => '',
     ]);
     $adminLeads = $container->make(AdminLeadRepositoryInterface::class);
+    $submissions = $container->make(LeadSubmissionService::class);
+    $submissions->submitNewsletter(['fullname' => 'Newsletter fixture', 'phone' => '0900000000']);
+    $submissions->submitConsultation(['fullname' => 'Consultation fixture', 'phone' => '0900000000', 'product_id' => $product->id]);
+    $newsletter = $adminLeads->findAll('Newsletter fixture')[0] ?? [];
+    $consultation = $adminLeads->findAll('Consultation fixture')[0] ?? [];
+    check($newsletter['type'] === 'newsletter' && $newsletter['email'] === '' && $newsletter['description'] === '',
+        'Newsletter optional fields satisfy database constraints');
+    check($consultation['type'] === 'product_consultation' && (int) $consultation['product_id'] === $product->id,
+        'Consultation stores the product and accepts omitted optional fields');
     check((int) ($adminLeads->findAll('KHÁCH HÀNG ' . strtoupper($token))[0]['id'] ?? 0) === $leadId,
         'Contact search ignores case');
     $content = $container->make(AdminContentRepositoryInterface::class);
@@ -152,6 +316,7 @@ try {
     check(page($router, '/' . $article->slug)[0] === 301, 'Legacy news slug redirect');
     [$searchStatus, $searchHtml] = page($router, '/san-pham', ['search' => 'KEM ĐỎ ' . strtoupper($token)]);
     check($searchStatus === 200 && str_contains($searchHtml, $product->name), 'Product list route ignores case');
+    check(str_contains($searchHtml, 'BÁN CHẠY') && str_contains($searchHtml, 'MỚI'), 'Product card renders translated badges');
 
     $reviewAdmin->saveForm(['author' => 'Khách kiểm thử', 'content' => 'Nhận xét', 'rating' => 4, 'product_id' => $product->id], []);
     $product->reviews = $container->make(ReviewServiceInterface::class)->getProductReviews($product->id);
@@ -226,9 +391,77 @@ try {
     check($container->make(AdminBatchDeleteService::class)->delete('news_categories', [$newsRoot->id]) === 1
         && $metadata->findForTarget($newsCategoryType, $newsCategoryKey) === null
         && $schema->findForTarget($newsCategoryType, $newsCategoryKey) === null, 'Delete removes news category SEO');
+
+    $englishLeafSlug = 'sensitive-skin-' . $token;
+    $englishLeaf = $container->make(AdminCategoryRepositoryInterface::class)->create([
+        'name' => 'Sensitive Skin', 'slug' => $englishLeafSlug, 'description' => '', 'language_code' => 'en',
+        'parent_id' => $englishId,
+    ]);
+    $englishProductSlug = 'face-cream-' . $token;
+    $englishProduct = $container->make(AdminProductRepositoryInterface::class)->create([
+        'name' => 'Face Cream', 'slug' => $englishProductSlug, 'description' => '', 'short_description' => '',
+        'language_code' => 'en', 'category_id' => $englishLeaf,
+    ]);
+    $englishCatalogTrail = [
+        ['Home', APP_URL . '/en/'],
+        ['Products', APP_URL . '/en/san-pham'],
+        [$englishName, APP_URL . '/en' . $categoryPath],
+        ['Sensitive Skin', APP_URL . '/en/' . $englishLeafSlug],
+    ];
+    $trail = BreadcrumbTrail::make()
+        ->add('  ', APP_URL)
+        ->addCategories([$categories->findById($englishId), $categories->findById($englishLeaf)], $englishLeaf);
+    check(array_column($trail->items(), 'label') === [$englishName], 'Fluent trail skips blank labels and the excluded category');
+    checkBreadcrumbs($router, '/en/' . $englishLeafSlug, $englishCatalogTrail);
+    $schema->saveForTarget(SeoSchemaType::Product, (string) $englishProduct,
+        '[{"@type":"Product","name":"Custom schema"},{"@type":"BreadcrumbList","itemListElement":[]}]');
+    checkBreadcrumbs($router, '/en/' . $englishProductSlug, [
+        ...$englishCatalogTrail,
+        ['Face Cream', APP_URL . '/en/' . $englishProductSlug],
+    ]);
+    check(page($router, '/vi/' . $englishProductSlug)[0] === 404, 'Translated slug only resolves in its own locale');
+
+    $englishNewsCategorySlug = 'skin-research-' . $token;
+    $englishNewsCategory = $newsCategories->create([
+        'name' => 'Skin Research', 'slug' => $englishNewsCategorySlug, 'description' => '', 'language_code' => 'en',
+    ]);
+    $englishNewsChildSlug = 'research-notes-' . $token;
+    $englishNewsChild = $newsCategories->create([
+        'name' => 'Research Notes', 'slug' => $englishNewsChildSlug, 'description' => '', 'language_code' => 'en',
+        'parent_id' => $englishNewsCategory,
+    ]);
+    $englishNewsSlug = 'skin-research-update-' . $token;
+    $container->make(AdminNewsRepositoryInterface::class)->create([
+        'title' => 'Skin Research Update', 'slug' => $englishNewsSlug, 'description' => '', 'content' => '',
+        'language_code' => 'en', 'category_id' => $englishNewsChild,
+    ]);
+    $englishNewsTrail = [
+        ['Home', APP_URL . '/en/'],
+        ['Skin Research', APP_URL . '/en/tin-tuc/danh-muc/' . $englishNewsCategorySlug],
+        ['Research Notes', APP_URL . '/en/tin-tuc/danh-muc/' . $englishNewsChildSlug],
+    ];
+    checkBreadcrumbs($router, '/en/tin-tuc/danh-muc/' . $englishNewsChildSlug, $englishNewsTrail);
+    checkBreadcrumbs($router, '/en/tin-tuc/' . $englishNewsSlug, [
+        ...$englishNewsTrail,
+        ['Skin Research Update', APP_URL . '/en/tin-tuc/' . $englishNewsSlug],
+    ]);
+    checkBreadcrumbs($router, '/vi/', []);
+    checkBreadcrumbs($router, '/ja/san-pham', [
+        ['ホーム', APP_URL . '/ja/'],
+        ['商品', APP_URL . '/ja/san-pham'],
+    ], 'パンくずリスト');
+    checkBreadcrumbs($router, '/vi/gioi-thieu', [
+        ['Trang chủ', APP_URL . '/vi/'],
+        ['Giới thiệu', APP_URL . '/vi/gioi-thieu'],
+    ]);
+    $pdo->exec("INSERT INTO site_contents (section_key, language_code, title) VALUES ('about_schema', 'en', 'About our laboratory')");
+    checkBreadcrumbs($router, '/en/gioi-thieu', [
+        ['Home', APP_URL . '/en/'],
+        ['About our laboratory', APP_URL . '/en/gioi-thieu'],
+    ]);
 } finally {
     $pdo->rollBack();
     session_destroy();
 }
 
-echo "OK: categories, search, news URLs, legacy dates, reviews and SEO lifecycle.\n";
+echo "OK: categories, search, news URLs, legacy dates, reviews, breadcrumbs, i18n and SEO lifecycle.\n";

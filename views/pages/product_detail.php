@@ -1,7 +1,7 @@
 <?php
 /**
  * Trang chi tiết sản phẩm (/san-pham/{slug}).
- * @var array $breadcrumbs
+ * @var list<BreadcrumbItem> $breadcrumbs
  * @var Product $product
  * @var Product[] $relatedProducts
  */
@@ -31,25 +31,25 @@ $gallery = $product->gallery;
 
             <div class="pt-2">
                 <h3 class="m-0 mb-4 text-xl font-bold text-dark">
-                    Để Lại Thông Tin Để Được Tư Vấn
+                    <?= e($t('contact.consultation.title')) ?>
                 </h3>
 
-                <form action="<?= APP_URL ?>/tu-van-san-pham" method="POST" class="flex flex-col gap-4">
+                <form action="<?= e(public_url('/tu-van-san-pham')) ?>" method="POST" class="flex flex-col gap-4">
                     <input type="hidden" name="product_id" value="<?= (int) $product->id ?>">
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input type="text" name="fullname" autocomplete="name" placeholder="Nhập họ và tên" aria-label="Họ và tên"
+                        <input type="text" name="fullname" autocomplete="name" placeholder="<?= e($t('contact.name.placeholder')) ?>" aria-label="<?= e($t('contact.name.label')) ?>"
                             autocomplete="name" required
                             class="w-full px-4 py-3 text-sm bg-white border border-gray-300 outline-none focus:border-secondary">
 
-                        <input type="tel" name="phone" autocomplete="tel" placeholder="Nhập số điện thoại" aria-label="Số điện thoại"
+                        <input type="tel" name="phone" autocomplete="tel" placeholder="<?= e($t('contact.phone.placeholder')) ?>" aria-label="<?= e($t('contact.phone.label')) ?>"
                             autocomplete="tel" required
                             class="w-full px-4 py-3 text-sm bg-white border border-gray-300 outline-none focus:border-secondary">
                     </div>
 
                     <?php
                     $btn = [
-                        'text' => 'GỬI THÔNG TIN TƯ VẤN NGAY',
+                        'text' => $t('contact.consultation.submit'),
                         'variant' => 'btn-square',
                         'class' => 'w-full py-3.5 text-sm font-bold uppercase',
                         'type' => 'submit',
@@ -73,7 +73,7 @@ $gallery = $product->gallery;
                     <div class="absolute top-6 right-5 z-10 flex flex-col gap-3">
                         <?php foreach ($gallery as $idx => $thumb): ?>
                             <button type="button" data-gallery-thumb="<?= e($thumb) ?>"
-                                aria-label="Xem ảnh <?= $idx + 1 ?>"
+                                aria-label="<?= e($t('product.gallery.view_image', ['number' => $idx + 1])) ?>"
                                 class="w-12 h-12 rounded-full overflow-hidden bg-white p-0.5 cursor-pointer border <?= $idx === 0 ? 'border-gray-900 ring-1 ring-gray-900' : 'border-gray-300 opacity-80 hover:opacity-100' ?> transition">
                                 <img src="<?= e($thumb) ?>" alt=""
                                     class="w-full h-full object-cover rounded-full block" width="48" height="48" loading="lazy"
@@ -99,14 +99,14 @@ $gallery = $product->gallery;
 
     <?php if (($reviewsSummary = $product->getReviewSummary()) !== null):
         $reviews = $product->reviews;
-        $reviewsTitle = 'Đánh giá sản phẩm';
+        $reviewsTitle = $t('product.reviews');
         $reviewsSingleRow = false;
         require VIEWS_PATH . '/components/sections/reviews_section.php';
     endif; ?>
 
     <!-- Sản phẩm liên quan -->
     <div class="pt-12 lg:pt-16">
-        <h3 class="mb-8 text-2xl font-bold text-secondary">Sản phẩm liên quan</h3>
+        <h3 class="mb-8 text-2xl font-bold text-secondary"><?= e($t('product.related')) ?></h3>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <?php foreach ($relatedProducts as $product): ?>

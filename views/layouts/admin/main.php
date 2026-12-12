@@ -10,29 +10,41 @@ $js = [
 ];
 
 $navLinks = [
-    ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => APP_URL . '/admin'],
-    ['key' => 'categories', 'label' => 'Danh mục sản phẩm', 'url' => APP_URL . '/admin/categories'],
-    ['key' => 'products', 'label' => 'Sản phẩm', 'url' => APP_URL . '/admin/products'],
-    ['key' => 'news', 'label' => 'Tin tức / Blog', 'url' => APP_URL . '/admin/news'],
-    ['key' => 'news-categories', 'label' => 'Danh mục tin tức', 'url' => APP_URL . AdminNewsCategoryController::PATH],
-    ['key' => 'reviews', 'label' => 'Đánh giá', 'url' => APP_URL . '/admin/reviews'],
-    ['key' => 'contents', 'label' => 'Nội dung tĩnh', 'url' => APP_URL . '/admin/contents'],
-    ['key' => 'leads', 'label' => 'Khách liên hệ', 'url' => APP_URL . '/admin/leads'],
-    ['key' => 'seo', 'label' => 'SEO', 'url' => APP_URL . SeoAdminQuery::PATH],
-    ['key' => 'schema-page', 'label' => 'SEO trang cố định', 'url' => APP_URL . '/admin/schema-page'],
+    ['key' => 'dashboard', 'label' => $t('admin.dashboard_link'), 'url' => APP_URL . '/admin'],
+    ['key' => 'categories', 'label' => $t('admin.categories'), 'url' => APP_URL . '/admin/categories'],
+    ['key' => 'products', 'label' => $t('admin.products'), 'url' => APP_URL . '/admin/products'],
+    ['key' => 'news', 'label' => $t('admin.news'), 'url' => APP_URL . '/admin/news'],
+    ['key' => 'news-categories', 'label' => $t('admin.news_categories'), 'url' => APP_URL . AdminNewsCategoryController::PATH],
+    ['key' => 'reviews', 'label' => $t('admin.reviews'), 'url' => APP_URL . '/admin/reviews'],
+    ['key' => 'contents', 'label' => $t('admin.content'), 'url' => APP_URL . '/admin/contents'],
+    ['key' => 'leads', 'label' => $t('admin.leads'), 'url' => APP_URL . '/admin/leads'],
+    ['key' => 'seo', 'label' => $t('admin.seo'), 'url' => APP_URL . SeoAdminQuery::PATH],
+    ['key' => 'schema-page', 'label' => $t('admin.page_seo'), 'url' => APP_URL . '/admin/schema-page'],
 ];
+$messageKeys = [
+    'invalid_data', 'slug_invalid', 'slug_unavailable', 'image_format', 'image_size', 'keep_row',
+    'unsaved_leave', 'confirm_delete', 'delete_failed', 'delete_network', 'saving_products', 'update_failed',
+    'saved', 'update_network', 'copied', 'copy_selected', 'unsaved', 'json_already', 'json_replace',
+    'json_restored', 'json_filled', 'json_confirm_auto', 'json_invalid', 'preview_unsaved',
+];
+$adminMessages = [];
+foreach ($messageKeys as $messageKey) {
+    $adminMessages[$messageKey] = $t('feedback.' . $messageKey);
+}
+$adminMessages['network'] = $t('common.error.network');
+$adminMessages['row'] = $t('admin.row');
 ?>
-<div class="min-h-screen flex bg-surface m-0 p-0">
+<div class="min-h-screen flex bg-surface m-0 p-0" data-admin-messages="<?= e(json_encode($adminMessages, JSON_UNESCAPED_UNICODE)) ?>">
     <!-- Sidebar -->
     <aside class="w-64 bg-dark text-white flex flex-col shrink-0">
         <div class="h-16 px-6 border-b border-white/15 flex flex-col justify-center">
             <a href="<?= APP_URL ?>/admin" class="no-underline text-white font-bold text-lg leading-tight tracking-wide block">
                 <?= e(APP_NAME) ?>
             </a>
-            <span class="text-xs text-primary">Trang quản trị</span>
+            <span class="text-xs text-primary"><?= e($t('admin.dashboard')) ?></span>
         </div>
 
-        <nav class="flex-1 p-4 flex flex-col gap-1" aria-label="Menu quản trị">
+        <nav class="flex-1 p-4 flex flex-col gap-1" aria-label="<?= e($t('admin.menu')) ?>">
             <?php foreach ($navLinks as $link): ?>
                 <?php $isActive = ($activeMenu ?? '') === $link['key']; ?>
                 <a href="<?= e($link['url']) ?>"
@@ -45,7 +57,7 @@ $navLinks = [
         <div class="p-4 border-t border-white/15">
             <a href="<?= APP_URL ?>/" target="_blank"
                 class="block px-4 py-2 rounded-lg text-sm text-white/80 hover:bg-white/10 hover:text-white no-underline text-center">
-                Xem website ↗
+                <?= e($t('admin.website')) ?>
             </a>
         </div>
     </aside>
@@ -54,10 +66,10 @@ $navLinks = [
     <div class="flex-1 flex flex-col min-w-0">
         <header class="h-16 bg-white border-b border-border px-6 flex items-center justify-between shrink-0">
             <h1 class="m-0 text-lg font-bold text-dark">
-                <?= e($pageHeading ?? 'Quản trị hệ thống') ?>
+                <?= e($pageHeading ?? $t('admin.system')) ?>
             </h1>
             <span class="text-sm font-medium text-paragraph">
-                Quản trị viên
+                <?= e($t('admin.administrator')) ?>
             </span>
         </header>
 

@@ -3,7 +3,7 @@
  * Reusable Admin Form Action Buttons Component
  * Params: $submitLabel (string), $cancelUrl (string), $cancelLabel (string, optional), $trackUnsaved (bool, optional)
  */
-$cancelLabel = $cancelLabel ?? 'Hủy';
+$cancelLabel = $cancelLabel ?? $t('admin.cancel');
 $trackUnsaved = $trackUnsaved ?? false;
 ?>
 <div class="pt-4 flex items-center gap-3 border-t border-slate-100">

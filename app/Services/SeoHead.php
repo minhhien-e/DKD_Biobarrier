@@ -4,24 +4,27 @@ class SeoHead
 {
     public static function defaults(string $pageKey, ?BaseEntity $entity = null): array
     {
+        $code = $entity->languageCode ?? RequestLanguage::current();
+        $parameters = ['name' => $entity->name ?? '', 'brand' => APP_NAME];
+        $t = static fn(string $key): string => Translator::translate($key, $parameters, $code);
         [$title, $description, $image] = match (true) {
             $entity instanceof Product => [
                 $entity->name,
-                $entity->shortDescription !== '' ? $entity->shortDescription : 'Thông tin chi tiết sản phẩm ' . $entity->name . ' của ' . APP_NAME . '.',
+                $entity->shortDescription !== '' ? $entity->shortDescription : $t('seo.product_description'),
                 $entity->image,
             ],
             $entity instanceof Category => [
-                $entity->name, 'Sản phẩm chăm sóc da thuộc nhóm ' . $entity->name . ' của ' . APP_NAME . '.', '',
+                $entity->name, $t('seo.category_description'), '',
             ],
             $entity instanceof NewsCategory => [
                 $entity->name,
-                $entity->description !== '' ? $entity->description : 'Tin tức thuộc danh mục ' . $entity->name . ' của ' . APP_NAME . '.',
+                $entity->description !== '' ? $entity->description : $t('seo.news_category_description'),
                 $entity->image,
             ],
             $entity instanceof News => [$entity->title, $entity->description, $entity->image],
-            $pageKey === 'gioi-thieu' => ['Giới thiệu', 'Tìm hiểu về ' . APP_NAME . ', hành trình phát triển và các giải pháp chăm sóc da.', ''],
-            $pageKey === 'san-pham' => ['Tất cả sản phẩm', 'Khám phá các sản phẩm chăm sóc da của ' . APP_NAME . '.', ''],
-            $pageKey === HOME_PAGE_KEY => ['', HOME_META_DESCRIPTION, ''],
+            $pageKey === 'gioi-thieu' => [$t('about.title'), $t('seo.about_description'), ''],
+            $pageKey === 'san-pham' => [$t('product.catalog.title'), $t('seo.products_description'), ''],
+            $pageKey === HOME_PAGE_KEY => ['', $t('seo.home_description'), ''],
             default => ['', '', ''],
         };
 

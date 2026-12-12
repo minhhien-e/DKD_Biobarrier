@@ -10,7 +10,7 @@
             <?php require VIEWS_PATH . '/pages/product/news_sidebar_item.php'; ?>
         <?php endforeach; ?>
         <?php if ($articles === []): ?>
-            <p class="text-paragraph">Danh mục này chưa có bài viết.</p>
+            <p class="text-paragraph"><?= e($t('product.news_empty')) ?></p>
         <?php endif; ?>
     </div>
 </section>

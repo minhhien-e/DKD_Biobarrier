@@ -4,6 +4,8 @@ interface AdminNewsRepositoryInterface extends ReadableRepositoryInterface, Writ
 {
     public function findById(int $id): ?News;
 
+    public function findBySlug(string $slug, ?string $language = null): ?News;
+
     /**
      * @param int[]|null $categoryIds
      * @return News[]

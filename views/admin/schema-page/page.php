@@ -1,12 +1,12 @@
 <div class="flex flex-wrap justify-between gap-3">
-    <nav class="flex flex-wrap gap-2" aria-label="Chọn trang">
+    <nav class="flex flex-wrap gap-2" aria-label="<?= e($t('admin.choose_page')) ?>">
         <?php foreach ($schemaPages as $key => $page): ?>
             <a class="<?= $key === $schemaPageKey ? 'admin-btn-primary' : 'admin-btn-ghost' ?>"
                 <?= $key === $schemaPageKey ? 'aria-current="page"' : '' ?>
                 href="<?= e(APP_URL . '/admin/schema-page/' . $key) ?>"><?= e($page['label']) ?></a>
         <?php endforeach; ?>
     </nav>
-    <a class="admin-btn-ghost" href="<?= e(APP_URL . '/admin/contents/edit/' . $schemaContentKey) ?>">Chỉnh dữ liệu mẫu</a>
+    <a class="admin-btn-ghost" href="<?= e(APP_URL . '/admin/contents/edit/' . $schemaContentKey) ?>"><?= e($t('admin.edit_schema_data')) ?></a>
 </div>
 <?php
 $schemaAction = APP_URL . '/admin/schema-page/' . $schemaPageKey;

@@ -21,10 +21,10 @@ $hasImage = $previewSrc !== '';
     <div class="flex flex-wrap items-center gap-4 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
         <div class="<?= $previewBoxClass ?> rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center shrink-0">
             <img src="<?= e($previewSrc) ?>"
-                 alt="Xem trước"
+                 alt="<?= e($t('admin.preview')) ?>"
                  data-image-preview
                  class="w-full h-full object-contain <?= $hasImage ? '' : 'hidden' ?>">
-            <span data-image-placeholder class="text-xs text-slate-400 text-center px-1 <?= $hasImage ? 'hidden' : '' ?>">Chưa có ảnh</span>
+            <span data-image-placeholder class="text-xs text-slate-400 text-center px-1 <?= $hasImage ? 'hidden' : '' ?>"><?= e($t('admin.no_image')) ?></span>
         </div>
 
         <div class="flex-1 min-w-[200px] space-y-1.5">
@@ -32,7 +32,7 @@ $hasImage = $previewSrc !== '';
                 <input type="hidden" name="<?= e($pickerHiddenName) ?>" value="<?= e($pickerValue) ?>" data-image-hidden>
             <?php endif; ?>
             <label class="admin-btn-ghost text-xs px-3 py-1.5">
-                Chọn ảnh mới từ máy tính
+                <?= e($t('admin.choose_image')) ?>
                 <input type="file"
                        name="<?= e($pickerFileName) ?>"
                        accept="<?= e(implode(',', array_unique(UPLOAD_IMAGE_TYPES))) ?>"
@@ -41,8 +41,8 @@ $hasImage = $previewSrc !== '';
                        class="hidden">
             </label>
             <p class="text-xs text-slate-500 m-0">
-                <?= e(strtoupper(implode(', ', array_keys(UPLOAD_IMAGE_TYPES)))) ?>, tối đa <?= e(round(UPLOAD_MAX_BYTES / 1048576, 2)) ?> MB.
-                Bỏ trống để giữ ảnh hiện tại.
+                <?= e($t('admin.image_limit', ['types' => strtoupper(implode(', ', array_keys(UPLOAD_IMAGE_TYPES))), 'size' => round(UPLOAD_MAX_BYTES / 1048576, 2)])) ?>
+                <?= e($t('admin.keep_image')) ?>
             </p>
             <p data-image-error class="text-xs text-red-600 font-medium hidden m-0"></p>
         </div>

@@ -2,7 +2,7 @@
 $jsonLdValue = $schemaEntry?->jsonLd ?? '';
 $jsonLdIsActive = $schemaEntry?->isActive;
 $jsonLdDraft = $seoSchemaDraft;
-$jsonLdSubmitLabel = 'Lưu JSON-LD';
+$jsonLdSubmitLabel = $t('admin.seo_save_json');
 $meta = $metadataEntry ?? null;
 $metaAction = $metadataAction ?? ($schemaAction . '/metadata');
 $schemaAnchor = $schemaSectionId ?? 'entity-json-ld';
@@ -13,16 +13,16 @@ $checkUrl = APP_URL . SeoAdminQuery::PATH . '/check?' . http_build_query([
 
 $fieldGroups = [
     'general' => [
-        'title' => ['Tiêu đề SEO', 'title', 'pageTitle', 255, false],
-        'description' => ['Mô tả SEO', 'description', 'metaDescription', 320, true],
+        'title' => [$t('admin.seo_title'), 'title', 'pageTitle', 255, false],
+        'description' => [$t('admin.seo_description'), 'description', 'metaDescription', 320, true],
     ],
     'open-graph' => [
-        'og_title' => ['Tiêu đề chia sẻ (og:title)', 'ogTitle', 'ogTitle', 255, false],
-        'og_description' => ['Mô tả chia sẻ (og:description)', 'ogDescription', 'ogDescription', 320, true],
-        'og_image' => ['URL ảnh chia sẻ (og:image)', 'ogImage', 'ogImage', 500, false],
+        'og_title' => [$t('admin.seo_og_title'), 'ogTitle', 'ogTitle', 255, false],
+        'og_description' => [$t('admin.seo_og_description'), 'ogDescription', 'ogDescription', 320, true],
+        'og_image' => [$t('admin.seo_og_image'), 'ogImage', 'ogImage', 500, false],
     ],
     'advanced' => [
-        'canonical_url' => ['URL chuẩn (canonical)', 'canonicalUrl', 'canonicalUrl', 500, false],
+        'canonical_url' => [$t('admin.seo_canonical'), 'canonicalUrl', 'canonicalUrl', 500, false],
         'robots' => ['Robots', 'robots', 'metaRobots', 100, false],
     ],
 ];
@@ -34,11 +34,11 @@ $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_
     <div class="admin-seo-card-header">
         <div>
             <h2>SEO</h2>
-            <a href="<?= e($seoTarget->url) ?>" class="admin-seo-url" target="_blank" rel="noopener">Xem website</a>
-            · <a href="<?= e($checkUrl) ?>" class="admin-seo-url">Kiểm tra HTML</a>
-            · <a href="<?= e($overviewUrl) ?>" class="admin-seo-url">Về Tổng quan</a>
+            <a href="<?= e($seoTarget->url) ?>" class="admin-seo-url" target="_blank" rel="noopener"><?= e($t('admin_pages.website')) ?></a>
+            · <a href="<?= e($checkUrl) ?>" class="admin-seo-url"><?= e($t('admin.seo_check_html')) ?></a>
+            · <a href="<?= e($overviewUrl) ?>" class="admin-seo-url"><?= e($t('admin.overview')) ?></a>
         </div>
-        <div class="admin-seo-tabs" role="tablist" aria-label="Cấu hình SEO">
+        <div class="admin-seo-tabs" role="tablist" aria-label="<?= e($t('admin.seo_settings')) ?>">
             <button type="button" role="tab" id="seo-metadata-tab" class="admin-seo-tab is-active" data-seo-tab="metadata" aria-controls="seo-metadata" aria-selected="true">
                 Metadata
             </button>
@@ -57,29 +57,29 @@ $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_
             <div class="admin-schema-header">
                 <h2>Metadata</h2>
                 <span class="admin-schema-state">
-                    <?= ($meta?->isActive ?? true) ? (($meta?->isGenerated ?? true) ? 'Tự động' : 'Tùy chỉnh') : 'Đang tắt bản tùy chỉnh' ?>
+                    <?= ($meta?->isActive ?? true) ? (($meta?->isGenerated ?? true) ? $t('admin.seo_auto') : $t('admin.seo_custom')) : $t('admin.seo_custom_disabled') ?>
                 </span>
             </div>
             <div class="admin-schema-body admin-seo-editor">
                 <div class="admin-seo-fields">
                     <button type="button" class="admin-btn-ghost"
                         data-seo-suggest="<?= e(json_encode($seoSuggestions, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)) ?>">
-                        Điền gợi ý từ nội dung
+                        <?= e($t('admin.seo_suggest')) ?>
                     </button>
                     <?php foreach ($fieldGroups as $groupKey => $group): ?>
                         <?php if ($groupKey === 'open-graph'): ?>
                             <fieldset class="admin-seo-open-graph" id="seo-open-graph">
-                                <legend>Open Graph · Chia sẻ mạng xã hội</legend>
+                                <legend><?= e($t('admin.seo_open_graph')) ?></legend>
                         <?php elseif ($groupKey === 'advanced'): ?>
                             <details class="admin-seo-advanced" <?= array_intersect_key($seoMetaDraft['errors'] ?? [], $group) ? 'open' : '' ?>>
-                                <summary>Nâng cao · canonical và robots</summary>
+                                <summary><?= e($t('admin.seo_advanced')) ?></summary>
                         <?php endif; ?>
                         <?php foreach ($group as $field => [$label, $property, $headKey, $limit, $multiline]): ?>
                             <?php
                             $id = 'seo-field-' . $field;
                             $value = $seoMetaDraft['values'][$field] ?? $editableMeta?->$property ?? '';
                             $fieldError = $seoMetaDraft['errors'][$field] ?? null;
-                            $effective = $seoEffective[$headKey] ?: ($field === 'robots' ? 'Mặc định của trình thu thập dữ liệu' : 'Không xuất thẻ');
+                            $effective = $seoEffective[$headKey] ?: ($field === 'robots' ? $t('admin.seo_crawler_default') : $t('admin.seo_no_tag'));
                             ?>
                             <div>
                                 <label for="<?= e($id) ?>" class="admin-label"><?= e($label) ?></label>
@@ -96,7 +96,7 @@ $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_
                                     <?php if ($fieldError !== null): ?>
                                         <span class="admin-field-error"><?= e($fieldError) ?></span>
                                     <?php endif; ?>
-                                    <span>Website đang dùng <?= e($effective) ?></span>
+                                    <span><?= e($t('admin.seo_in_use', ['value' => $effective])) ?></span>
                                 </p>
                             </div>
                         <?php endforeach; ?>
@@ -108,28 +108,28 @@ $baselineJson = json_encode($seoDefaults, JSON_UNESCAPED_UNICODE | JSON_INVALID_
                     <?php endforeach; ?>
                     <label class="flex items-center gap-2 text-sm font-semibold text-dark">
                         <input type="checkbox" name="is_active" value="1" <?= $draftActive ? 'checked' : '' ?>>
-                        Dùng metadata tùy chỉnh trên website
+                        <?= e($t('admin.seo_use_custom')) ?>
                     </label>
                 </div>
                 <div class="admin-seo-previews">
-                    <section class="admin-seo-preview" aria-label="Mô phỏng kết quả tìm kiếm">
-                        <h3>Mô phỏng kết quả tìm kiếm</h3>
+                    <section class="admin-seo-preview" aria-label="<?= e($t('admin.seo_search_preview')) ?>">
+                        <h3><?= e($t('admin.seo_search_preview')) ?></h3>
                         <p class="admin-seo-preview-title" data-seo-preview="pageTitle"><?= e($seoEffective['pageTitle']) ?></p>
                         <p class="admin-seo-url" data-seo-preview="canonicalUrl"><?= e($seoEffective['canonicalUrl']) ?></p>
                         <p data-seo-preview="metaDescription"><?= e($seoEffective['metaDescription']) ?></p>
                     </section>
-                    <section class="admin-seo-preview" aria-label="Mô phỏng chia sẻ">
-                        <h3>Mô phỏng Open Graph</h3>
+                    <section class="admin-seo-preview" aria-label="<?= e($t('admin.seo_share_preview')) ?>">
+                        <h3><?= e($t('admin.seo_graph_preview')) ?></h3>
                         <?php $shareImage = seo_absolute_url($seoEffective['ogImage']); ?>
                         <img data-seo-preview="ogImage" <?= $shareImage !== null ? 'src="' . e($shareImage) . '"' : 'hidden' ?> alt="" loading="lazy">
                         <p class="admin-seo-preview-title" data-seo-preview="ogTitle"><?= e($seoEffective['ogTitle']) ?></p>
                         <p data-seo-preview="ogDescription"><?= e($seoEffective['ogDescription']) ?></p>
                     </section>
-                    <p class="admin-seo-field-hint" data-seo-preview-state aria-live="polite">Đang xem dữ liệu đã lưu.</p>
+                    <p class="admin-seo-field-hint" data-seo-preview-state aria-live="polite"><?= e($t('admin.seo_show_saved')) ?></p>
                 </div>
             </div>
             <footer class="admin-schema-footer justify-end border-t border-border">
-                <button type="submit" class="admin-btn-primary">Lưu Metadata</button>
+                <button type="submit" class="admin-btn-primary"><?= e($t('admin.seo_save_metadata')) ?></button>
             </footer>
         </form>
     </div>

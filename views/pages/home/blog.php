@@ -24,7 +24,7 @@ $isImageLeft = ((($index ?? 0) % 2) === 1);
 
         <?php
         $btn = [
-            'text' => 'Xem thêm bài viết',
+            'text' => $t('home.read_more_articles'),
             'url' => entity_url($post),
             'variant' => 'btn-rounded-partial',
             'class' => 'btn-with-icon',

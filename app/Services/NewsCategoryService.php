@@ -18,6 +18,16 @@ class NewsCategoryService
         return NewsCategory::indexRoots($this->getCategoryTree());
     }
 
+    /** @return list<NewsCategory> */
+    public function getCategoryPath(?int $categoryId, string $language): array
+    {
+        if ($categoryId === null) {
+            return [];
+        }
+
+        return NewsCategory::pathTo($this->repository->findAll(language: $language), $categoryId);
+    }
+
     public function validateCategoryId(mixed $value): ?int
     {
         if ($value === '') {
@@ -26,8 +36,8 @@ class NewsCategoryService
 
         $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false || $this->repository->findById($id) === null) {
-            throw new ValidationException('Danh mục tin tức không hợp lệ.', [
-                'category_id' => 'Hãy chọn một danh mục tin tức hiện có.',
+            throw new ValidationException(Translator::translate('validation.news_category_invalid'), [
+                'category_id' => Translator::translate('validation.choose_news_category'),
             ]);
         }
 

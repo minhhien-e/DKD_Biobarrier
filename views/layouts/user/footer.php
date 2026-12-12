@@ -53,7 +53,7 @@ $copyright = (string) $companyInfo->getMeta('copyright', '');
             <div class="lg:col-span-6">
                 <div class="w-full aspect-16/9 rounded-xl overflow-hidden shadow-md">
                     <iframe src="<?= e($mapEmbedUrl) ?>"
-                        title="Bản đồ <?= e($companyInfo->title) ?>"
+                        title="<?= e($t('common.map_title', ['name' => $companyInfo->title])) ?>"
                         class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                         allowfullscreen></iframe>
                 </div>

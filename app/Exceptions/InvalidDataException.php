@@ -8,7 +8,7 @@ class InvalidDataException extends AppException
             detail: $detail,
             status: 400,
             type: 'https://dkdbiobarrier.com/problems/invalid-data',
-            title: 'Dữ liệu không phù hợp',
+            title: Translator::translate('feedback.invalid_data_title'),
             instance: $instance
         );
     }

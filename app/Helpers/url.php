@@ -41,13 +41,35 @@ if (!function_exists('normalize_request_path')) {
     }
 }
 
+function public_url(string $path = '/', ?string $language = null): string
+{
+    $prefix = $language ?? RequestLanguage::current();
+    return APP_URL . '/' . $prefix . '/' . ltrim($path, '/');
+}
+
+function public_menu_url(string $link): string
+{
+    $path = $link;
+    if ($path === APP_URL || str_starts_with($path, APP_URL . '/')) {
+        $path = substr($path, strlen(APP_URL)) ?: '/';
+    }
+    if (!str_starts_with($path, '/') || str_starts_with($path, '//')
+        || str_contains($path, '\\') || preg_match('~^/(?:admin|assets)(?:/|[?#]|$)~', $path)
+        || RequestLanguage::fromPath(parse_url($path, PHP_URL_PATH) ?: '/') !== null) {
+        return $link;
+    }
+
+    return public_url($path);
+}
+
 function entity_url(Category|Product|News|NewsCategory $entity): string
 {
-    return match (true) {
-        $entity instanceof NewsCategory => APP_URL . '/tin-tuc/danh-muc/' . rawurlencode($entity->slug),
-        $entity instanceof News => APP_URL . '/tin-tuc/' . rawurlencode($entity->slug),
-        default => url($entity->slug),
+    $path = match (true) {
+        $entity instanceof NewsCategory => '/tin-tuc/danh-muc/' . rawurlencode($entity->slug),
+        $entity instanceof News => '/tin-tuc/' . rawurlencode($entity->slug),
+        default => '/' . rawurlencode($entity->slug),
     };
+    return public_url($path, $entity->languageCode);
 }
 
 function seo_absolute_url(string $value, bool $allowFragment = true): ?string
@@ -72,4 +94,35 @@ function seo_absolute_url(string $value, bool $allowFragment = true): ?string
     }
 
     return APP_URL . '/' . ltrim($value, '/');
+}
+
+function local_referer_url(string $value): ?string
+{
+    if (filter_var($value, FILTER_VALIDATE_URL) === false || str_contains($value, '\\')) {
+        return null;
+    }
+
+    $target = parse_url($value);
+    $app = parse_url(APP_URL);
+    $scheme = strtolower($app['scheme'] ?? '');
+    if (!in_array($scheme, ['http', 'https'], true) || strtolower($target['scheme'] ?? '') !== $scheme
+        || strcasecmp($target['host'] ?? '', $app['host'] ?? '') !== 0
+        || isset($target['user']) || isset($target['pass'])) {
+        return null;
+    }
+
+    $defaultPort = $scheme === 'https' ? 443 : 80;
+    if (($target['port'] ?? $defaultPort) !== ($app['port'] ?? $defaultPort)) {
+        return null;
+    }
+
+    $path = rawurldecode($target['path'] ?? '/');
+    $basePath = rtrim(rawurldecode($app['path'] ?? ''), '/');
+    if (str_contains($path, '\\') || str_starts_with($path, '//')
+        || preg_match('~[\x00-\x1f\x7f]|(?:^|/)\.{1,2}(?:/|$)~', $path)
+        || ($path !== $basePath && !str_starts_with($path, $basePath . '/'))) {
+        return null;
+    }
+
+    return $value;
 }

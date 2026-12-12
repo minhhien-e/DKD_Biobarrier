@@ -3,5 +3,5 @@
 interface LayoutServiceInterface
 {
     /** @return array<string, mixed> */
-    public function getLayoutData(): array;
+    public function getLayoutData(string $language = RequestLanguage::DEFAULT): array;
 }

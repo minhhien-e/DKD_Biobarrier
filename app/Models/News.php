@@ -6,6 +6,7 @@ class News extends BaseEntity
     use HasDescription;
     use HasImage;
     use HasSlug;
+    use HasLanguage;
 
     public string $publishedAt;
     public string $location;

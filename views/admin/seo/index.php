@@ -3,27 +3,27 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
 ?>
 <div class="admin-seo-toolbar">
     <form method="GET" action="<?= e($overviewUrl) ?>" class="admin-search" role="search">
-        <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Tên nội dung hoặc URL"
-            class="admin-input admin-search-input" aria-label="Tên nội dung hoặc URL">
-        <select name="type" class="admin-input admin-search-select" aria-label="Loại nội dung" data-admin-auto-filter>
-            <option value="">Tất cả loại nội dung</option>
+        <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e($t('admin.seo_content_or_url')) ?>"
+            class="admin-input admin-search-input" aria-label="<?= e($t('admin.seo_content_or_url')) ?>">
+        <select name="type" class="admin-input admin-search-select" aria-label="<?= e($t('admin.seo_content_type')) ?>" data-admin-auto-filter>
+            <option value=""><?= e($t('admin.seo_all_content')) ?></option>
             <?php foreach (SeoInventory::TYPES as $type => $label): ?>
-                <option value="<?= e($type) ?>" <?= $type === $filters['type'] ? 'selected' : '' ?>><?= e($label) ?></option>
+                <option value="<?= e($type) ?>" <?= $type === $filters['type'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
             <?php endforeach; ?>
         </select>
-        <select name="issue" class="admin-input admin-search-select" aria-label="Vấn đề SEO" data-admin-auto-filter>
-            <option value="">Tất cả trạng thái</option>
+        <select name="issue" class="admin-input admin-search-select" aria-label="<?= e($t('admin.seo_issue')) ?>" data-admin-auto-filter>
+            <option value=""><?= e($t('admin.seo_all_status')) ?></option>
             <?php foreach (SeoInventory::ISSUES as $issue => $label): ?>
-                <option value="<?= e($issue) ?>" <?= $issue === $filters['issue'] ? 'selected' : '' ?>><?= e($label) ?></option>
+                <option value="<?= e($issue) ?>" <?= $issue === $filters['issue'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
             <?php endforeach; ?>
         </select>
-        <button type="submit" class="admin-btn-ghost">Tìm</button>
+        <button type="submit" class="admin-btn-ghost"><?= e($t('admin.search')) ?></button>
         <?php if ($filters['q'] !== '' || $filters['type'] !== '' || $filters['issue'] !== ''): ?>
-            <a href="<?= e($overviewUrl) ?>" class="admin-btn-ghost">Xóa lọc</a>
+            <a href="<?= e($overviewUrl) ?>" class="admin-btn-ghost"><?= e($t('admin.clear_filter')) ?></a>
         <?php endif; ?>
     </form>
     <div class="flex flex-wrap gap-2">
-        <a class="admin-btn-ghost" href="<?= e(APP_URL . '/admin/schema-page') ?>">SEO trang cố định</a>
+        <a class="admin-btn-ghost" href="<?= e(APP_URL . '/admin/schema-page') ?>"><?= e($t('admin.page_seo')) ?></a>
         <a class="admin-btn-ghost" href="<?= e(APP_URL . '/sitemap.xml') ?>" target="_blank" rel="noopener">Sitemap</a>
         <a class="admin-btn-ghost" href="<?= e(APP_URL . '/robots.txt') ?>" target="_blank" rel="noopener">Robots.txt</a>
     </div>
@@ -31,17 +31,17 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
 
 <p class="mb-3 text-sm text-paragraph"><?= (int) $total ?> URL</p>
 <?php if ($rows === []): ?>
-    <div class="admin-card p-6">Không tìm thấy URL phù hợp.</div>
+    <div class="admin-card p-6"><?= e($t('admin.seo_no_url')) ?></div>
 <?php else: ?>
     <div class="admin-card overflow-x-auto">
         <table class="admin-table">
             <thead>
                 <tr>
-                    <th scope="col">Nội dung và URL</th>
+                    <th scope="col"><?= e($t('admin.seo_content_url')) ?></th>
                     <th scope="col">Metadata</th>
                     <th scope="col">Schema</th>
-                    <th scope="col">Trạng thái kiểm tra</th>
-                    <th scope="col">Thao tác</th>
+                    <th scope="col"><?= e($t('admin.seo_check_status')) ?></th>
+                    <th scope="col"><?= e($t('admin.actions')) ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -54,13 +54,13 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                     ?>
                     <tr>
                         <td>
-                            <div class="text-xs text-paragraph"><?= e(SeoInventory::TYPES[$target->type->value]) ?></div>
+                            <div class="text-xs text-paragraph"><?= e($t(SeoInventory::TYPES[$target->type->value])) ?></div>
                             <div class="font-semibold text-dark"><?= e($target->label) ?></div>
                             <a href="<?= e($target->url) ?>" class="admin-seo-url" target="_blank" rel="noopener"><?= e($target->url) ?></a>
                         </td>
                         <td>
-                            <a href="<?= e($editMeta) ?>"><?= e($row['metadataActive'] ? $row['metadataState'] : 'Đang tắt') ?></a>
-                            <span class="block text-xs text-paragraph"><?= e($row['head']['metaRobots'] ?: 'Mặc định') ?></span>
+                            <a href="<?= e($editMeta) ?>"><?= e($row['metadataActive'] ? $row['metadataState'] : $t('admin.seo_off')) ?></a>
+                            <span class="block text-xs text-paragraph"><?= e($row['head']['metaRobots'] ?: $t('admin.seo_default')) ?></span>
                         </td>
                         <td><a href="<?= e($editSchema) ?>"><?= e($row['schemaState']) ?></a></td>
                         <td>
@@ -69,15 +69,15 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                             <?php else: ?>
                                 <ul class="admin-seo-issues">
                                     <?php foreach ($row['issues'] as $issue): ?>
-                                        <li><a href="<?= e(in_array($issue, ['schema', 'schema_off'], true) ? $editSchema : $editMeta) ?>"><?= e(SeoInventory::ISSUES[$issue]) ?></a></li>
+                                        <li><a href="<?= e(in_array($issue, ['schema', 'schema_off'], true) ? $editSchema : $editMeta) ?>"><?= e($t(SeoInventory::ISSUES[$issue])) ?></a></li>
                                     <?php endforeach; ?>
                                 </ul>
                             <?php endif; ?>
                         </td>
                         <td>
                             <div class="flex flex-wrap gap-2">
-                                <a href="<?= e($editMeta) ?>" class="admin-btn-edit">Sửa SEO</a>
-                                <a href="<?= e($overviewUrl . '/check?' . http_build_query($params)) ?>" class="admin-btn-ghost">Kiểm tra</a>
+                                <a href="<?= e($editMeta) ?>" class="admin-btn-edit"><?= e($t('admin.seo_edit')) ?></a>
+                                <a href="<?= e($overviewUrl . '/check?' . http_build_query($params)) ?>" class="admin-btn-ghost"><?= e($t('admin.seo_check')) ?></a>
                             </div>
                         </td>
                     </tr>
@@ -88,13 +88,13 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
 <?php endif; ?>
 
 <?php if ($pages > 1): ?>
-    <nav class="admin-seo-pagination" aria-label="Phân trang SEO">
+    <nav class="admin-seo-pagination" aria-label="<?= e($t('admin.seo_pagination')) ?>">
         <?php if ($filters['page'] > 1): ?>
-            <a class="admin-btn-ghost" href="<?= e($overviewUrl . '?' . http_build_query(array_replace($filters, ['page' => $filters['page'] - 1]))) ?>">Trang trước</a>
+            <a class="admin-btn-ghost" href="<?= e($overviewUrl . '?' . http_build_query(array_replace($filters, ['page' => $filters['page'] - 1]))) ?>"><?= e($t('admin.seo_previous')) ?></a>
         <?php endif; ?>
-        <span>Trang <?= (int) $filters['page'] ?> / <?= (int) $pages ?></span>
+        <span><?= e($t('admin.seo_page', ['page' => (int) $filters['page'], 'pages' => (int) $pages])) ?></span>
         <?php if ($filters['page'] < $pages): ?>
-            <a class="admin-btn-ghost" href="<?= e($overviewUrl . '?' . http_build_query(array_replace($filters, ['page' => $filters['page'] + 1]))) ?>">Trang sau</a>
+            <a class="admin-btn-ghost" href="<?= e($overviewUrl . '?' . http_build_query(array_replace($filters, ['page' => $filters['page'] + 1]))) ?>"><?= e($t('admin.seo_next')) ?></a>
         <?php endif; ?>
     </nav>
 <?php endif; ?>

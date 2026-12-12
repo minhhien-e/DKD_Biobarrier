@@ -2,30 +2,32 @@
 
 class AdminProductService
 {
-    private const SLUG_CONFLICT = 'Slug này đã được sử dụng. Vui lòng chọn slug khác.';
+    private const SLUG_CONFLICT = 'validation.slug_conflict';
 
     public function __construct(
         private AdminProductRepositoryInterface $productRepository,
         private CategoryRepositoryInterface $categoryRepository,
         private ImageUploader $uploads,
-        private AdminSeoEditor $seoEditor
+        private AdminSeoEditor $seoEditor,
+        private LanguageService $languages
     ) {
     }
 
     /** @return array{slug: string, error: ?string} */
-    public function checkSlug(mixed $name, mixed $slug, ?int $productId = null): array
+    public function checkSlug(mixed $name, mixed $slug, ?int $productId = null, ?string $language = null): array
     {
         $candidate = $this->resolveSlug($name, $slug);
+        $language ??= ($productId === null ? null : $this->productRepository->findById($productId)?->languageCode) ?? RequestLanguage::DEFAULT;
 
         return [
             'slug' => $candidate,
-            'error' => $this->slugConflict($candidate, $productId),
+            'error' => $this->slugConflict($candidate, $productId, $language),
         ];
     }
 
-    public function validatedSlug(mixed $name, mixed $slug, ?int $productId = null): string
+    public function validatedSlug(mixed $name, mixed $slug, ?int $productId = null, ?string $language = null): string
     {
-        return SlugGenerator::requireAvailable($this->checkSlug($name, $slug, $productId));
+        return SlugGenerator::requireAvailable($this->checkSlug($name, $slug, $productId, $language));
     }
 
     public function save(array $data, ?int $id = null): int
@@ -41,7 +43,8 @@ class AdminProductService
             if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
                 throw $exception;
             }
-            throw new ValidationException(self::SLUG_CONFLICT, ['slug' => self::SLUG_CONFLICT]);
+            $message = Translator::translate(self::SLUG_CONFLICT);
+            throw new ValidationException($message, ['slug' => $message]);
         }
     }
 
@@ -49,22 +52,23 @@ class AdminProductService
     {
         $product = $id === null ? null : $this->productRepository->findById($id);
         if ($id !== null && $product === null) {
-            throw new NotFoundException('Sản phẩm', $id);
+            throw new NotFoundException(Translator::translate('admin.products'), $id);
         }
         $name = $input['name'] ?? '';
-        $slug = $this->validatedSlug($name, $input['slug'] ?? '', $id);
-        $price = InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', 'Giá');
+        $language = $this->languages->forContent($input, $product?->languageCode);
+        $slug = $this->validatedSlug($name, $input['slug'] ?? '', $id, $language);
+        $price = InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', Translator::translate('admin.price'));
         $category = $input['category_id'] ?? $product?->categoryId ?? '';
         $categoryId = $category === '' ? null : filter_var($category, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($categoryId === false || ($categoryId !== null && $this->categoryRepository->findById($categoryId) === null)) {
-            throw new ValidationException('Danh mục không hợp lệ.', ['category_id' => 'Hãy chọn một danh mục sản phẩm hiện có.']);
+            throw new ValidationException(Translator::translate('validation.category_invalid'), ['category_id' => Translator::translate('validation.choose_product_category')]);
         }
         $sku = $input['sku'] ?? $product?->sku ?? '';
         if (!is_string($sku) || mb_strlen(trim($sku), 'UTF-8') > 100) {
-            throw new ValidationException('SKU không hợp lệ.', ['sku' => 'SKU phải là văn bản tối đa 100 ký tự.']);
+            throw new ValidationException(Translator::translate('validation.sku'), ['sku' => Translator::translate('validation.sku_length')]);
         }
 
-        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $sku): void {
+        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $sku, $language): void {
             $image = $this->uploads->uploadOrKeep($files['image_file'] ?? null, $input['image'] ?? $product?->image ?? '');
             $gallery = array_key_exists('gallery_text', $input)
                 ? preg_split('/\R/', trim((string) $input['gallery_text']))
@@ -81,6 +85,7 @@ class AdminProductService
                 'category_id' => $categoryId,
                 'name' => trim($name),
                 'slug' => $slug,
+                'language_code' => $language,
                 'sku' => trim($sku),
                 'description' => trim((string) ($input['description'] ?? '')),
                 'short_description' => trim((string) ($input['short_description'] ?? '')),
@@ -140,23 +145,23 @@ class AdminProductService
     private function resolveSlug(mixed $name, mixed $slug): string
     {
         if (!is_string($name) || trim($name) === '' || mb_strlen(trim($name), 'UTF-8') > 255) {
-            throw new ValidationException('Tên sản phẩm không hợp lệ.', ['name' => 'Nhập tên sản phẩm tối đa 255 ký tự.']);
+            throw new ValidationException(Translator::translate('validation.product_name'), ['name' => Translator::translate('validation.product_name_length')]);
         }
 
         return SlugGenerator::candidate($slug, $name);
     }
 
-    private function slugConflict(string $slug, ?int $productId): ?string
+    private function slugConflict(string $slug, ?int $productId, string $language): ?string
     {
         if (
             SlugGenerator::isReservedPublicSlug($slug)
-            || $this->categoryRepository->findBySlug($slug) !== null
+            || $this->categoryRepository->findBySlug($slug, $language) !== null
         ) {
-            return self::SLUG_CONFLICT;
+            return Translator::translate(self::SLUG_CONFLICT);
         }
 
-        $product = $this->productRepository->findBySlug($slug);
+        $product = $this->productRepository->findBySlug($slug, $language);
 
-        return $product !== null && $product->id !== $productId ? self::SLUG_CONFLICT : null;
+        return $product !== null && $product->id !== $productId ? Translator::translate(self::SLUG_CONFLICT) : null;
     }
 }

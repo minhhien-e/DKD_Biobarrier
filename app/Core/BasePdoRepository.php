@@ -17,19 +17,28 @@ abstract class BasePdoRepository
      */
     abstract protected function hydrate(array $row): object;
 
-    public function findAll(?int $limit = null): array
+    public function findAll(?int $limit = null, ?string $language = null): array
     {
-        $sql = $this->selectSql() . " ORDER BY `{$this->table}`.id ASC";
-        if ($limit !== null && $limit > 0) {
-            $sql .= ' LIMIT :limit';
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-            $stmt->execute();
-        } else {
-            $stmt = $this->pdo->query($sql);
-        }
+        $where = $language === null ? '' : "WHERE `{$this->table}`.language_code = :language";
+        $params = $language === null ? [] : ['language' => $language];
 
-        return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
+        return $this->findRows($where, $params, $limit);
+    }
+
+    protected function findRows(string $where, array $params, ?int $limit = null): array
+    {
+        $sql = $this->selectSql() . " {$where} ORDER BY `{$this->table}`.id ASC";
+        $limited = $limit !== null && $limit > 0;
+        $statement = $this->pdo->prepare($sql . ($limited ? ' LIMIT :limit' : ''));
+        foreach ($params as $key => $value) {
+            $statement->bindValue(is_int($key) ? $key + 1 : $key, $value);
+        }
+        if ($limited) {
+            $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        return array_map($this->hydrate(...), $statement->fetchAll());
     }
 
     protected function selectSql(): string
@@ -42,7 +51,8 @@ abstract class BasePdoRepository
         string $column,
         string $term,
         ?string $filterColumn = null,
-        ?array $filterIds = null
+        ?array $filterIds = null,
+        ?string $language = null
     ): array
     {
         if ($filterIds === []) {
@@ -51,6 +61,10 @@ abstract class BasePdoRepository
 
         $where = [];
         $params = [];
+        if ($language !== null) {
+            $where[] = "`{$this->table}`.language_code = ?";
+            $params[] = $language;
+        }
         if ($term !== '') {
             $where[] = SqlLike::match("`{$this->table}`.`{$column}`");
             $params[] = SqlLike::contains($term);
@@ -72,11 +86,16 @@ abstract class BasePdoRepository
     }
 
     /** @return array<string, mixed>|null */
-    protected function findRow(string $column, int|string $value): ?array
+    protected function findRow(string $column, int|string $value, ?string $language = null): ?array
     {
-        $sql = $this->selectSql() . " WHERE `{$this->table}`.`{$column}` = :value LIMIT 1";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':value' => $value]);
+        $sql = $this->selectSql() . " WHERE `{$this->table}`.`{$column}` = :value";
+        $params = ['value' => $value];
+        if ($language !== null) {
+            $sql .= " AND `{$this->table}`.language_code = :language";
+            $params['language'] = $language;
+        }
+        $stmt = $this->pdo->prepare($sql . " ORDER BY `{$this->table}`.id LIMIT 1");
+        $stmt->execute($params);
         $row = $stmt->fetch();
 
         return $row === false ? null : $row;

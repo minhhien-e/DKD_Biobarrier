@@ -1,9 +1,9 @@
 <?php
 $total = count($categoryRows);
-$unitLabel = 'danh mục';
+$unitLabel = $t('admin.category_unit');
 $categoryBaseUrl = APP_URL . ($categoryBasePath ?? '/admin/categories');
 $createUrl = $categoryBaseUrl . '/create';
-$createLabel = '+ Thêm danh mục';
+$createLabel = $t('admin.add_category');
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
@@ -16,20 +16,20 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <thead>
             <tr>
                 <th class="w-10">
-                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                    <input type="checkbox" data-bulk-all aria-label="<?= e($t('admin.select_all')) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                 </th>
                 <th>ID</th>
-                <th>Ảnh</th>
-                <th>Tên danh mục</th>
+                <th><?= e($t('admin.image')) ?></th>
+                <th><?= e($t('admin.category_name')) ?></th>
                 <th>Slug</th>
-                <th class="text-right">Thao tác</th>
+                <th class="text-right"><?= e($t('admin.actions')) ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($categoryRows as ['node' => $cat, 'depth' => $depth]): ?>
                 <tr>
                     <td>
-                        <input type="checkbox" data-bulk-item value="<?= (int) $cat->id ?>" aria-label="Chọn danh mục #<?= (int) $cat->id ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                        <input type="checkbox" data-bulk-item value="<?= (int) $cat->id ?>" aria-label="<?= e($t('admin.select_category', ['id' => $cat->id])) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                     </td>
                     <td><?= (int) $cat->id ?></td>
                     <td>
@@ -41,7 +41,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                         <?php
                         $editUrl = $categoryBaseUrl . '/edit/' . (int) $cat->id;
                         $deleteUrl = $categoryBaseUrl . '/delete/' . (int) $cat->id;
-                        $deleteConfirm = 'Xóa danh mục này? Danh mục con trực tiếp sẽ trở thành danh mục gốc.';
+                        $deleteConfirm = $t('admin.delete_category');
                         require VIEWS_PATH . '/admin/_components/table_actions.php';
                         ?>
                     </td>

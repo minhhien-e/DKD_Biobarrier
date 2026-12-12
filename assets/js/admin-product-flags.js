@@ -21,7 +21,7 @@
         saving = true;
         const items = Array.from(queue.values());
         queue.clear();
-        setStatus(`Đang lưu ${items.length} sản phẩm...`);
+        setStatus(adminMessage('saving_products', { count: items.length }));
 
         try {
             const res = await fetch(batchUrl, {
@@ -35,11 +35,11 @@
             });
             const data = await res.json();
             if (!res.ok || !data.ok) {
-                throw new Error(data.message || 'Cập nhật thất bại.');
+                throw new Error(data.message || adminMessage('update_failed'));
             }
-            setStatus(data.message || 'Đã lưu thay đổi.');
+            setStatus(data.message || adminMessage('saved'));
         } catch (err) {
-            setStatus(err.message || 'Lỗi kết nối khi lưu nhãn.', true);
+            setStatus(err.message || adminMessage('update_network'), true);
         } finally {
             saving = false;
             if (queue.size) flush();

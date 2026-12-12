@@ -1,9 +1,9 @@
 <?php
 $total = count($reviews);
-$unitLabel = 'đánh giá';
+$unitLabel = $t('admin.review_unit');
 $createUrl = APP_URL . '/admin/reviews/create'
     . ($selectedProductId !== null ? '?product_id=' . $selectedProductId : '');
-$createLabel = '+ Thêm đánh giá';
+$createLabel = $t('admin.add_review');
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
@@ -16,22 +16,22 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <thead>
             <tr>
                 <th class="w-10">
-                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                    <input type="checkbox" data-bulk-all aria-label="<?= e($t('admin.select_all')) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                 </th>
                 <th>ID</th>
                 <th>Avatar</th>
-                <th>Khách hàng</th>
-                <th>Sản phẩm</th>
-                <th>Nội dung</th>
-                <th>Sao</th>
-                <th class="text-right">Thao tác</th>
+                <th><?= e($t('admin.customer')) ?></th>
+                <th><?= e($t('admin.products')) ?></th>
+                <th><?= e($t('admin.body')) ?></th>
+                <th><?= e($t('admin_pages.stars')) ?></th>
+                <th class="text-right"><?= e($t('admin.actions')) ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($reviews as $rv): ?>
                 <tr>
                     <td>
-                        <input type="checkbox" data-bulk-item value="<?= (int) $rv->id ?>" aria-label="Chọn đánh giá #<?= (int) $rv->id ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                        <input type="checkbox" data-bulk-item value="<?= (int) $rv->id ?>" aria-label="<?= e($t('admin.select_review', ['id' => $rv->id])) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                     </td>
                     <td><?= (int) $rv->id ?></td>
                     <td>
@@ -47,7 +47,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                                 <?= e($rv->productName) ?>
                             </a>
                         <?php else: ?>
-                            <span class="text-paragraph">Đánh giá chung</span>
+                            <span class="text-paragraph"><?= e($t('admin.general_review')) ?></span>
                         <?php endif; ?>
                     </td>
                     <td class="max-w-md text-paragraph"><?= e($rv->content) ?></td>
@@ -56,7 +56,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                         <?php
                         $editUrl = APP_URL . '/admin/reviews/edit/' . (int) $rv->id;
                         $deleteUrl = APP_URL . '/admin/reviews/delete/' . (int) $rv->id;
-                        $deleteConfirm = 'Xóa đánh giá này?';
+                        $deleteConfirm = $t('admin.delete_review');
                         require VIEWS_PATH . '/admin/_components/table_actions.php';
                         ?>
                     </td>

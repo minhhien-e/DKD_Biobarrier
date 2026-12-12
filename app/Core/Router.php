@@ -72,6 +72,13 @@ class Router
 
     private function normalizePath(string $uri): string
     {
-        return normalize_request_path($uri);
+        $path = normalize_request_path($uri);
+        $publicPath = RequestLanguage::routePath($path);
+        if ($publicPath === '/admin' || str_starts_with($publicPath, '/admin/')
+            || in_array($publicPath, ['/robots.txt', '/sitemap.xml'], true)) {
+            return $path;
+        }
+
+        return $publicPath;
     }
 }

@@ -10,15 +10,15 @@ class SlugGenerator
     public static function candidate(mixed $slug, string $source): string
     {
         if (!is_string($slug)) {
-            throw new ValidationException('Slug không hợp lệ.', ['slug' => 'Nhập slug dưới dạng văn bản.']);
+            throw new ValidationException(Translator::translate('feedback.slug_invalid'), ['slug' => Translator::translate('validation.slug_text')]);
         }
         $candidate = trim($slug);
         if ($candidate === '') {
             $candidate = rtrim(substr(self::fromText($source), 0, 255), '-');
         }
         if (strlen($candidate) > 255 || !preg_match('/^[a-z0-9][a-z0-9._-]*$/iD', $candidate)) {
-            throw new ValidationException('Slug không hợp lệ.', [
-                'slug' => 'Chỉ dùng chữ không dấu, số, dấu chấm, gạch dưới và gạch ngang. Tối đa 255 ký tự.',
+            throw new ValidationException(Translator::translate('feedback.slug_invalid'), [
+                'slug' => Translator::translate('validation.slug_format'),
             ]);
         }
         return $candidate;

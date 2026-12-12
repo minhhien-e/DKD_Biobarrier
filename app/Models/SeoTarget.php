@@ -16,7 +16,7 @@ final readonly class SeoTarget
     {
         $page = ContentSchema::schemaPages()[$key] ?? null;
         return $page === null ? null : new self(
-            SeoSchemaType::Page, $key, $page['label'], APP_URL . $page['path'], '/admin/schema-page/' . $key
+            SeoSchemaType::Page, $key, $page['label'], public_url($page['path'], RequestLanguage::DEFAULT), '/admin/schema-page/' . $key
         );
     }
 
@@ -33,7 +33,12 @@ final readonly class SeoTarget
 
     public function legacyKey(): ?string
     {
-        return $this->entity instanceof NewsCategory ? null : $this->entity?->slug;
+        if ($this->entity === null || $this->entity instanceof NewsCategory
+            || $this->entity->languageCode !== RequestLanguage::DEFAULT) {
+            return null;
+        }
+
+        return $this->entity->slug;
     }
 
     public function defaults(): array

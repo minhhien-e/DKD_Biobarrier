@@ -14,6 +14,7 @@ abstract class ViewController
             throw new RuntimeException("View not found: {$view}");
         }
 
+        $t = Translator::translate(...);
         extract($data, EXTR_SKIP);
 
         ob_start();

@@ -15,16 +15,30 @@ class CategoryRepository extends BaseTreePdoRepository implements CategoryReposi
         return $row === null ? null : $this->hydrate($row);
     }
 
-    public function findBySlug(string $slug): ?Category
+    public function findBySlug(string $slug, ?string $language = null): ?Category
     {
-        $row = $this->findRow('slug', $slug);
-        return $row === null ? null : $this->hydrate($row);
+        $sql = 'SELECT * FROM categories WHERE slug = :slug';
+        $params = ['slug' => $slug, 'language' => $language ?? RequestLanguage::DEFAULT];
+        $sql .= $language === null
+            ? ' ORDER BY (language_code = :language) DESC, id'
+            : ' AND language_code = :language';
+        $statement = $this->pdo->prepare($sql . ' LIMIT 1');
+        $statement->execute($params);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->hydrate($row);
     }
 
-    public function findChildren(int $parentId): array
+    public function findChildren(int $parentId, ?string $language = null): array
     {
-        $statement = $this->pdo->prepare('SELECT * FROM categories WHERE parent_id = :parent_id ORDER BY id');
-        $statement->execute(['parent_id' => $parentId]);
+        $sql = 'SELECT * FROM categories WHERE parent_id = :parent_id';
+        $params = ['parent_id' => $parentId];
+        if ($language !== null) {
+            $sql .= ' AND language_code = :language';
+            $params['language'] = $language;
+        }
+        $statement = $this->pdo->prepare($sql . ' ORDER BY id');
+        $statement->execute($params);
 
         return array_map($this->hydrate(...), $statement->fetchAll());
     }
@@ -37,7 +51,8 @@ class CategoryRepository extends BaseTreePdoRepository implements CategoryReposi
             description: (string) ($row['description'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
             slug: (string) $row['slug'],
-            parentId: isset($row['parent_id']) ? (int) $row['parent_id'] : null
+            parentId: isset($row['parent_id']) ? (int) $row['parent_id'] : null,
+            languageCode: (string) $row['language_code']
         );
     }
 }

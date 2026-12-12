@@ -38,8 +38,8 @@ class LeadRepository implements LeadSubmissionRepositoryInterface, AdminLeadRepo
             ':type' => $data['type'] ?? 'newsletter',
             ':fullname' => $data['fullname'] ?? '',
             ':phone' => $data['phone'] ?? '',
-            ':email' => $data['email'] ?? null,
-            ':description' => $data['description'] ?? null,
+            ':email' => $data['email'] ?? '',
+            ':description' => $data['description'] ?? '',
             ':product_id' => $data['product_id'] ?? null,
             ':status' => 'new',
         ]);

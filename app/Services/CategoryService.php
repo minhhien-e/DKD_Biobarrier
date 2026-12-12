@@ -13,14 +13,14 @@ class CategoryService implements CategoryServiceInterface
         $this->productService = $productService;
     }
 
-    public function getCategoriesWithProducts(int $categoryLimit = 3, int $productLimit = 2): array
+    public function getCategoriesWithProducts(int $categoryLimit = 3, int $productLimit = 2, string $language = RequestLanguage::DEFAULT): array
     {
-        $categories = $this->categoryRepository->findAll($categoryLimit);
+        $categories = $this->categoryRepository->findAll($categoryLimit, $language);
 
         if ($productLimit > 0) {
             foreach ($categories as $category) {
                 if ($category->id !== null) {
-                    $category->products = $this->productService->getProductsByCategoryId($category->id, $productLimit);
+                    $category->products = $this->productService->getProductsByCategoryId($category->id, $productLimit, $language);
                 }
             }
         }
@@ -28,17 +28,29 @@ class CategoryService implements CategoryServiceInterface
         return $categories;
     }
 
-    public function getCategoryBySlug(string $slug): Category
+    public function findCategoryBySlug(string $slug, string $language): ?Category
     {
-        $category = $this->categoryRepository->findBySlug($slug);
-        if ($category !== null && $category->id !== null) {
-            $category->products = $this->productService->getProductsByCategoryId($category->id);
-            $category->children = $this->categoryRepository->findChildren($category->id);
-        }
+        return $this->categoryRepository->findBySlug($slug, $language);
+    }
+
+    public function getCategoryBySlug(string $slug, string $language = RequestLanguage::DEFAULT): Category
+    {
+        $category = $this->findCategoryBySlug($slug, $language);
         if ($category === null) {
-            throw new NotFoundException('Danh mục sản phẩm', $slug);
+            throw new NotFoundException(Translator::translate('admin.categories'), $slug);
         }
+        $this->loadCategoryContents($category);
         return $category;
+    }
+
+    public function loadCategoryContents(Category $category): void
+    {
+        if ($category->id === null) {
+            return;
+        }
+
+        $category->products = $this->productService->getProductsByCategoryId($category->id, language: $category->languageCode);
+        $category->children = $this->categoryRepository->findChildren($category->id, $category->languageCode);
     }
 
     public function getCategoryTree(): array
@@ -51,15 +63,12 @@ class CategoryService implements CategoryServiceInterface
         return Category::indexRoots($this->getCategoryTree());
     }
 
-    public function getCategoryBreadcrumbs(?int $categoryId): array
+    public function getCategoryPath(?int $categoryId, string $language = RequestLanguage::DEFAULT): array
     {
         if ($categoryId === null) {
             return [];
         }
 
-        return array_map(
-            static fn(Category $category): array => ['name' => $category->name, 'url' => entity_url($category)],
-            Category::pathTo($this->categoryRepository->findAll(), $categoryId)
-        );
+        return Category::pathTo($this->categoryRepository->findAll(language: $language), $categoryId);
     }
 }

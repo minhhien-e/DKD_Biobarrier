@@ -6,9 +6,9 @@
  */
 ?>
 <section class="w-full overflow-hidden leading-none">
-    <h1 class="sr-only">Giới thiệu - <?= e(APP_NAME) ?></h1>
+    <h1 class="sr-only"><?= e($t('about.title')) ?> - <?= e(APP_NAME) ?></h1>
     <img src="<?= e($banner->image) ?>"
-        alt="Giới thiệu <?= e(APP_NAME) ?>"
+        alt="<?= e($t('about.image', ['name' => APP_NAME])) ?>"
         class="w-full h-auto block object-cover object-center" width="1920" height="720" fetchpriority="high"
         decoding="async">
 </section>

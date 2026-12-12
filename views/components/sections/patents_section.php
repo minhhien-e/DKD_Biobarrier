@@ -3,10 +3,10 @@
 ?>
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-10 lg:py-14">
-        <h2 class="mb-8 uppercase">Bằng sáng chế</h2>
+        <h2 class="mb-8 uppercase"><?= e($t('home.patents')) ?></h2>
 
         <div class="infinite-slider" data-slider>
-            <button type="button" class="infinite-slider-btn infinite-slider-prev" data-slider-prev aria-label="Trước">
+            <button type="button" class="infinite-slider-btn infinite-slider-prev" data-slider-prev aria-label="<?= e($t('common.previous')) ?>">
                 <img src="<?= IMAGES_URL ?>/icons/arrow.svg" alt="" width="18" height="18" aria-hidden="true">
             </button>
 
@@ -23,7 +23,7 @@
                 <?php endforeach; ?>
             </div>
 
-            <button type="button" class="infinite-slider-btn infinite-slider-next" data-slider-next aria-label="Tiếp">
+            <button type="button" class="infinite-slider-btn infinite-slider-next" data-slider-next aria-label="<?= e($t('common.next')) ?>">
                 <img src="<?= IMAGES_URL ?>/icons/arrow.svg" alt="" width="18" height="18" aria-hidden="true">
             </button>
         </div>

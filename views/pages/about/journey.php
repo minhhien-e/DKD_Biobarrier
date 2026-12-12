@@ -4,9 +4,10 @@ $milestones = $journey->getMeta('milestones', []);
 $active = $milestones[0];
 ?>
 <section class="bg-brand-gradient text-white py-14 lg:py-20" data-timeline
+    data-timeline-image-label="<?= e($t('about.journey')) ?>"
     data-timeline-items="<?= e(json_encode($milestones, JSON_UNESCAPED_UNICODE)) ?>">
     <div class="max-w-7xl mx-auto px-4">
-        <h2 class="mb-10 text-center text-white uppercase">Câu chuyện hành trình của DKD</h2>
+        <h2 class="mb-10 text-center text-white uppercase"><?= e($t('about.journey')) ?></h2>
 
         <div class="relative overflow-x-auto no-scrollbar pb-4 mb-6">
             <div class="relative flex items-end justify-between min-w-[680px] px-4">

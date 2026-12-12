@@ -7,19 +7,21 @@ class Product extends BaseEntity
     use HasDescription;
     use HasImage;
     use HasSlug;
+    use HasLanguage;
 
     public ?int $categoryId;
     public string $categoryName;
     public string $shortDescription;
     public float $price;
-    public bool $isNew;
-    public bool $isHot;
+    /** @var list<string> */
+    public readonly array $badges;
     /** @var string[] */
     public array $gallery;
     /** @var Review[] */
     public array $reviews = [];
 
     /**
+     * @param array<mixed> $badges
      * @param string[] $gallery
      */
     public function __construct(
@@ -31,8 +33,7 @@ class Product extends BaseEntity
         string $image = '',
         float $price = 0,
         string $slug = '',
-        bool $isNew = false,
-        bool $isHot = false,
+        array $badges = [],
         array $gallery = [],
         string $categoryName = '',
         public string $sku = ''
@@ -45,8 +46,10 @@ class Product extends BaseEntity
         $this->image = $image;
         $this->price = $price;
         $this->slug = $slug;
-        $this->isNew = $isNew;
-        $this->isHot = $isHot;
+        $this->badges = array_values(array_unique(array_filter(
+            $badges,
+            static fn(mixed $badge): bool => is_string($badge) && trim($badge) !== ''
+        )));
         $this->gallery = !empty($gallery) ? $gallery : ($image !== '' ? [$image] : []);
         $this->categoryName = $categoryName;
     }

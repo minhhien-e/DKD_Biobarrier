@@ -4,7 +4,7 @@
 <article class="flex items-stretch gap-2.5 sm:gap-3.5">
     <span
         class="product-item-label flex items-center justify-center pl-1.5 sm:pl-2 border-l-2 border-primary font-semibold text-[11px] sm:text-[13px] tracking-widest uppercase text-primary shrink-0">
-        SẢN PHẨM
+        <?= e($t('home.product_badge')) ?>
     </span>
 
     <a href="<?= e(entity_url($product)) ?>"

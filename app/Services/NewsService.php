@@ -9,16 +9,16 @@ class NewsService implements NewsServiceInterface
         $this->newsRepository = $newsRepository;
     }
 
-    public function getLatestNews(int $limit = 3): array
+    public function getLatestNews(int $limit = 3, string $language = RequestLanguage::DEFAULT): array
     {
-        return $this->newsRepository->findAll($limit);
+        return $this->newsRepository->findAll($limit, $language);
     }
 
-    public function getNewsBySlug(string $slug): News
+    public function getNewsBySlug(string $slug, string $language = RequestLanguage::DEFAULT): News
     {
-        $news = $this->newsRepository->findBySlug($slug);
+        $news = $this->newsRepository->findBySlug($slug, $language);
         if ($news === null) {
-            throw new NotFoundException('Bài viết', $slug);
+            throw new NotFoundException(Translator::translate('breadcrumb.articles'), $slug);
         }
         return $news;
     }

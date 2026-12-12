@@ -3,10 +3,14 @@
 /** @var Category[] $categoryTree */
 $isEdit = $product !== null;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
+$badgeOptions = [
+    'hot' => ['field' => 'is_hot', 'label' => 'admin.bestseller'],
+    'new' => ['field' => 'is_new', 'label' => 'admin.new_product'],
+];
 ?>
 <?php if ($isEdit): ?>
     <div class="mb-3">
-        <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost">Đánh giá sản phẩm</a>
+        <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost"><?= e($t('product.reviews')) ?></a>
     </div>
 <?php endif; ?>
 <div class="w-full admin-card p-6">
@@ -18,7 +22,7 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label">Tên sản phẩm *</label>
+                <label class="admin-label"><?= e($t('admin.product_name_required')) ?></label>
                 <input type="text" name="name" required maxlength="255" value="<?= e($isEdit ? $product->name : '') ?>" class="admin-input">
             </div>
 
@@ -33,9 +37,9 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label for="product-category" class="admin-label">Danh mục</label>
+                <label for="product-category" class="admin-label"><?= e($t('admin.category')) ?></label>
                 <select id="product-category" name="category_id" class="admin-input">
-                    <option value="">-- Chọn danh mục --</option>
+                    <option value=""><?= e($t('admin.choose_category')) ?></option>
                     <?php
                     $selectedCategoryId = $product?->categoryId;
                     require VIEWS_PATH . '/admin/_components/category_options.php';
@@ -44,7 +48,7 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
             </div>
 
             <div>
-                <label class="admin-label">Giá (VNĐ) *</label>
+                <label class="admin-label"><?= e($t('admin.price_required')) ?></label>
                 <input type="number" name="price" min="0" step="1000" required value="<?= e($isEdit ? $product->price : 0) ?>" class="admin-input">
             </div>
         </div>
@@ -55,29 +59,27 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
         </label>
 
         <div class="flex items-center gap-6">
-            <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
-                <input type="checkbox" name="is_hot" value="1" <?= ($isEdit && $product->isHot) ? 'checked' : '' ?>>
-                Bán chạy (HOT)
-            </label>
-            <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
-                <input type="checkbox" name="is_new" value="1" <?= ($isEdit && $product->isNew) ? 'checked' : '' ?>>
-                Sản phẩm mới (NEW)
-            </label>
+            <?php foreach ($badgeOptions as $code => $option): ?>
+                <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
+                    <input type="checkbox" name="<?= e($option['field']) ?>" value="1" <?= in_array($code, $product?->badges ?? [], true) ? 'checked' : '' ?>>
+                    <?= e($t($option['label'])) ?>
+                </label>
+            <?php endforeach; ?>
         </div>
 
         <div>
-            <label class="admin-label">Mô tả</label>
+            <label class="admin-label"><?= e($t('common.description')) ?></label>
             <textarea name="short_description" rows="3" class="admin-input"><?= e($isEdit ? $product->shortDescription : '') ?></textarea>
-            <p class="text-xs text-secondary mt-1">Dùng cho thẻ sản phẩm, danh sách và SEO.</p>
+            <p class="text-xs text-secondary mt-1"><?= e($t('admin.description_hint')) ?></p>
         </div>
 
         <div>
-            <label class="admin-label">Mô tả chi tiết</label>
+            <label class="admin-label"><?= e($t('admin.detailed_description')) ?></label>
             <textarea name="description" rows="10" data-rich-text class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
         </div>
 
         <?php
-        $pickerLabel = 'Ảnh đại diện';
+        $pickerLabel = $t('admin.cover_image');
         $pickerFileName = 'image_file';
         $pickerHiddenName = 'image';
         $pickerValue = $isEdit ? $product->image : '';
@@ -85,13 +87,13 @@ $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : A
         ?>
 
         <div>
-            <label class="admin-label">Thư viện ảnh (chọn nhiều ảnh mới hoặc mỗi dòng 1 URL)</label>
+            <label class="admin-label"><?= e($t('admin.gallery')) ?></label>
             <input type="file" name="gallery_files[]" accept="<?= e(implode(',', array_unique(UPLOAD_IMAGE_TYPES))) ?>" multiple class="text-sm mb-2">
-            <textarea name="gallery_text" rows="3" placeholder="Mỗi dòng 1 đường dẫn ảnh" class="admin-input"><?= e($isEdit ? implode("\n", $product->gallery) : '') ?></textarea>
+            <textarea name="gallery_text" rows="3" placeholder="<?= e($t('admin.gallery_placeholder')) ?>" class="admin-input"><?= e($isEdit ? implode("\n", $product->gallery) : '') ?></textarea>
         </div>
 
         <?php
-        $submitLabel = $isEdit ? 'Cập nhật' : 'Lưu sản phẩm';
+        $submitLabel = $isEdit ? $t('admin.update') : $t('admin.save_product');
         $cancelUrl = APP_URL . '/admin/products';
         require VIEWS_PATH . '/admin/_components/form_actions.php';
         ?>

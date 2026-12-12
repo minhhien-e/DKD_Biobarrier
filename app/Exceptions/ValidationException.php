@@ -13,7 +13,7 @@ class ValidationException extends AppException
             detail: $detail,
             status: 422,
             type: 'https://dkdbiobarrier.com/problems/validation-error',
-            title: 'Dữ liệu nhập không hợp lệ',
+            title: Translator::translate('feedback.validation_title'),
             instance: $instance,
             errors: $errors
         );

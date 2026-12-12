@@ -1,5 +1,5 @@
 <?php
-$pageHeading = 'Tổng quan (Dashboard)';
+$pageHeading = $t('admin.dashboard_title');
 $links = [
     'categories' => APP_URL . '/admin/categories',
     'products' => APP_URL . '/admin/products',
@@ -17,7 +17,7 @@ $links = [
                 <p class="m-0 text-sm font-medium text-paragraph"><?= e($item['label']) ?></p>
                 <p class="m-0 mt-2 text-3xl font-bold text-secondary"><?= (int) $item['count'] ?></p>
             </div>
-            <span class="text-xs font-semibold text-secondary uppercase">Quản lý →</span>
+            <span class="text-xs font-semibold text-secondary uppercase"><?= e($t('admin.manage')) ?></span>
         </a>
     <?php endforeach; ?>
 </div>

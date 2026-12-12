@@ -9,7 +9,8 @@ class SeoSchemaService
     ) {
     }
 
-    public function forTarget(SeoSchemaType $type, string $targetKey, ?BaseEntity $entity = null): ?string
+    /** @param list<BreadcrumbItem> $breadcrumbs */
+    public function forTarget(SeoSchemaType $type, string $targetKey, ?BaseEntity $entity = null, array $breadcrumbs = []): ?string
     {
         if (!$this->isValidTarget($type, $targetKey)) {
             return null;
@@ -22,11 +23,52 @@ class SeoSchemaService
         $document = $entry === null
             ? $this->build($type, $entity, $targetKey)
             : $this->decodeDocument($entry->jsonLd);
-        if ($document === null) {
-            return null;
+        if (count($breadcrumbs) > 1) {
+            $document = $this->withBreadcrumb($document, $breadcrumbs);
         }
 
-        return $this->encodeDocument($document);
+        return $document === null ? null : $this->encodeDocument($document);
+    }
+
+    /** @param list<BreadcrumbItem> $breadcrumbs */
+    private function withBreadcrumb(array|object|null $document, array $breadcrumbs): array
+    {
+        $items = [];
+        foreach ($breadcrumbs as $index => $item) {
+            $items[] = [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $item->label,
+                'item' => $item->url,
+            ];
+        }
+
+        $list = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $items,
+        ];
+        $nodes = $document === null ? [] : (is_array($document) && array_is_list($document) ? $document : [$document]);
+
+        return [...$this->withoutBreadcrumbs($nodes), $list];
+    }
+
+    private function withoutBreadcrumbs(array $nodes): array
+    {
+        $result = [];
+        foreach ($nodes as $node) {
+            $fields = (array) $node;
+            if (in_array('BreadcrumbList', (array) ($fields['@type'] ?? []), true)) {
+                continue;
+            }
+            unset($fields['breadcrumb']);
+            if (is_array($fields['@graph'] ?? null)) {
+                $fields['@graph'] = $this->withoutBreadcrumbs($fields['@graph']);
+            }
+            $result[] = $fields;
+        }
+
+        return $result;
     }
 
     /** @return array<string, mixed>|null */

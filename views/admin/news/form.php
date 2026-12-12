@@ -11,33 +11,33 @@ $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
 
         <div>
-            <label class="admin-label">Tiêu đề bài viết *</label>
+            <label class="admin-label"><?= e($t('admin.article_title')) ?></label>
             <input type="text" name="title" required maxlength="500" value="<?= e($isEdit ? $news->title : '') ?>" class="admin-input">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-                <label class="admin-label" for="news-slug">Slug (tự tạo nếu trống)</label>
+                <label class="admin-label" for="news-slug"><?= e($t('admin.slug_auto')) ?></label>
                 <input type="text" id="news-slug" name="slug" maxlength="255"
                     value="<?= e($news?->slug ?? '') ?>" class="admin-input" aria-describedby="news-slug-message">
                 <p id="news-slug-message" class="admin-field-error" data-slug-message aria-live="polite" hidden></p>
             </div>
 
             <div>
-                <label class="admin-label" for="news-published-at">Ngày đăng</label>
+                <label class="admin-label" for="news-published-at"><?= e($t('admin.published_date')) ?></label>
                 <input type="date" id="news-published-at" name="published_at" value="<?= e($publishedDate) ?>" class="admin-input">
             </div>
 
             <div>
-                <label class="admin-label">Địa điểm</label>
-                <input type="text" name="location" placeholder="VD: TP Hồ Chí Minh" value="<?= e($isEdit ? $news->location : '') ?>" class="admin-input">
+                <label class="admin-label"><?= e($t('admin.location')) ?></label>
+                <input type="text" name="location" placeholder="<?= e($t('admin.location_example')) ?>" value="<?= e($isEdit ? $news->location : '') ?>" class="admin-input">
             </div>
         </div>
 
         <div>
-            <label for="news-category" class="admin-label">Danh mục tin tức</label>
+            <label for="news-category" class="admin-label"><?= e($t('admin.news_categories')) ?></label>
             <select id="news-category" name="category_id" class="admin-input">
-                <option value="">Chưa gán danh mục</option>
+                <option value=""><?= e($t('admin.no_category')) ?></option>
                 <?php
                 $selectedCategoryId = $news?->categoryId;
                 require VIEWS_PATH . '/admin/_components/category_options.php';
@@ -46,17 +46,17 @@ $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
         </div>
 
         <div>
-            <label class="admin-label">Mô tả ngắn</label>
+            <label class="admin-label"><?= e($t('admin.short_description')) ?></label>
                 <textarea name="description" rows="3" class="admin-input"><?= e($isEdit ? $news->description : '') ?></textarea>
         </div>
 
         <div>
-            <label class="admin-label">Nội dung chi tiết</label>
+            <label class="admin-label"><?= e($t('admin.article_body')) ?></label>
             <textarea name="content" rows="6" data-rich-text class="admin-input"><?= e($isEdit ? $news->content : '') ?></textarea>
         </div>
 
         <?php
-        $pickerLabel = 'Ảnh đại diện';
+        $pickerLabel = $t('admin.cover_image');
         $pickerFileName = 'image_file';
         $pickerHiddenName = 'image';
         $pickerValue = $isEdit ? $news->image : '';
@@ -64,7 +64,7 @@ $publishedDate = $isEdit ? ($news->getPublishedDate() ?? '') : date('Y-m-d');
         ?>
 
         <?php
-        $submitLabel = $isEdit ? 'Cập nhật' : 'Lưu bài viết';
+        $submitLabel = $isEdit ? $t('admin.update') : $t('admin.save_article');
         $cancelUrl = APP_URL . '/admin/news';
         require VIEWS_PATH . '/admin/_components/form_actions.php';
         ?>

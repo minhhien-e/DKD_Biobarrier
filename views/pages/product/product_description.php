@@ -1,6 +1,6 @@
 <?php
 /** @var Product $product */
-$headingText = 'Mô tả sản phẩm';
+$headingText = $t('product.description');
 $dividerWidth = 'w-36';
 ?>
 <div class="product-desc-wrap" data-expandable>
@@ -13,8 +13,9 @@ $dividerWidth = 'w-36';
     </div>
     <div class="product-desc-actions flex justify-center">
         <button type="button" data-expandable-btn aria-expanded="false"
+            data-expand-label="<?= e($t('product.read_more')) ?>" data-collapse-label="<?= e($t('product.read_less')) ?>"
             class="btn btn-rounded-partial btn-with-icon product-desc-toggle">
-            <span data-expandable-label>Xem thêm bài viết</span>
+            <span data-expandable-label><?= e($t('product.read_more')) ?></span>
             <span class="btn-icon-circle product-desc-arrow" aria-hidden="true">
                 <img src="<?= IMAGES_URL ?>/icons/arrow.svg" alt="" width="16" height="16">
             </span>

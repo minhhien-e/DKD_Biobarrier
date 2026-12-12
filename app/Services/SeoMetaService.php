@@ -62,14 +62,19 @@ class SeoMetaService implements SeoMetaServiceInterface
         foreach ($limits as $field => $limit) {
             $value = $input[$field] ?? '';
             if (!is_string($value) || mb_strlen(trim($value), 'UTF-8') > $limit) {
-                throw new ValidationException('Metadata không hợp lệ.', [$field => "Tối đa {$limit} ký tự."]);
+                throw new ValidationException(Translator::translate('validation.invalid_metadata'), [
+                    $field => Translator::translate('validation.max_length', ['limit' => $limit]),
+                ]);
             }
             $data[$field] = trim($value);
         }
 
-        foreach (['canonical_url' => 'URL chuẩn', 'og_image' => 'Ảnh chia sẻ'] as $field => $label) {
+        foreach (['canonical_url' => 'admin.seo_canonical', 'og_image' => 'admin.seo_share_image'] as $field => $labelKey) {
             if ($data[$field] !== '' && seo_absolute_url($data[$field], allowFragment: $field !== 'canonical_url') === null) {
-                throw new ValidationException($label . ' không hợp lệ.', [$field => 'Nhập URL hợp lệ.']);
+                throw new ValidationException(
+                    Translator::translate('feedback.invalid_field', ['field' => Translator::translate($labelKey)]),
+                    [$field => Translator::translate('validation.valid_url')]
+                );
             }
         }
 

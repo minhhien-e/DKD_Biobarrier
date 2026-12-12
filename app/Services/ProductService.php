@@ -6,47 +6,52 @@ class ProductService implements ProductServiceInterface
     {
     }
 
-    public function getAllProducts(): array
+    public function getAllProducts(string $language = RequestLanguage::DEFAULT): array
     {
-        return $this->productRepository->findAll();
+        return $this->productRepository->findAll(language: $language);
     }
 
-    public function searchCatalog(string $term): array
+    public function searchCatalog(string $term, string $language = RequestLanguage::DEFAULT): array
     {
-        return $term === '' ? $this->getAllProducts() : $this->productRepository->searchCatalog($term);
+        return $term === '' ? $this->getAllProducts($language) : $this->productRepository->searchCatalog($term, $language);
     }
 
     public function getProductById(int $id): Product
     {
         $product = $this->productRepository->findById($id);
         if ($product === null) {
-            throw new NotFoundException('Sản phẩm', $id);
+            throw new NotFoundException(Translator::translate('admin.products'), $id);
         }
         return $product;
     }
 
-    public function getProductBySlug(string $slug): Product
+    public function getProductBySlug(string $slug, string $language = RequestLanguage::DEFAULT): Product
     {
-        $product = $this->productRepository->findBySlug($slug);
+        $product = $this->findProductBySlug($slug, $language);
         if ($product === null) {
-            throw new NotFoundException('Sản phẩm', $slug);
+            throw new NotFoundException(Translator::translate('admin.products'), $slug);
         }
         return $product;
     }
 
-    public function getProductsByCategoryId(int $categoryId, ?int $limit = null): array
+    public function findProductBySlug(string $slug, string $language): ?Product
     {
-        return $this->productRepository->findByCategoryId($categoryId, $limit);
+        return $this->productRepository->findBySlug($slug, $language);
+    }
+
+    public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array
+    {
+        return $this->productRepository->findByCategoryId($categoryId, $limit, $language);
     }
 
     public function getRelatedProducts(Product $product, int $limit = 3): array
     {
         if ($limit >= 0) {
-            return $this->productRepository->findExcludingId($product->id, $limit);
+            return $this->productRepository->findExcludingId($product->id, $limit, $product->languageCode);
         }
 
         $related = array_filter(
-            $this->productRepository->findAll(),
+            $this->productRepository->findAll(language: $product->languageCode),
             fn(Product $item) => $item->id !== $product->id
         );
         return array_slice($related, 0, $limit);

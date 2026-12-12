@@ -24,12 +24,12 @@ abstract class BaseTreePdoRepository extends BasePdoRepository
                 ->fetchAll(PDO::FETCH_KEY_PAIR);
 
             if (!array_key_exists($parentId, $parents)) {
-                throw new ValidationException('Danh mục cha không tồn tại.', ['parent_id' => 'Hãy chọn một danh mục hiện có.']);
+                throw new ValidationException(Translator::translate('validation.parent_missing'), ['parent_id' => Translator::translate('validation.choose_category')]);
             }
 
             while ($parentId !== null) {
                 if ($parentId === $categoryId || !array_key_exists($parentId, $parents)) {
-                    $message = 'Không thể chọn chính danh mục này hoặc danh mục con làm danh mục cha.';
+                    $message = Translator::translate('validation.parent_cycle');
                     throw new ValidationException($message, ['parent_id' => $message]);
                 }
 

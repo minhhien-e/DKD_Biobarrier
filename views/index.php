@@ -11,7 +11,7 @@ $js = $js ?? [];
 $content = $content ?? '';
 ?>
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="<?= e($htmlLanguage ?? 'vi') ?>">
 
 <head>
     <meta charset="UTF-8">

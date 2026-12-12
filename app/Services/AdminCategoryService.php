@@ -7,8 +7,24 @@ class AdminCategoryService
         private NewsCategoryRepository $news,
         private AdminCategorySlugService $slugs,
         private ImageUploader $uploads,
-        private AdminSeoEditor $seoEditor
+        private AdminSeoEditor $seoEditor,
+        private LanguageService $languages,
+        private CategoryServiceInterface $categoryService,
+        private NewsCategoryService $newsCategoryService
     ) {
+    }
+
+    public function formData(Category|NewsCategory|null $category, bool $newsCategory = false): array
+    {
+        $type = $newsCategory ? SeoSchemaType::NewsCategory : SeoSchemaType::Category;
+
+        return [
+            'category' => $category,
+            'categoryTree' => $newsCategory
+                ? $this->newsCategoryService->getCategoryTree()
+                : $this->categoryService->getCategoryTree(),
+            ...($category === null ? [] : $this->seoEditor->viewData($type, (string) $category->id, $category)),
+        ];
     }
 
     public function saveForm(array $input, array $files, ?int $id = null, bool $newsCategory = false): void
@@ -16,22 +32,24 @@ class AdminCategoryService
         $repository = $newsCategory ? $this->news : $this->products;
         $existing = $id === null ? null : $repository->findById($id);
         if ($id !== null && $existing === null) {
-            throw new NotFoundException($newsCategory ? 'Danh mục tin tức' : 'Danh mục sản phẩm', $id);
+            throw new NotFoundException($newsCategory ? Translator::translate('admin.news_categories') : Translator::translate('admin.categories'), $id);
         }
 
         $name = $input['name'] ?? '';
-        $slug = $this->slugs->validatedSlug($name, $input['slug'] ?? '', $id, $newsCategory);
+        $language = $this->languages->forContent($input, $existing?->languageCode);
+        $slug = $this->slugs->validatedSlug($name, $input['slug'] ?? '', $id, $newsCategory, $language);
         $parent = $input['parent_id'] ?? $existing?->parentId ?? '';
         $parentId = $parent === '' ? null : filter_var($parent, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($parentId === false) {
-            throw new ValidationException('Danh mục cha không hợp lệ.', ['parent_id' => 'Hãy chọn một danh mục hiện có.']);
+            throw new ValidationException(Translator::translate('validation.parent_invalid'), ['parent_id' => Translator::translate('validation.choose_category')]);
         }
 
         try {
-            $this->uploads->withRollback(function () use ($repository, $input, $files, $existing, $id, $newsCategory, $name, $slug, $parentId): void {
+            $this->uploads->withRollback(function () use ($repository, $input, $files, $existing, $id, $newsCategory, $name, $slug, $parentId, $language): void {
                 $data = [
                     'name' => trim($name),
                     'slug' => $slug,
+                    'language_code' => $language,
                     'parent_id' => $parentId,
                     'description' => trim((string) ($input['description'] ?? '')),
                     'image' => $this->uploads->uploadOrKeep($files['image_file'] ?? null, $input['image'] ?? $existing?->image ?? ''),
@@ -47,7 +65,8 @@ class AdminCategoryService
             if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
                 throw $exception;
             }
-            throw new ValidationException(AdminCategorySlugService::CONFLICT, ['slug' => AdminCategorySlugService::CONFLICT]);
+            $message = Translator::translate(AdminCategorySlugService::CONFLICT);
+            throw new ValidationException($message, ['slug' => $message]);
         }
     }
 }

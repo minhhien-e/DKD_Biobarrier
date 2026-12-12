@@ -21,10 +21,10 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
 <div class="w-full">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 text-sm">
         <span class="text-paragraph">
-            Cập nhật gần nhất: <strong class="text-dark"><?= e($sectionData['updated_at']) ?></strong>
+            <?= e($t('admin.updated_at_label')) ?> <strong class="text-dark"><?= e($sectionData['updated_at']) ?></strong>
         </span>
         <a href="<?= e($previewUrl) ?>" target="_blank" class="admin-btn-ghost text-xs px-3.5 py-1.5 no-underline">
-            Xem trước trên website ↗
+            <?= e($t('admin.preview_website')) ?>
         </a>
     </div>
 
@@ -42,12 +42,12 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
 
             <div class="flex items-center justify-between p-4 rounded-xl bg-surface/60 border border-border">
                 <div>
-                    <p class="m-0 text-sm font-semibold text-dark">Trạng thái hiển thị trên website</p>
-                    <p class="m-0 text-xs text-paragraph">Tắt nếu bạn muốn tạm ẩn mục này khỏi giao diện người dùng.</p>
+                    <p class="m-0 text-sm font-semibold text-dark"><?= e($t('admin.visibility')) ?></p>
+                    <p class="m-0 text-xs text-paragraph"><?= e($t('admin.visibility_hint')) ?></p>
                 </div>
                 <select name="is_visible" class="admin-input w-auto font-semibold">
-                    <option value="1" <?= $sectionData['is_visible'] === 1 ? 'selected' : '' ?>>Đang hiển thị</option>
-                    <option value="0" <?= $sectionData['is_visible'] === 0 ? 'selected' : '' ?>>Đang ẩn</option>
+                    <option value="1" <?= $sectionData['is_visible'] === 1 ? 'selected' : '' ?>><?= e($t('admin.visible')) ?></option>
+                    <option value="0" <?= $sectionData['is_visible'] === 0 ? 'selected' : '' ?>><?= e($t('admin.hidden')) ?></option>
                 </select>
             </div>
 
@@ -110,10 +110,10 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
                         <?php foreach ($listItems as $rowIdx => $row): ?>
                             <fieldset class="border border-border rounded-xl p-4 bg-surface/40 flex flex-col gap-3" data-meta-row>
                                 <legend class="px-2 text-xs font-bold uppercase text-secondary flex items-center gap-2">
-                                    <span data-row-label>Mục #<?= $rowIdx + 1 ?></span>
-                                    <button type="button" data-move-up title="Di chuyển lên" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↑</button>
-                                    <button type="button" data-move-down title="Di chuyển xuống" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↓</button>
-                                    <button type="button" data-remove-row class="px-2 py-0.5 text-[11px] rounded bg-red-100 text-red-700 border-0 cursor-pointer">Xóa</button>
+                                    <span data-row-label><?= e($t('admin.row', ['number' => $rowIdx + 1])) ?></span>
+                                    <button type="button" data-move-up title="<?= e($t('admin.move_up')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↑</button>
+                                    <button type="button" data-move-down title="<?= e($t('admin.move_down')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↓</button>
+                                    <button type="button" data-remove-row class="px-2 py-0.5 text-[11px] rounded bg-red-100 text-red-700 border-0 cursor-pointer"><?= e($t('admin.delete')) ?></button>
                                 </legend>
 
                                 <?php if (!empty($row['dynamicChildren'])): ?>
@@ -143,8 +143,8 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
                                         <div>
                                             <label class="admin-label text-xs"><?= e($subLabel) ?></label>
                                             <select name="<?= e($fieldName) ?>" class="admin-input w-auto">
-                                                <option value="1" <?= !empty($subVal) ? 'selected' : '' ?>>Có</option>
-                                                <option value="0" <?= empty($subVal) ? 'selected' : '' ?>>Không</option>
+                                                <option value="1" <?= !empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.yes')) ?></option>
+                                                <option value="0" <?= empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.no')) ?></option>
                                             </select>
                                         </div>
 
@@ -172,7 +172,7 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
 
                         <div>
                             <button type="button" data-add-row class="admin-btn-edit">
-                                + Thêm mục mới
+                                <?= e($t('admin.add_row')) ?>
                             </button>
                         </div>
                     </div>
@@ -180,9 +180,9 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
             <?php endforeach; ?>
 
             <?php
-            $submitLabel = 'Lưu thay đổi';
+            $submitLabel = $t('admin.save_changes');
             $cancelUrl = APP_URL . '/admin/contents';
-            $cancelLabel = 'Quay lại';
+            $cancelLabel = $t('admin.back');
             $trackUnsaved = true;
             require VIEWS_PATH . '/admin/_components/form_actions.php';
             ?>

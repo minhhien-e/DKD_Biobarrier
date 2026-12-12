@@ -131,6 +131,22 @@
     gap: 12px;
 }
 
+.header-language {
+    display: flex;
+    gap: 2px;
+    font-size: 0.75rem;
+}
+
+.header-language a {
+    padding: 4px;
+    color: var(--color-dark);
+}
+
+.header-language a[aria-current="true"] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
 .header-menu-toggle {
     width: 38px;
     height: 38px;

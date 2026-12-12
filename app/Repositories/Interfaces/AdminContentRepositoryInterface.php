@@ -9,5 +9,5 @@ interface AdminContentRepositoryInterface
 
     public function toggleVisibility(string $key): bool;
 
-    public function upsert(string $key, array $data): bool;
+    public function upsert(string $key, array $data, string $language = RequestLanguage::DEFAULT): bool;
 }

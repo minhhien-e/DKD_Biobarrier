@@ -19,6 +19,7 @@ class ContentSection
         public string $image = '',
         public array $meta = [],
         public bool $isVisible = true,
+        public string $languageCode = RequestLanguage::DEFAULT,
     ) {
         $this->paragraphs = array_map(
             static fn(mixed $paragraph): string => self::sanitizeRichText((string) $paragraph),

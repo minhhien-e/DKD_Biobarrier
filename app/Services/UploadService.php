@@ -8,7 +8,7 @@ class UploadService implements ImageUploader
     public function uploadOrKeep(?array $file, mixed $existing): string
     {
         if (!is_string($existing)) {
-            throw new ValidationException('Đường dẫn ảnh không hợp lệ.', ['image' => 'Giá trị ảnh phải là văn bản.']);
+            throw new ValidationException(Translator::translate('validation.image_path'), ['image' => Translator::translate('validation.image_text')]);
         }
         return $this->upload($file) ?? trim($existing);
     }
@@ -45,13 +45,13 @@ class UploadService implements ImageUploader
             return null;
         }
         if ($error !== UPLOAD_ERR_OK) {
-            throw new ValidationException('Không thể nhận ảnh tải lên.', ['image' => 'Kiểm tra dung lượng hoặc chọn lại tệp.']);
+            throw new ValidationException(Translator::translate('validation.receive_image'), ['image' => Translator::translate('validation.check_file')]);
         }
 
         if (($file['size'] ?? 0) > UPLOAD_MAX_BYTES) {
             $maxMegabytes = round(UPLOAD_MAX_BYTES / 1048576, 2);
-            throw new ValidationException("Ảnh vượt quá dung lượng tối đa {$maxMegabytes}MB.", [
-                'image' => 'Dung lượng ảnh vượt quá giới hạn cho phép.',
+            throw new ValidationException(Translator::translate('validation.image_too_large', ['size' => $maxMegabytes]), [
+                'image' => Translator::translate('validation.image_size'),
             ]);
         }
 
@@ -60,19 +60,19 @@ class UploadService implements ImageUploader
         if (!isset(UPLOAD_IMAGE_TYPES[$ext]) || !is_uploaded_file($source)
             || (new finfo(FILEINFO_MIME_TYPE))->file($source) !== UPLOAD_IMAGE_TYPES[$ext]) {
             throw new InvalidDataException(
-                'Định dạng ảnh không hợp lệ (chỉ hỗ trợ ' . implode(', ', array_keys(UPLOAD_IMAGE_TYPES)) . ').'
+                Translator::translate('validation.image_format', ['types' => implode(', ', array_keys(UPLOAD_IMAGE_TYPES))])
             );
         }
 
         if (!is_dir(UPLOAD_PATH) && !mkdir(UPLOAD_PATH, 0775, true) && !is_dir(UPLOAD_PATH)) {
-            throw new InvalidDataException('Không thể tạo thư mục lưu ảnh.');
+            throw new InvalidDataException(Translator::translate('validation.create_image_directory'));
         }
 
         $filename = date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $target = UPLOAD_PATH . '/' . $filename;
 
         if (!move_uploaded_file($source, $target)) {
-            throw new InvalidDataException('Không thể lưu file tải lên.');
+            throw new InvalidDataException(Translator::translate('validation.save_image'));
         }
 
         if ($this->pendingFiles !== null) {

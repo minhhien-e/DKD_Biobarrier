@@ -2,6 +2,10 @@
 // 2. Xem trước ảnh ngay lập tức & kiểm tra định dạng / 5MB
 // ========================================================
 
+const adminMessages = JSON.parse(document.querySelector('[data-admin-messages]')?.dataset.adminMessages || '{}');
+const adminMessage = (key, parameters = {}) =>
+    (adminMessages[key] || key).replace(/\{(\w+)\}/g, (tag, name) => parameters[name] ?? tag);
+
 document.addEventListener('DOMContentLoaded', () => {
     if (!window.tinymce) return;
 
@@ -29,7 +33,7 @@ function showProblemDetails(form, problem) {
     const formError = document.createElement('div');
     formError.dataset.formError = 'true';
     formError.className = 'admin-form-error';
-    formError.textContent = problem.detail || 'Dữ liệu không hợp lệ.';
+    formError.textContent = problem.detail || adminMessage('invalid_data');
     form.prepend(formError);
 
     Object.entries(problem.errors || {}).forEach(([field, message]) => {
@@ -69,7 +73,7 @@ document.addEventListener('submit', async (event) => {
 
         window.location.assign(response.url);
     } catch (error) {
-        showProblemDetails(form, { detail: 'Không thể kết nối đến máy chủ.' });
+        showProblemDetails(form, { detail: adminMessage('network') });
     } finally {
         if (submit) submit.disabled = false;
     }
@@ -127,13 +131,13 @@ document.querySelectorAll('[data-slug-check]').forEach((form) => {
                     slug.value = result.slug;
                     showError(result.error || '');
                 } else if (response.status === 422) {
-                    showError(result.errors?.slug || result.errors?.[sourceField] || result.detail || 'Slug không hợp lệ.');
+                    showError(result.errors?.slug || result.errors?.[sourceField] || result.detail || adminMessage('slug_invalid'));
                 } else {
-                    showError('Chưa kiểm tra được slug. Server sẽ kiểm tra khi lưu.', false);
+                    showError(adminMessage('slug_unavailable'), false);
                 }
             })
             .catch(() => {
-                if (requestId === revision) showError('Chưa kiểm tra được slug. Server sẽ kiểm tra khi lưu.', false);
+                if (requestId === revision) showError(adminMessage('slug_unavailable'), false);
             })
             .finally(() => {
                 if (requestId === revision) pending = null;
@@ -186,7 +190,7 @@ document.addEventListener('change', (e) => {
 
     if (file.type && !input.accept.split(',').includes(file.type)) {
         if (errorEl) {
-            errorEl.textContent = 'Định dạng ảnh không được hỗ trợ.';
+            errorEl.textContent = adminMessage('image_format');
             errorEl.classList.remove('hidden');
         }
         input.value = '';
@@ -195,7 +199,7 @@ document.addEventListener('change', (e) => {
 
     if (file.size > Number(input.dataset.imageMaxBytes)) {
         if (errorEl) {
-            errorEl.textContent = 'Dung lượng ảnh vượt quá giới hạn.';
+            errorEl.textContent = adminMessage('image_size');
             errorEl.classList.remove('hidden');
         }
         input.value = '';
@@ -223,7 +227,7 @@ document.addEventListener('click', (e) => {
         if (!row || !list) return;
         const rows = list.querySelectorAll(':scope > [data-meta-row]');
         if (rows.length <= 1) {
-            alert('Cần giữ lại ít nhất 1 mục.');
+            alert(adminMessage('keep_row'));
             return;
         }
         row.remove();
@@ -291,7 +295,7 @@ function reindexMetaList(list) {
     const rows = list.querySelectorAll(':scope > [data-meta-row]');
     rows.forEach((row, idx) => {
         const label = row.querySelector('[data-row-label]');
-        if (label) label.textContent = 'Mục #' + (idx + 1);
+        if (label) label.textContent = adminMessage('row', { number: idx + 1 });
 
         row.querySelectorAll('[name]').forEach((el) => {
             el.name = el.name.replace(nameRegex, '$1[' + listKey + '][' + idx + ']');
@@ -315,7 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const backBtn = form.querySelector('[data-back-btn]');
     backBtn?.addEventListener('click', (e) => {
-        if (isFormDirty && !confirm('Bạn có thay đổi chưa được lưu. Bạn có chắc chắn muốn quay lại không?')) {
+        if (isFormDirty && !confirm(adminMessage('unsaved_leave'))) {
             e.preventDefault();
         }
     });
@@ -376,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const selected = getSelected();
         if (!selected.length || !deleteUrl || !entity) return;
 
-        if (!window.confirm(`Bạn có chắc muốn xóa ${selected.length} mục đã chọn?`)) {
+        if (!window.confirm(adminMessage('confirm_delete', { count: selected.length }))) {
             return;
         }
 
@@ -395,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const data = await res.json();
             if (!res.ok || !data.ok) {
-                throw new Error(data.message || 'Xóa hàng loạt thất bại.');
+                throw new Error(data.message || adminMessage('delete_failed'));
             }
 
             selected.forEach((cb) => cb.closest('tr')?.remove());
@@ -405,7 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             syncUi();
         } catch (err) {
-            window.alert(err.message || 'Lỗi kết nối khi xóa dữ liệu.');
+            window.alert(err.message || adminMessage('delete_network'));
         } finally {
             deleteBtn.disabled = false;
         }

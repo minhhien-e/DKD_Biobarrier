@@ -2,7 +2,7 @@
 /**
  * Trang danh sách sản phẩm (/san-pham và /cham-soc-da/{slug}).
  * @var string $heading
- * @var array $breadcrumbs
+ * @var list<BreadcrumbItem> $breadcrumbs
  * @var Product[] $products
  */
 ?>
@@ -14,7 +14,7 @@
     </h1>
 
     <?php if (!empty($subcategories)): ?>
-        <nav aria-label="Danh mục con" class="mb-8">
+        <nav aria-label="<?= e($t('product.catalog.subcategories')) ?>" class="mb-8">
             <ul class="flex flex-wrap gap-3">
                 <?php foreach ($subcategories as $subcategory): ?>
                     <li>

@@ -23,9 +23,9 @@ class ExceptionHandler
         header('Content-Type: application/problem+json; charset=UTF-8');
         echo json_encode([
             'type' => 'https://dkdbiobarrier.com/problems/internal-error',
-            'title' => 'Lỗi hệ thống',
+            'title' => Translator::translate('feedback.server_title'),
             'status' => 500,
-            'detail' => 'Đã xảy ra lỗi khi xử lý yêu cầu.',
+            'detail' => Translator::translate('feedback.server_detail'),
             'instance' => (string) ($_SERVER['REQUEST_URI'] ?? ''),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

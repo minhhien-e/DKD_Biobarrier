@@ -17,16 +17,16 @@ $editorJsonLd = $hasSavedJsonLd
     : ($hasGeneratedJsonLd ? $generatedJsonLd : '');
 $hasDraft = isset($jsonLdDraft);
 $schemaState = match (true) {
-    ($jsonLdIsActive ?? null) === false => 'Đang tắt',
-    $hasSavedJsonLd => 'Bản tùy chỉnh',
-    $hasGeneratedJsonLd => 'Tự động',
-    default => 'Chưa thiết lập',
+    ($jsonLdIsActive ?? null) === false => $t('admin.seo_off'),
+    $hasSavedJsonLd => $t('admin.seo_json_custom'),
+    $hasGeneratedJsonLd => $t('admin.seo_auto'),
+    default => $t('admin.seo_json_unset'),
 };
 $schemaDescription = match (true) {
-    ($jsonLdIsActive ?? null) === false => 'Bản JSON-LD đã lưu đang tắt trên website.',
-    $hasSavedJsonLd => 'Website đang dùng bản JSON-LD đã lưu.',
-    $hasGeneratedJsonLd => 'Website tự tạo JSON-LD từ thông tin đã lưu.',
-    default => 'Chưa có JSON-LD cho mục này.',
+    ($jsonLdIsActive ?? null) === false => $t('admin.seo_json_saved_disabled'),
+    $hasSavedJsonLd => $t('admin.seo_json_using_saved'),
+    $hasGeneratedJsonLd => $t('admin.seo_json_using_auto'),
+    default => $t('admin.seo_json_none'),
 };
 ?>
 <section class="admin-card admin-schema-editor" data-json-ld-editor <?= $hasDraft ? 'data-json-ld-draft' : '' ?>>
@@ -36,20 +36,20 @@ $schemaDescription = match (true) {
             <p><?= e($schemaDescription) ?></p>
         </div>
         <span class="admin-schema-state" data-json-ld-state <?= $hasDraft ? 'data-draft' : '' ?>>
-            <?= e($hasDraft ? 'Bản nháp chưa lưu' : $schemaState) ?>
+            <?= e($hasDraft ? $t('admin.seo_json_draft') : $schemaState) ?>
         </span>
     </header>
 
     <div class="admin-schema-body">
         <textarea name="<?= e($jsonLdFieldName ?? 'json_ld') ?>" rows="9"
-            data-json-ld-value class="admin-input admin-schema-input" aria-label="Mã JSON-LD"
+            data-json-ld-value class="admin-input admin-schema-input" aria-label="<?= e($t('admin.seo_json_code')) ?>"
             spellcheck="false" autocapitalize="off" autocomplete="off"><?= e($jsonLdDraft ?? $editorJsonLd) ?></textarea>
     </div>
     <p data-json-ld-status role="status" class="admin-schema-feedback" hidden></p>
 
     <?php if ($hasGeneratedJsonLd): ?>
         <details class="admin-seo-advanced admin-seo-template">
-            <summary>Xem mẫu JSON-LD tự sinh</summary>
+            <summary><?= e($t('admin.seo_json_example')) ?></summary>
             <pre><?= e($generatedJsonLd) ?></pre>
         </details>
     <?php endif; ?>
@@ -58,13 +58,13 @@ $schemaDescription = match (true) {
         <footer class="admin-schema-footer">
             <?php if ($hasGeneratedJsonLd): ?>
                 <button type="button" data-json-ld-generate="<?= e($generatedJsonLd) ?>"
-                    class="admin-btn-ghost">Tạo từ dữ liệu đã lưu</button>
+                    class="admin-btn-ghost"><?= e($t('admin.seo_json_generate')) ?></button>
             <?php endif; ?>
             <?php if (isset($jsonLdSubmitLabel)): ?>
                 <button type="submit" data-json-ld-save class="admin-btn-primary" <?= $hasDraft ? '' : 'disabled' ?>><?= e($jsonLdSubmitLabel) ?></button>
                 <?php if ($hasSavedJsonLd && $hasGeneratedJsonLd): ?>
                     <button type="submit" name="schema_mode" value="auto" data-json-ld-auto class="admin-btn-ghost">
-                        Dùng schema tự động
+                        <?= e($t('admin.seo_json_use_auto')) ?>
                     </button>
                 <?php endif; ?>
             <?php endif; ?>

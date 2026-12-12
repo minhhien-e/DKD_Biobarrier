@@ -26,7 +26,7 @@ class ReviewService implements ReviewServiceInterface
     {
         $review = $this->reviewRepository->findById($id);
         if ($review === null) {
-            throw new NotFoundException('Đánh giá', $id);
+            throw new NotFoundException(Translator::translate('admin.reviews'), $id);
         }
         return $review;
     }

@@ -12,6 +12,23 @@ USE `dkd_biobarrier`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `languages`;
+CREATE TABLE IF NOT EXISTS `languages` (
+    `code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `name` VARCHAR(100) NOT NULL,
+    `locale` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PRIMARY KEY (`code`),
+    CONSTRAINT `chk_languages_code` CHECK (REGEXP_LIKE(`code`, '^[a-z]{2,3}(-[a-z0-9]{2,8})*$', 'c')),
+    CONSTRAINT `chk_languages_locale` CHECK (REGEXP_LIKE(`locale`, '^[a-z]{2,3}([-_][a-zA-Z0-9]{2,8})*$', 'c')),
+    CONSTRAINT `chk_languages_name` CHECK (CHAR_LENGTH(TRIM(`name`)) > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `languages` (`code`, `name`, `locale`) VALUES
+    ('vi', 'Tiếng Việt', 'vi_VN'),
+    ('en', 'English', 'en_US'),
+    ('ja', '日本語', 'ja_JP');
+
+
 -- ========================================================
 -- 1. BẢNG CATEGORIES (Danh mục chăm sóc da / sản phẩm)
 -- ========================================================
@@ -21,14 +38,16 @@ CREATE TABLE `categories` (
     `parent_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
+    `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `description` TEXT NOT NULL,
     `short_description` VARCHAR(500) NOT NULL DEFAULT '',
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_categories_slug` (`slug`),
+    UNIQUE KEY `uq_categories_language_slug` (`language_code`, `slug`),
     KEY `idx_categories_parent_id` (`parent_id`),
-    CONSTRAINT `fk_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `image`) VALUES
@@ -45,6 +64,7 @@ CREATE TABLE `products` (
     `category_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
+    `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `sku` VARCHAR(100) NOT NULL DEFAULT '',
     `short_description` TEXT NOT NULL,
     `description` TEXT NOT NULL,
@@ -55,9 +75,10 @@ CREATE TABLE `products` (
     `gallery` JSON NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_products_slug` (`slug`),
+    UNIQUE KEY `uq_products_language_slug` (`language_code`, `slug`),
     KEY `idx_products_category_id` (`category_id`),
-    CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_products_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `products` (`id`, `category_id`, `name`, `slug`, `sku`, `short_description`, `description`, `image`, `price`, `is_new`, `is_hot`, `gallery`) VALUES
@@ -76,13 +97,15 @@ CREATE TABLE `news_categories` (
     `parent_id` INT UNSIGNED NULL,
     `name` VARCHAR(255) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
+    `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `description` TEXT NOT NULL,
     `image` VARCHAR(500) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_news_categories_slug` (`slug`),
+    UNIQUE KEY `uq_news_categories_language_slug` (`language_code`, `slug`),
     KEY `idx_news_categories_parent_id` (`parent_id`),
-    CONSTRAINT `fk_news_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_news_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_news_categories_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `news` (
@@ -90,6 +113,7 @@ CREATE TABLE `news` (
     `category_id` INT UNSIGNED NULL,
     `title` VARCHAR(500) NOT NULL,
     `slug` VARCHAR(255) NOT NULL,
+    `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `description` TEXT NOT NULL,
     `content` LONGTEXT NOT NULL,
     `image` VARCHAR(500) NOT NULL DEFAULT '',
@@ -97,9 +121,10 @@ CREATE TABLE `news` (
     `location` VARCHAR(150) NOT NULL DEFAULT '',
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_news_slug` (`slug`),
+    UNIQUE KEY `uq_news_language_slug` (`language_code`, `slug`),
     KEY `idx_news_category_id` (`category_id`),
-    CONSTRAINT `fk_news_article_category` FOREIGN KEY (`category_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_news_article_category` FOREIGN KEY (`category_id`) REFERENCES `news_categories` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_news_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `news` (`id`, `title`, `slug`, `description`, `content`, `image`, `published_at`, `location`) VALUES
@@ -140,6 +165,7 @@ DROP TABLE IF EXISTS `site_contents`;
 CREATE TABLE `site_contents` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `section_key` VARCHAR(100) NOT NULL,
+    `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `subtitle` VARCHAR(255) NOT NULL DEFAULT '',
     `paragraphs` JSON NULL,
@@ -149,7 +175,8 @@ CREATE TABLE `site_contents` (
     `is_visible` TINYINT(1) NOT NULL DEFAULT 1,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_site_contents_key` (`section_key`)
+    UNIQUE KEY `uq_site_contents_language_key` (`language_code`, `section_key`),
+    CONSTRAINT `fk_site_contents_language` FOREIGN KEY (`language_code`) REFERENCES `languages` (`code`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`) VALUES

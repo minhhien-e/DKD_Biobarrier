@@ -20,7 +20,9 @@ class SchemaPageBuilder implements SchemaBuilder
         $path = $page['path'] ?? '/' . ltrim($targetKey, '/');
         $label = $page['label'] ?? ucwords(str_replace('-', ' ', basename($path)));
         $section = $page['section'] ?? $targetKey . '_schema';
-        $settings = $this->contentService->getSection($section);
+        $code = RequestLanguage::current();
+        $language = RequestLanguage::htmlCode($code);
+        $settings = $this->contentService->getSection($section, $code);
         $settings = $settings?->isVisible ? $settings : null;
         $siteSettings = $section === ContentSchema::HOME_SCHEMA_KEY
             ? $settings
@@ -29,15 +31,13 @@ class SchemaPageBuilder implements SchemaBuilder
         $pageMeta = (array) $settings?->getMeta('webpage', []);
         $seo = $this->seoMetaService->findByPageKey($targetKey);
         $content = isset($page['imageSection']) ? $this->contentService->getSection($page['imageSection']) : null;
-        $siteUrl = rtrim(APP_URL, '/') . '/';
-        $url = seo_absolute_url($seo?->canonicalUrl ?? '', allowFragment: false) ?? rtrim(APP_URL, '/') . $path;
+        $siteUrl = public_url();
+        $url = seo_absolute_url($seo?->canonicalUrl ?? '', allowFragment: false) ?? public_url($path);
         $image = seo_absolute_url((string) ($pageMeta['primaryImageUrl'] ?? ''))
             ?? seo_absolute_url($seo?->ogImage ?? '')
             ?? seo_absolute_url($content?->image ?? '');
         $description = trim((string) ($pageMeta['description'] ?? '')) ?: trim($seo?->description ?? '');
-        $language = trim((string) $settings?->getMeta('inLanguage', ''))
-            ?: (trim((string) $siteSettings?->getMeta('inLanguage', '')) ?: 'vi-VN');
-        [$website, $organization] = $this->siteNodes($siteSettings, $siteUrl);
+        [$website, $organization] = $this->siteNodes($siteSettings, $siteUrl, $language);
 
         return array_filter([
             '@context' => 'https://schema.org',
@@ -52,29 +52,11 @@ class SchemaPageBuilder implements SchemaBuilder
             'publisher' => ['@id' => $organization['@id']],
             'datePublished' => $this->date((string) ($pageMeta['datePublished'] ?? '')),
             'dateModified' => $this->date((string) ($pageMeta['dateModified'] ?? '')),
-            'breadcrumb' => $this->breadcrumb($siteUrl, $url, $label),
             'primaryImageOfPage' => $image === null ? null : ['@type' => 'ImageObject', 'url' => $image],
         ], static fn($value): bool => $value !== null && $value !== '');
     }
 
-    private function breadcrumb(string $siteUrl, string $url, string $label): ?array
-    {
-        if (rtrim($url, '/') === rtrim($siteUrl, '/')) {
-            return null;
-        }
-
-        return [
-            '@type' => 'BreadcrumbList',
-            '@id' => $url . '#breadcrumb',
-            'itemListElement' => [
-                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trang chủ', 'item' => $siteUrl],
-                ['@type' => 'ListItem', 'position' => 2, 'name' => $label, 'item' => $url],
-            ],
-        ];
-    }
-
-    /** @return array{0: array, 1: array} */
-    private function siteNodes(?ContentSection $settings, string $siteUrl): array
+    private function siteNodes(?ContentSection $settings, string $siteUrl, string $language): array
     {
         $company = $this->contentService->getSection('company_information');
         $website = (array) $settings?->getMeta('website', []);
@@ -94,7 +76,7 @@ class SchemaPageBuilder implements SchemaBuilder
                 'url' => $siteUrl,
                 'name' => trim((string) ($website['name'] ?? '')) ?: APP_NAME,
                 'alternateName' => trim((string) ($website['alternateName'] ?? '')) ?: trim((string) $company?->getMeta('alternateName', '')),
-                'inLanguage' => trim((string) $settings?->getMeta('inLanguage', '')) ?: 'vi-VN',
+                'inLanguage' => $language,
                 'publisher' => ['@id' => $organizationId],
             ], $keepValue),
             array_filter([

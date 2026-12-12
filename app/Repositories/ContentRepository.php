@@ -9,11 +9,9 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
         $this->pdo = $pdo;
     }
 
-    public function getByKey(string $key): ?ContentSection
+    public function getByKey(string $key, string $language = RequestLanguage::DEFAULT): ?ContentSection
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM `site_contents` WHERE section_key = :key LIMIT 1');
-        $stmt->execute([':key' => $key]);
-        $row = $stmt->fetch();
+        $row = $this->findRawByKey($key, $language);
 
         return $row ? $this->hydrate($row) : null;
     }
@@ -21,22 +19,23 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
     /** @return array<int, array<string, mixed>> */
     public function findAllRaw(string $searchTerm = '', array $labels = []): array
     {
-        if ($searchTerm === '') {
-            return $this->pdo->query('SELECT * FROM `site_contents` ORDER BY id ASC')->fetchAll();
-        }
-
-        $pattern = SqlLike::contains($searchTerm);
-        $sql = 'SELECT * FROM `site_contents` WHERE ' . SqlLike::match('title');
-        $params = [$pattern];
-        if ($labels !== []) {
-            $cases = [];
-            foreach ($labels as $key => $label) {
-                $cases[] = 'WHEN ? THEN ?';
-                $params[] = $key;
-                $params[] = $label;
-            }
-            $sql .= ' OR ' . SqlLike::match('CASE section_key ' . implode(' ', $cases) . ' END');
+        $sql = 'SELECT * FROM `site_contents` WHERE language_code = ?';
+        $params = [RequestLanguage::DEFAULT];
+        if ($searchTerm !== '') {
+            $pattern = SqlLike::contains($searchTerm);
+            $sql .= ' AND (' . SqlLike::match('title');
             $params[] = $pattern;
+            if ($labels !== []) {
+                $cases = [];
+                foreach ($labels as $key => $label) {
+                    $cases[] = 'WHEN ? THEN ?';
+                    $params[] = $key;
+                    $params[] = $label;
+                }
+                $sql .= ' OR ' . SqlLike::match('CASE section_key ' . implode(' ', $cases) . ' END');
+                $params[] = $pattern;
+            }
+            $sql .= ')';
         }
         $statement = $this->pdo->prepare($sql . ' ORDER BY id ASC');
         $statement->execute($params);
@@ -45,10 +44,10 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
     }
 
     /** @return array<string, mixed>|null */
-    public function findRawByKey(string $key): ?array
+    public function findRawByKey(string $key, string $language = RequestLanguage::DEFAULT): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM `site_contents` WHERE section_key = :key LIMIT 1');
-        $stmt->execute([':key' => $key]);
+        $stmt = $this->pdo->prepare('SELECT * FROM `site_contents` WHERE language_code = :language AND section_key = :key');
+        $stmt->execute(['language' => $language, 'key' => $key]);
         $row = $stmt->fetch();
 
         return $row ?: null;
@@ -56,8 +55,9 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
 
     public function toggleVisibility(string $key): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE `site_contents` SET `is_visible` = IF(`is_visible` = 1, 0, 1) WHERE `section_key` = :key');
-        return $stmt->execute([':key' => $key]);
+        $stmt = $this->pdo->prepare('UPDATE `site_contents` SET `is_visible` = IF(`is_visible` = 1, 0, 1)
+            WHERE language_code = :language AND section_key = :key');
+        return $stmt->execute(['language' => RequestLanguage::DEFAULT, 'key' => $key]);
     }
 
     /**
@@ -65,10 +65,10 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
      *
      * @param array<string, mixed> $data
      */
-    public function upsert(string $key, array $data): bool
+    public function upsert(string $key, array $data, string $language = RequestLanguage::DEFAULT): bool
     {
-        $sql = 'INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
-                VALUES (:section_key, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
+        $sql = 'INSERT INTO `site_contents` (`section_key`, `language_code`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
+                VALUES (:section_key, :language, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
                 ON DUPLICATE KEY UPDATE
                     `title` = VALUES(`title`),
                     `subtitle` = VALUES(`subtitle`),
@@ -80,6 +80,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute([
             ':section_key' => $key,
+            ':language' => $language,
             ':title' => $data['title'] ?? '',
             ':subtitle' => $data['subtitle'] ?? '',
             ':paragraphs' => json_encode($data['paragraphs'] ?? [], JSON_UNESCAPED_UNICODE),
@@ -106,7 +107,8 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             paragraphs: is_array($paragraphs) ? $paragraphs : [],
             image: $this->resolveUrl($row['image'] ?? ''),
             meta: $meta,
-            isVisible: (int) ($row['is_visible'] ?? 1) === 1
+            isVisible: (int) ($row['is_visible'] ?? 1) === 1,
+            languageCode: (string) $row['language_code']
         );
     }
 

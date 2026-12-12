@@ -10,20 +10,20 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label">Tên khách hàng *</label>
+                <label class="admin-label"><?= e($t('admin.customer_name')) ?></label>
                 <input type="text" name="author" required value="<?= e($isEdit ? $review->author : '') ?>" class="admin-input">
             </div>
 
             <div>
-                <label class="admin-label">Loại khách hàng / Dịch vụ</label>
+                <label class="admin-label"><?= e($t('admin.customer_type')) ?></label>
                 <input type="text" name="customer_type" value="<?= e($isEdit ? $review->customer_type : '') ?>" class="admin-input">
             </div>
         </div>
 
         <label>
-            <span class="admin-label">Sản phẩm được đánh giá</span>
+            <span class="admin-label"><?= e($t('admin.review_product')) ?></span>
             <select name="product_id" class="admin-input">
-                <option value="">Đánh giá chung</option>
+                <option value=""><?= e($t('admin.general_review')) ?></option>
                 <?php foreach ($products as $product): ?>
                     <option value="<?= (int) $product->id ?>" <?= $selectedProductId === $product->id ? 'selected' : '' ?>>
                         <?= e($product->name) ?>
@@ -33,17 +33,17 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
         </label>
 
         <div>
-            <label class="admin-label">Số sao (1 - 5)</label>
+            <label class="admin-label"><?= e($t('admin.rating')) ?></label>
             <input type="number" name="rating" min="1" max="5" value="<?= (int) ($isEdit ? $review->rating : 5) ?>" class="admin-input w-32">
         </div>
 
         <div>
-            <label class="admin-label">Nội dung đánh giá *</label>
+            <label class="admin-label"><?= e($t('admin.review_body')) ?></label>
             <input type="text" name="content" required value="<?= e($isEdit ? $review->getContentText() : '') ?>" class="admin-input">
         </div>
 
         <?php
-        $pickerLabel = 'Ảnh đại diện (Avatar)';
+        $pickerLabel = $t('admin.avatar');
         $pickerFileName = 'avatar_file';
         $pickerHiddenName = 'avatar';
         $pickerValue = $isEdit ? $review->avatar : '';
@@ -51,7 +51,7 @@ $action = $isEdit ? APP_URL . '/admin/reviews/update/' . (int) $review->id : APP
         ?>
 
         <?php
-        $submitLabel = $isEdit ? 'Cập nhật' : 'Lưu đánh giá';
+        $submitLabel = $isEdit ? $t('admin.update') : $t('admin.save_review');
         $cancelUrl = APP_URL . '/admin/reviews' . ($selectedProductId !== null ? '?product_id=' . $selectedProductId : '');
         require VIEWS_PATH . '/admin/_components/form_actions.php';
         ?>

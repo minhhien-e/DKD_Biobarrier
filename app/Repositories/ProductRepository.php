@@ -12,52 +12,50 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
     protected function selectSql(): string
     {
         return 'SELECT products.*, categories.name AS category_name
-                FROM products LEFT JOIN categories ON categories.id = products.category_id';
+                FROM products LEFT JOIN categories
+                    ON categories.id = products.category_id AND categories.language_code = products.language_code';
     }
 
-    public function searchCatalog(string $term): array
+    public function searchCatalog(string $term, ?string $language = null): array
     {
         $condition = SqlLike::any(['products.name', 'products.short_description'], accentSensitive: true);
-        $stmt = $this->pdo->prepare($this->selectSql() . ' WHERE ' . $condition . ' ORDER BY products.id ASC');
         $pattern = SqlLike::contains($term);
-        $stmt->execute([$pattern, $pattern]);
+        $params = [$pattern, $pattern];
+        if ($language !== null) {
+            $condition = '(' . $condition . ') AND products.language_code = ?';
+            $params[] = $language;
+        }
 
-        return array_map($this->hydrate(...), $stmt->fetchAll());
+        return $this->findRows('WHERE ' . $condition, $params);
     }
 
-    public function findByCategoryId(int $categoryId, ?int $limit = null): array
+    public function findByCategoryId(int $categoryId, ?int $limit = null, ?string $language = null): array
     {
-        return $this->findProducts('WHERE products.category_id = :value', $categoryId, $limit);
+        return $this->findProducts('WHERE products.category_id = :value', $categoryId, $limit, $language);
     }
 
-    public function findExcludingId(?int $id, int $limit): array
+    public function findExcludingId(?int $id, int $limit, ?string $language = null): array
     {
         if ($limit <= 0) {
             return [];
         }
 
         if ($id === null) {
-            return $this->findAll($limit);
+            return $this->findAll($limit, $language);
         }
 
-        return $this->findProducts('WHERE products.id <> :value', $id, $limit);
+        return $this->findProducts('WHERE products.id <> :value', $id, $limit, $language);
     }
 
-    private function findProducts(string $where, int $value, ?int $limit): array
+    private function findProducts(string $where, int $value, ?int $limit, ?string $language): array
     {
-        $sql = $this->selectSql() . ' ' . $where . ' ORDER BY products.id ASC';
-        if ($limit !== null && $limit > 0) {
-            $sql .= ' LIMIT :limit';
+        $params = ['value' => $value];
+        if ($language !== null) {
+            $where .= ' AND products.language_code = :language';
+            $params['language'] = $language;
         }
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->bindValue(':value', $value, PDO::PARAM_INT);
-        if ($limit !== null && $limit > 0) {
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-        }
-
-        $stmt->execute();
-        return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
+        return $this->findRows($where, $params, $limit);
     }
 
     public function findById(int $id): ?Product
@@ -66,9 +64,9 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
         return $row === null ? null : $this->hydrate($row);
     }
 
-    public function findBySlug(string $slug): ?Product
+    public function findBySlug(string $slug, ?string $language = null): ?Product
     {
-        $row = $this->findRow('slug', $slug);
+        $row = $this->findRow('slug', $slug, $language);
         return $row === null ? null : $this->hydrate($row);
     }
 
@@ -100,7 +98,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             ? array_map(fn(string $img) => $this->resolveUrl($img), $rawGallery)
             : [];
 
-        return new Product(
+        $product = new Product(
             id: (int) $row['id'],
             categoryId: $row['category_id'] !== null ? (int) $row['category_id'] : null,
             name: (string) $row['name'],
@@ -109,11 +107,13 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             image: $this->resolveUrl($row['image'] ?? ''),
             price: (float) $row['price'],
             slug: (string) $row['slug'],
-            isNew: (bool) $row['is_new'],
-            isHot: (bool) $row['is_hot'],
+            badges: array_keys(array_filter(['hot' => (bool) $row['is_hot'], 'new' => (bool) $row['is_new']])),
             gallery: $gallery,
             categoryName: (string) ($row['category_name'] ?? ''),
             sku: (string) ($row['sku'] ?? '')
         );
+        $product->languageCode = (string) $row['language_code'];
+
+        return $product;
     }
 }

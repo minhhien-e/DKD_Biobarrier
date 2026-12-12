@@ -9,7 +9,7 @@ class SeoInspector
     public function check(SeoTarget $target): array
     {
         $url = parse_url($target->url, PHP_URL_PATH);
-        $path = normalize_request_path(is_string($url) ? $url : '/');
+        $path = RequestLanguage::routePath(normalize_request_path(is_string($url) ? $url : '/'));
         if ($target->entity instanceof NewsCategory) {
             $publicRoute = preg_match('#^/tin-tuc/danh-muc/[^/]+$#D', $path) === 1;
         } elseif ($target->entity instanceof News) {
@@ -21,7 +21,7 @@ class SeoInspector
             $publicRoute = $path === (ContentSchema::schemaPages()[$target->key]['path'] ?? null);
         }
         if (!$publicRoute) {
-            throw new ValidationException('URL không khớp với đường dẫn công khai của nội dung.');
+            throw new ValidationException(Translator::translate('validation.public_url_mismatch'));
         }
 
         $previousUri = $_SERVER['REQUEST_URI'] ?? null;
@@ -65,7 +65,8 @@ class SeoInspector
             'ogDescription' => trim($xpath->evaluate('string(//head/meta[@property="og:description"]/@content)')),
             'ogImage' => trim($xpath->evaluate('string(//head/meta[@property="og:image"]/@content)')),
             'schema' => $schema,
-            'categoryCollision' => $target->entity instanceof Product && $this->categories->findBySlug($target->entity->slug) !== null,
+            'categoryCollision' => $target->entity instanceof Product
+                && $this->categories->findBySlug($target->entity->slug, $target->entity->languageCode) !== null,
             'checkedAt' => date('d/m/Y H:i:s'),
         ];
     }

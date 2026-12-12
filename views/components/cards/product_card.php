@@ -4,18 +4,12 @@ $prodUrl = entity_url($product);
 ?>
 <article class="product-card group flex flex-col">
     <div class="relative w-full aspect-4/5 max-h-[500px] bg-surface overflow-hidden">
-        <?php if ($product->isHot || $product->isNew): ?>
+        <?php if ($product->badges !== []): ?>
             <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
-                <?php
-                if ($product->isHot) {
-                    $badge = 'BÁN CHẠY';
-                    require VIEWS_PATH . '/components/ui/badge.php';
-                }
-                if ($product->isNew) {
-                    $badge = 'MỚI';
-                    require VIEWS_PATH . '/components/ui/badge.php';
-                }
-                ?>
+                <?php foreach ($product->badges as $badgeCode): ?>
+                    <?php $badge = $t('product.badge.' . $badgeCode); ?>
+                    <?php require VIEWS_PATH . '/components/ui/badge.php'; ?>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
 
@@ -29,7 +23,7 @@ $prodUrl = entity_url($product);
         <div class="absolute inset-x-4 bottom-5 z-10 flex justify-center opacity-0 translate-y-3 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-300">
             <a href="<?= e($prodUrl) ?>"
                 class="btn btn-rounded gap-10 py-3 px-6 text-xs lg:text-sm font-semibold uppercase no-underline shadow-md">
-                <span>XEM SẢN PHẨM</span>
+                <span><?= e($t('product.view')) ?></span>
                 <img src="<?= IMAGES_URL ?>/icons/eyes.svg" alt="" width="20" height="20" loading="lazy" aria-hidden="true">
             </a>
         </div>

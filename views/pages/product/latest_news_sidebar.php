@@ -3,7 +3,7 @@
  * Cây danh sách "Tin tức mới nhất" cho trang sản phẩm.
  * @var News[] $latestNews
  */
-$sidebarTitle = $latestNewsTitle ?? 'Tin tức mới nhất';
+$sidebarTitle = $latestNewsTitle ?? $t('product.latest_news');
 ?>
 <aside aria-label="<?= e($sidebarTitle) ?>">
     <?php

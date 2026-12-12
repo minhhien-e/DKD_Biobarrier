@@ -15,7 +15,9 @@ $js = [
 
 <?php require __DIR__ . '/header.php'; ?>
 
-<main id="main-content" class="site-main">
+<main id="main-content" class="site-main"
+    data-invalid-form-message="<?= e($t('common.error.invalid_form')) ?>"
+    data-network-error-message="<?= e($t('common.error.network')) ?>">
     <?= $pageContent ?? '' ?>
 </main>
 

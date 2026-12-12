@@ -40,14 +40,14 @@ document.querySelectorAll('[data-seo-copy-url]').forEach((button) => {
     button.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(target.textContent.trim());
-            message.textContent = 'Đã sao chép URL.';
+            message.textContent = adminMessage('copied');
         } catch {
             const range = document.createRange();
             range.selectNodeContents(target);
             const selection = window.getSelection();
             selection.removeAllRanges();
             selection.addRange(range);
-            message.textContent = 'Đã chọn URL. Dùng chức năng sao chép của trình duyệt.';
+            message.textContent = adminMessage('copy_selected');
         }
     });
 });
@@ -70,7 +70,7 @@ document.querySelectorAll('[data-json-ld-editor]').forEach((component) => {
 
     editor.addEventListener('input', () => {
         const changed = hasDraft || editor.value !== initialValue;
-        state.textContent = changed ? 'Chưa lưu' : savedState;
+        state.textContent = changed ? adminMessage('unsaved') : savedState;
         state.toggleAttribute('data-draft', changed);
         if (save) save.disabled = !changed;
         editor.removeAttribute('aria-invalid');
@@ -80,22 +80,22 @@ document.querySelectorAll('[data-json-ld-editor]').forEach((component) => {
     generator?.addEventListener('click', () => {
         const value = generator.dataset.jsonLdGenerate.replace(/\r\n?/g, '\n');
         if (editor.value === value) {
-            showStatus('Mẫu tự sinh đã có trong ô JSON-LD.');
+            showStatus(adminMessage('json_already'));
             return;
         }
         if (editor.value.trim() && editor.value !== initialValue
-            && !window.confirm('Thay nội dung chưa lưu trong ô JSON-LD bằng mẫu tự sinh?')) return;
+            && !window.confirm(adminMessage('json_replace'))) return;
         editor.value = value;
         editor.dispatchEvent(new Event('input', { bubbles: true }));
         editor.focus();
         editor.setSelectionRange(0, 0);
         editor.scrollTop = 0;
-        showStatus(value === initialValue ? 'Đã khôi phục mẫu tự sinh.' : 'Đã điền mẫu tự sinh vào ô JSON-LD.');
+        showStatus(adminMessage(value === initialValue ? 'json_restored' : 'json_filled'));
     });
 
     editor.form?.addEventListener('submit', (event) => {
         if (event.submitter?.matches('[data-json-ld-auto]')) {
-            if (!window.confirm('Xóa bản JSON-LD tùy chỉnh và dùng schema tự động?')) event.preventDefault();
+            if (!window.confirm(adminMessage('json_confirm_auto'))) event.preventDefault();
             return;
         }
         try {
@@ -108,7 +108,7 @@ document.querySelectorAll('[data-json-ld-editor]').forEach((component) => {
         } catch {
             event.preventDefault();
             editor.setAttribute('aria-invalid', 'true');
-            showStatus('JSON-LD chưa hợp lệ. Kiểm tra cú pháp trước khi lưu.', true);
+            showStatus(adminMessage('json_invalid'), true);
             editor.focus();
         }
     });
@@ -155,7 +155,7 @@ document.querySelectorAll('[data-seo-metadata]').forEach((form) => {
                 node.textContent = value;
             }
         });
-        state.textContent = 'Bản xem thử từ các thay đổi chưa lưu.';
+        state.textContent = adminMessage('preview_unsaved');
     };
     form.addEventListener('input', update);
     card.querySelector('[data-seo-suggest]')?.addEventListener('click', (event) => {

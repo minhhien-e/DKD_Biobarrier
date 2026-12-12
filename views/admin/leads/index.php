@@ -1,11 +1,11 @@
 <?php
 $statusLabels = [
-    'new' => 'Mới',
-    'contacted' => 'Đã liên hệ',
-    'closed' => 'Hoàn tất',
+    'new' => $t('admin.lead_new'),
+    'contacted' => $t('admin.lead_contacted'),
+    'closed' => $t('admin.lead_closed'),
 ];
 $total = count($leads);
-$unitLabel = 'yêu cầu liên hệ';
+$unitLabel = $t('admin.lead_unit');
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
@@ -18,26 +18,26 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <thead>
             <tr>
                 <th class="w-10">
-                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                    <input type="checkbox" data-bulk-all aria-label="<?= e($t('admin.select_all')) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                 </th>
                 <th>ID</th>
-                <th>Loại</th>
-                <th>Khách hàng</th>
-                <th>Nội dung / Sản phẩm</th>
-                <th>Trạng thái</th>
-                <th class="text-right">Thao tác</th>
+                <th><?= e($t('admin.type')) ?></th>
+                <th><?= e($t('admin.customer')) ?></th>
+                <th><?= e($t('admin.body_product')) ?></th>
+                <th><?= e($t('admin.status')) ?></th>
+                <th class="text-right"><?= e($t('admin.actions')) ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($leads as $lead): ?>
                 <tr>
                     <td>
-                        <input type="checkbox" data-bulk-item value="<?= (int) $lead['id'] ?>" aria-label="Chọn liên hệ #<?= (int) $lead['id'] ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                        <input type="checkbox" data-bulk-item value="<?= (int) $lead['id'] ?>" aria-label="<?= e($t('admin.select_lead', ['id' => $lead['id']])) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                     </td>
                     <td><?= (int) $lead['id'] ?></td>
                     <td class="whitespace-nowrap">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold <?= $lead['type'] === 'product_consultation' ? 'bg-secondary text-white' : 'bg-primary/20 text-dark' ?>">
-                            <?= $lead['type'] === 'product_consultation' ? 'Tư vấn SP' : 'Nhận tin' ?>
+                            <?= $lead['type'] === 'product_consultation' ? $t('admin.lead_consultation') : $t('admin.lead_newsletter') ?>
                         </span>
                     </td>
                     <td class="whitespace-nowrap">
@@ -66,7 +66,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                     <td class="text-right whitespace-nowrap">
                         <?php
                         $deleteUrl = APP_URL . '/admin/leads/delete/' . (int) $lead['id'];
-                        $deleteConfirm = 'Xóa liên hệ này?';
+                        $deleteConfirm = $t('admin.delete_lead');
                         require VIEWS_PATH . '/admin/_components/table_actions.php';
                         ?>
                     </td>

@@ -5,8 +5,10 @@ spl_autoload_register(function (string $class): void {
     $directories = [
         APP_PATH . '/Core/',
         APP_PATH . '/Core/Traits/',
+        APP_PATH . '/Breadcrumb/',
         APP_PATH . '/DI/',
-        APP_PATH . '/Controllers/',
+        APP_PATH . '/Controllers/Public/',
+        APP_PATH . '/Controllers/Admin/',
         APP_PATH . '/Enums/',
         APP_PATH . '/Models/',
         APP_PATH . '/Services/',
@@ -61,6 +63,7 @@ $container->singleton(CategoryRepositoryInterface::class, CategoryRepository::cl
 $container->singleton(ProductRepositoryInterface::class, ProductRepository::class);
 $container->singleton(ReviewRepositoryInterface::class, ReviewRepository::class);
 $container->singleton(NewsRepositoryInterface::class, NewsRepository::class);
+$container->singleton(LanguageRepositoryInterface::class, LanguageRepository::class);
 
 $container->singleton(LeadRepository::class, LeadRepository::class);
 $container->singleton(LeadSubmissionRepositoryInterface::class, fn(Container $c) => $c->make(LeadRepository::class));
@@ -80,11 +83,14 @@ $container->singleton(ProductServiceInterface::class, ProductService::class);
 $container->singleton(ReviewServiceInterface::class, ReviewService::class);
 $container->singleton(NewsServiceInterface::class, NewsService::class);
 $container->singleton(LayoutServiceInterface::class, LayoutService::class);
+$container->singleton(LanguageService::class, LanguageService::class);
 $container->singleton(GlobalSearchServiceInterface::class, GlobalSearchService::class);
 $container->singleton(SearchProviderInterface::class, SearchProvider::class);
 $container->singleton(SeoMetaRepositoryInterface::class, SeoMetaRepository::class);
 $container->singleton(SeoMetaServiceInterface::class, SeoMetaService::class);
 $container->singleton(SeoSchemaRepository::class, SeoSchemaRepository::class);
+$container->singleton(Translator::class, Translator::class);
+$container->singleton(BreadcrumbService::class, BreadcrumbService::class);
 $container->singleton(SeoSchemaService::class, function (Container $container): SeoSchemaService {
     $builders = [];
     foreach ([SchemaProductBuilder::class, SchemaNewsBuilder::class, SchemaPageBuilder::class] as $builderClass) {
@@ -97,5 +103,8 @@ $container->singleton(SeoSchemaService::class, function (Container $container): 
 
     return new SeoSchemaService($container->make(SeoSchemaRepository::class), $builders);
 });
+
+RequestLanguage::configure($container->make(LanguageService::class));
+Translator::configure($container->make(Translator::class));
 
 return $container;

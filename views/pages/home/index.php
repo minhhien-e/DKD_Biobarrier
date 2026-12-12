@@ -12,7 +12,7 @@
 
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-12">
-        <h2 class="mb-8 text-center uppercase">Giải pháp cho từng vấn đề da</h2>
+        <h2 class="mb-8 text-center uppercase"><?= e($t('home.skin_solutions')) ?></h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mobile-scroll-row">
             <?php foreach ($skinCategories as $category): ?>
@@ -40,7 +40,7 @@
 
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-12 lg:py-16">
-        <h2 class="mb-10 uppercase">Blog làm đẹp</h2>
+        <h2 class="mb-10 uppercase"><?= e($t('home.beauty_blog')) ?></h2>
 
         <div class="flex flex-col gap-12 lg:gap-16 mobile-scroll-row">
             <?php foreach ($blogs as $index => $post): ?>
@@ -51,8 +51,8 @@
         <div class="mt-12 flex justify-center">
             <?php
             $btn = [
-                'text' => 'Xem tất cả bài viết',
-                'url' => APP_URL . '/tin-tuc',
+                'text' => $t('home.all_articles'),
+                'url' => public_url('/tin-tuc'),
                 'variant' => 'btn-rounded-partial',
                 'class' => 'btn-with-icon',
                 'icon' => IMAGES_URL . '/icons/arrow.svg',

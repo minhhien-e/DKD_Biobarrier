@@ -1,22 +1,22 @@
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
     <p class="m-0 text-sm text-paragraph">
-        Tổng cộng: <strong class="text-dark"><?= count($sections) ?></strong> mục nội dung
+        <?= e($t('admin.total')) ?> <strong class="text-dark"><?= count($sections) ?></strong> <?= e($t('admin.content_unit')) ?>
     </p>
 
     <?php require VIEWS_PATH . '/admin/_components/search.php'; ?>
 </div>
 <?php if ($searchTerm !== '' && $sections === []): ?>
-    <p class="mb-3 text-sm text-paragraph">Không tìm thấy kết quả cho “<?= e($searchTerm) ?>”.</p>
+    <p class="mb-3 text-sm text-paragraph"><?= e($t('admin.no_results', ['query' => $searchTerm])) ?></p>
 <?php endif; ?>
 
 <div class="admin-card overflow-x-auto">
     <table class="admin-table">
         <thead>
             <tr>
-                <th>Tên mục nội dung</th>
-                <th>Trạng thái</th>
-                <th>Cập nhật gần nhất</th>
-                <th class="text-right">Thao tác</th>
+                <th><?= e($t('admin.section_name')) ?></th>
+                <th><?= e($t('admin.status')) ?></th>
+                <th><?= e($t('admin.updated_at')) ?></th>
+                <th class="text-right"><?= e($t('admin.actions')) ?></th>
             </tr>
         </thead>
         <tbody>
@@ -34,19 +34,19 @@
                         <form action="<?= APP_URL ?>/admin/contents/toggle/<?= e($key) ?>" method="POST" class="inline">
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <button type="submit"
-                                title="Nhấn để chuyển trạng thái hiển thị"
+                                title="<?= e($t('admin.toggle_visibility')) ?>"
                                 class="px-3 py-1 rounded-full text-xs font-semibold border-0 cursor-pointer transition <?= $isVisible ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
-                                <?= $isVisible ? 'Đang hiển thị' : 'Đang ẩn' ?>
+                                <?= $isVisible ? $t('admin.visible') : $t('admin.hidden') ?>
                             </button>
                         </form>
                     </td>
                     <td class="text-paragraph whitespace-nowrap"><?= e($sec['updated_at']) ?></td>
                     <td class="text-right whitespace-nowrap">
                         <a href="<?= e($previewUrl) ?>" target="_blank" class="admin-btn-ghost text-xs px-3 py-1.5 mr-2 no-underline">
-                            Xem trước ↗
+                            <?= e($t('admin.preview_link')) ?>
                         </a>
                         <a href="<?= APP_URL ?>/admin/contents/edit/<?= e($key) ?>" class="admin-btn-primary text-xs px-3.5 py-1.5 no-underline">
-                            Chỉnh sửa
+                            <?= e($t('admin.edit_content')) ?>
                         </a>
                     </td>
                 </tr>

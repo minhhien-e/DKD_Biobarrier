@@ -10,9 +10,9 @@ $selectedFilter = $listFilter['selected'] ?? null;
     <?php if (isset($listFilter)): ?>
         <select name="<?= e($listFilter['name']) ?>" aria-label="<?= e($listFilter['label']) ?>"
             class="admin-input admin-search-select" data-admin-auto-filter>
-            <option value=""><?= e($listFilter['label']) ?> · Tất cả</option>
+            <option value=""><?= e($t('admin.filter_all', ['label' => $listFilter['label']])) ?></option>
             <?php if ($selectedFilter !== null && !isset($listFilter['options'][$selectedFilter])): ?>
-                <option value="<?= (int) $selectedFilter ?>" selected>Mục đã chọn không còn khả dụng</option>
+                <option value="<?= (int) $selectedFilter ?>" selected><?= e($t('admin.selected_unavailable')) ?></option>
             <?php endif; ?>
             <?php foreach ($listFilter['options'] as $id => $label): ?>
                 <option value="<?= (int) $id ?>" <?= $selectedFilter === (int) $id ? 'selected' : '' ?>>
@@ -21,8 +21,8 @@ $selectedFilter = $listFilter['selected'] ?? null;
             <?php endforeach; ?>
         </select>
     <?php endif; ?>
-    <button type="submit" class="admin-btn-ghost">Tìm</button>
+    <button type="submit" class="admin-btn-ghost"><?= e($t('admin.search')) ?></button>
     <?php if ($searchTerm !== '' || $selectedFilter !== null): ?>
-        <a href="<?= e($searchPath) ?>" class="admin-btn-ghost">Xóa lọc</a>
+        <a href="<?= e($searchPath) ?>" class="admin-btn-ghost"><?= e($t('admin.clear_filter')) ?></a>
     <?php endif; ?>
 </form>

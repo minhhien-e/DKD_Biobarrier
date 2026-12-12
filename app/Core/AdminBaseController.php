@@ -22,7 +22,7 @@ abstract class AdminBaseController extends ViewController
         $token = (string) ($_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
         if ($token === '' || !hash_equals($this->csrfToken(), $token)) {
             http_response_code(403);
-            exit('403 - CSRF token không hợp lệ.');
+            exit(Translator::translate('feedback.csrf'));
         }
     }
 
@@ -52,6 +52,20 @@ abstract class AdminBaseController extends ViewController
         header('Content-Type: application/json; charset=UTF-8');
         header('Cache-Control: no-store');
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
+    }
+
+    protected function readJson(): array
+    {
+        $payload = json_decode((string) file_get_contents('php://input'), true);
+
+        return is_array($payload) ? $payload : [];
+    }
+
+    protected function respondJson(array $payload, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     }
 
     protected function searchTerm(): string

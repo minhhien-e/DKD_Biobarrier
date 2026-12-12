@@ -1,8 +1,8 @@
 <?php
 $total = count($newsList);
-$unitLabel = 'bài viết';
+$unitLabel = $t('admin.article_unit');
 $createUrl = APP_URL . '/admin/news/create';
-$createLabel = '+ Thêm bài viết';
+$createLabel = $t('admin.add_article');
 require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
@@ -15,21 +15,21 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
         <thead>
             <tr>
                 <th class="w-10">
-                    <input type="checkbox" data-bulk-all aria-label="Chọn tất cả" class="w-4 h-4 accent-secondary cursor-pointer">
+                    <input type="checkbox" data-bulk-all aria-label="<?= e($t('admin.select_all')) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                 </th>
                 <th>ID</th>
-                <th>Ảnh</th>
-                <th>Tiêu đề</th>
-                <th>Danh mục</th>
-                <th>Ngày / Địa điểm</th>
-                <th class="text-right">Thao tác</th>
+                <th><?= e($t('admin.image')) ?></th>
+                <th><?= e($t('admin.title')) ?></th>
+                <th><?= e($t('admin.category')) ?></th>
+                <th><?= e($t('admin.date_location')) ?></th>
+                <th class="text-right"><?= e($t('admin.actions')) ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($newsList as $item): ?>
                 <tr>
                     <td>
-                        <input type="checkbox" data-bulk-item value="<?= (int) $item->id ?>" aria-label="Chọn bài viết #<?= (int) $item->id ?>" class="w-4 h-4 accent-secondary cursor-pointer">
+                        <input type="checkbox" data-bulk-item value="<?= (int) $item->id ?>" aria-label="<?= e($t('admin.select_article', ['id' => $item->id])) ?>" class="w-4 h-4 accent-secondary cursor-pointer">
                     </td>
                     <td><?= (int) $item->id ?></td>
                     <td>
@@ -45,7 +45,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                         <?php
                         $editUrl = APP_URL . '/admin/news/edit/' . (int) $item->id;
                         $deleteUrl = APP_URL . '/admin/news/delete/' . (int) $item->id;
-                        $deleteConfirm = 'Xóa bài viết này?';
+                        $deleteConfirm = $t('admin.delete_article');
                         require VIEWS_PATH . '/admin/_components/table_actions.php';
                         ?>
                     </td>

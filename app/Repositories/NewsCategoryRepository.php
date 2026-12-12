@@ -10,9 +10,9 @@ class NewsCategoryRepository extends BaseTreePdoRepository
         return $row === null ? null : $this->hydrate($row);
     }
 
-    public function findBySlug(string $slug): ?NewsCategory
+    public function findBySlug(string $slug, ?string $language = null): ?NewsCategory
     {
-        $row = $this->findRow('slug', $slug);
+        $row = $this->findRow('slug', $slug, $language);
         return $row === null ? null : $this->hydrate($row);
     }
 
@@ -23,7 +23,7 @@ class NewsCategoryRepository extends BaseTreePdoRepository
 
     protected function hydrate(array $row): NewsCategory
     {
-        return new NewsCategory(
+        $category = new NewsCategory(
             id: (int) $row['id'],
             name: (string) $row['name'],
             description: (string) $row['description'],
@@ -31,5 +31,8 @@ class NewsCategoryRepository extends BaseTreePdoRepository
             slug: (string) $row['slug'],
             parentId: isset($row['parent_id']) ? (int) $row['parent_id'] : null
         );
+        $category->languageCode = (string) $row['language_code'];
+
+        return $category;
     }
 }

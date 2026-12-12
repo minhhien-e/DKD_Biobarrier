@@ -6,6 +6,7 @@ class Category extends BaseTreeEntity
     use HasDescription;
     use HasImage;
     use HasSlug;
+    use HasLanguage;
 
     /** @var Product[] */
     public array $products = [];
@@ -20,13 +21,15 @@ class Category extends BaseTreeEntity
         string $image = '',
         string $slug = '',
         array $products = [],
-        ?int $parentId = null
+        ?int $parentId = null,
+        string $languageCode = RequestLanguage::DEFAULT
     ) {
         parent::__construct($id, $parentId);
         $this->name = $name;
         $this->description = $description;
         $this->image = $image;
         $this->slug = $slug;
+        $this->languageCode = $languageCode;
         $this->products = $products;
     }
 }

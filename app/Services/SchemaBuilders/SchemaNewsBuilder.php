@@ -25,7 +25,7 @@ class SchemaNewsBuilder implements SchemaBuilder
             'publisher' => [
                 '@type' => 'Organization',
                 'name' => APP_NAME,
-                'url' => APP_URL . '/',
+                'url' => public_url(),
             ],
         ], static fn($value) => $value !== null && $value !== '');
     }

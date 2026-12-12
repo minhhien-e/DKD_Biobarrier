@@ -1,6 +1,6 @@
 <?php
 /** @var Review[] $reviews */
-$sectionTitle = $reviewsTitle ?? 'Khách hàng nói gì về chúng tôi';
+$sectionTitle = $reviewsTitle ?? $t('common.reviews.title');
 ?>
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-12 lg:py-16">
@@ -8,7 +8,7 @@ $sectionTitle = $reviewsTitle ?? 'Khách hàng nói gì về chúng tôi';
         <?php if (isset($reviewsSummary)): ?>
             <p class="mb-4">
                 <?= e(number_format($reviewsSummary['ratingValue'], 2, ',', '.')) ?>/5 ·
-                <?= (int) $reviewsSummary['reviewCount'] ?> đánh giá
+                <?= e($t('common.reviews.count', ['count' => (int) $reviewsSummary['reviewCount']])) ?>
             </p>
         <?php endif; ?>
 

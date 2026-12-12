@@ -5,7 +5,7 @@ $children = $item['children'] ?? [];
 $isParent = !empty($item['isParent']) || !empty($children);
 ?>
 <li class="<?= $isParent ? 'has-dropdown' : '' ?>">
-    <a href="<?= e($url) ?>">
+    <a href="<?= e(public_menu_url($url)) ?>">
         <?= e($name) ?>
     </a>
     <?php if ($isParent): ?>

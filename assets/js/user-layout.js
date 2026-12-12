@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const activeLanguage = document.documentElement.lang;
+    const formMessages = document.querySelector('#main-content')?.dataset;
     const searchToggle = document.querySelector('[data-search-toggle]');
     const searchForm = document.querySelector('[data-site-search]');
     const searchInput = document.querySelector('#site-search-input');
@@ -17,7 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch(form.action, {
                     method: form.method || 'POST',
                     body: new FormData(form),
-                    headers: { Accept: 'application/problem+json, text/html' },
+                    headers: {
+                        Accept: 'application/problem+json, text/html',
+                        'Accept-Language': activeLanguage,
+                    },
                 });
 
                 if (!response.ok) {
@@ -25,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const error = form.querySelector('[data-form-error]') || document.createElement('p');
                     error.dataset.formError = 'true';
                     error.className = 'form-error';
-                    error.textContent = problem.detail || 'Thông tin chưa hợp lệ.';
+                    error.textContent = problem.detail || formMessages?.invalidFormMessage || '';
                     form.prepend(error);
                     return;
                 }
@@ -34,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (error) {
                 const message = document.createElement('p');
                 message.className = 'form-error';
-                message.textContent = 'Không thể kết nối đến máy chủ.';
+                message.textContent = formMessages?.networkErrorMessage || '';
                 form.prepend(message);
             }
         });
@@ -121,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (titleEl) titleEl.textContent = item.title || '';
             if (imgEl && item.image) {
                 imgEl.src = item.image;
-                imgEl.alt = item.title || 'Hành trình DKD';
+                imgEl.alt = item.title || root.dataset.timelineImageLabel;
             }
             if (paraWrap) {
                 paraWrap.innerHTML = '';
@@ -259,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const expanded = wrap.classList.toggle('is-expanded');
             btn.setAttribute('aria-expanded', String(expanded));
             if (label) {
-                label.textContent = expanded ? 'Thu gọn' : 'Xem thêm bài viết';
+                label.textContent = expanded ? btn.dataset.collapseLabel : btn.dataset.expandLabel;
             }
         });
     });
