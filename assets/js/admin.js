@@ -270,21 +270,26 @@ document.addEventListener('click', (e) => {
     if (addBtn) {
         const list = addBtn.closest('[data-meta-list]');
         if (!list) return;
-        const rows = list.querySelectorAll(':scope > [data-meta-row]');
-        const template = rows[rows.length - 1];
-        if (!template) return;
-
-        const clone = template.cloneNode(true);
-        clone.querySelectorAll('input[type="text"], textarea, input[data-image-hidden]').forEach((el) => { el.value = ''; });
-        clone.querySelectorAll('input[type="file"]').forEach((el) => { el.value = ''; });
-        clone.querySelectorAll('select').forEach((el) => { el.selectedIndex = 0; });
-        clone.querySelectorAll('[data-image-preview]').forEach((img) => {
-            img.src = '';
-            img.classList.add('hidden');
-        });
-        clone.querySelectorAll('[data-image-placeholder]').forEach((ph) => {
-            ph.classList.remove('hidden');
-        });
+        const tpl = list.querySelector(':scope > template[data-meta-row-template]');
+        let clone = null;
+        if (tpl?.content?.firstElementChild) {
+            clone = tpl.content.firstElementChild.cloneNode(true);
+        } else {
+            const rows = list.querySelectorAll(':scope > [data-meta-row]');
+            const fallback = rows[rows.length - 1];
+            if (!fallback) return;
+            clone = fallback.cloneNode(true);
+            clone.querySelectorAll('input[type="text"], textarea, input[data-image-hidden]').forEach((el) => { el.value = ''; });
+            clone.querySelectorAll('input[type="file"]').forEach((el) => { el.value = ''; });
+            clone.querySelectorAll('select').forEach((el) => { el.selectedIndex = 0; });
+            clone.querySelectorAll('[data-image-preview]').forEach((img) => {
+                img.src = '';
+                img.classList.add('hidden');
+            });
+            clone.querySelectorAll('[data-image-placeholder]').forEach((ph) => {
+                ph.classList.remove('hidden');
+            });
+        }
 
         list.insertBefore(clone, addBtn.parentElement);
         reindexMetaList(list);

@@ -48,11 +48,13 @@ final class RequestLanguage
 
     public static function routePath(string $path): string
     {
-        if (self::fromPath($path) === null) {
-            return $path;
+        $lang = self::fromPath($path);
+        if ($lang === null) {
+            return LocalizedRoutes::toInternalPath($path, self::DEFAULT);
         }
 
-        return '/' . (explode('/', ltrim($path, '/'), 2)[1] ?? '');
+        $stripped = '/' . (explode('/', ltrim($path, '/'), 2)[1] ?? '');
+        return LocalizedRoutes::toInternalPath($stripped, $lang->code);
     }
 
     public static function htmlCode(string $code): string

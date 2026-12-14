@@ -112,72 +112,81 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
                     ?>
 
                 <?php elseif ($fType === 'list'): ?>
-                    <?php $listItems = $getNested($sectionData['meta'], $metaPath, []); ?>
+                    <?php
+                    $listItems = $getNested($sectionData['meta'], $metaPath, []);
+                    $renderMetaRow = function (int $rowIdx, array $row) use ($metaPath, $field, $t): void {
+                    ?>
+                        <fieldset class="border border-border rounded-xl p-4 bg-surface/40 flex flex-col gap-3" data-meta-row>
+                            <legend class="px-2 text-xs font-bold uppercase text-secondary flex items-center gap-2">
+                                <span data-row-label><?= e($t('admin.row', ['number' => $rowIdx + 1])) ?></span>
+                                <button type="button" data-move-up title="<?= e($t('admin.move_up')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↑</button>
+                                <button type="button" data-move-down title="<?= e($t('admin.move_down')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↓</button>
+                                <button type="button" data-remove-row class="px-2 py-0.5 text-[11px] rounded bg-red-100 text-red-700 border-0 cursor-pointer"><?= e($t('admin.delete')) ?></button>
+                            </legend>
+
+                            <?php if (!empty($row['dynamicChildren'])): ?>
+                                <input type="hidden" name="meta_list[<?= e($metaPath) ?>][<?= $rowIdx ?>][dynamicChildren]" value="<?= e($row['dynamicChildren']) ?>">
+                            <?php endif; ?>
+
+                            <?php foreach ($field['itemFields'] as $sub): ?>
+                                <?php
+                                $subKey = $sub['key'];
+                                $subLabel = $sub['label'];
+                                $subType = $sub['type'];
+                                $subVal = $row[$subKey] ?? ($subType === 'boolean' ? true : ($subType === 'paragraphs' ? [] : ''));
+                                $fieldName = "meta_list[{$metaPath}][{$rowIdx}][{$subKey}]";
+                                ?>
+
+                                <?php if ($subType === 'image'): ?>
+                                    <?php
+                                    $pickerLabel = $subLabel;
+                                    $pickerFileName = "meta_list_files[{$metaPath}][{$rowIdx}][{$subKey}]";
+                                    $pickerHiddenName = $fieldName;
+                                    $pickerValue = (string) $subVal;
+                                    $pickerCompact = true;
+                                    require VIEWS_PATH . '/admin/_components/image_picker.php';
+                                    ?>
+
+                                <?php elseif ($subType === 'boolean'): ?>
+                                    <div>
+                                        <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                        <select name="<?= e($fieldName) ?>" class="admin-input w-auto">
+                                            <option value="1" <?= !empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.yes')) ?></option>
+                                            <option value="0" <?= empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.no')) ?></option>
+                                        </select>
+                                    </div>
+
+                                <?php elseif (in_array($subType, ['paragraphs', 'richtext'], true)): ?>
+                                    <div>
+                                        <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                        <textarea name="<?= e($fieldName) ?>" rows="5" class="admin-input" <?= $subType === 'richtext' ? 'data-rich-text' : '' ?>><?= e(implode("\n", (array) $subVal)) ?></textarea>
+                                    </div>
+
+                                <?php elseif ($subType === 'textarea'): ?>
+                                    <div>
+                                        <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                        <textarea name="<?= e($fieldName) ?>" rows="2" class="admin-input"><?= e((string) $subVal) ?></textarea>
+                                    </div>
+
+                                <?php else: ?>
+                                    <div>
+                                        <label class="admin-label text-xs"><?= e($subLabel) ?></label>
+                                        <input type="text" name="<?= e($fieldName) ?>" value="<?= e((string) $subVal) ?>" class="admin-input">
+                                    </div>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </fieldset>
+                    <?php }; ?>
                     <div class="flex flex-col gap-3" data-meta-list data-list-key="<?= e($metaPath) ?>">
                         <p class="m-0 text-sm font-semibold text-dark"><?= e($fLabel) ?></p>
 
                         <?php foreach ($listItems as $rowIdx => $row): ?>
-                            <fieldset class="border border-border rounded-xl p-4 bg-surface/40 flex flex-col gap-3" data-meta-row>
-                                <legend class="px-2 text-xs font-bold uppercase text-secondary flex items-center gap-2">
-                                    <span data-row-label><?= e($t('admin.row', ['number' => $rowIdx + 1])) ?></span>
-                                    <button type="button" data-move-up title="<?= e($t('admin.move_up')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↑</button>
-                                    <button type="button" data-move-down title="<?= e($t('admin.move_down')) ?>" class="px-1.5 py-0.5 text-[11px] rounded bg-white border border-border text-dark cursor-pointer">↓</button>
-                                    <button type="button" data-remove-row class="px-2 py-0.5 text-[11px] rounded bg-red-100 text-red-700 border-0 cursor-pointer"><?= e($t('admin.delete')) ?></button>
-                                </legend>
-
-                                <?php if (!empty($row['dynamicChildren'])): ?>
-                                    <input type="hidden" name="meta_list[<?= e($metaPath) ?>][<?= $rowIdx ?>][dynamicChildren]" value="<?= e($row['dynamicChildren']) ?>">
-                                <?php endif; ?>
-
-                                <?php foreach ($field['itemFields'] as $sub): ?>
-                                    <?php
-                                    $subKey = $sub['key'];
-                                    $subLabel = $sub['label'];
-                                    $subType = $sub['type'];
-                                    $subVal = $row[$subKey] ?? ($subType === 'boolean' ? true : ($subType === 'paragraphs' ? [] : ''));
-                                    $fieldName = "meta_list[{$metaPath}][{$rowIdx}][{$subKey}]";
-                                    ?>
-
-                                    <?php if ($subType === 'image'): ?>
-                                        <?php
-                                        $pickerLabel = $subLabel;
-                                        $pickerFileName = "meta_list_files[{$metaPath}][{$rowIdx}][{$subKey}]";
-                                        $pickerHiddenName = $fieldName;
-                                        $pickerValue = (string) $subVal;
-                                        $pickerCompact = true;
-                                        require VIEWS_PATH . '/admin/_components/image_picker.php';
-                                        ?>
-
-                                    <?php elseif ($subType === 'boolean'): ?>
-                                        <div>
-                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
-                                            <select name="<?= e($fieldName) ?>" class="admin-input w-auto">
-                                                <option value="1" <?= !empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.yes')) ?></option>
-                                                <option value="0" <?= empty($subVal) ? 'selected' : '' ?>><?= e($t('admin.no')) ?></option>
-                                            </select>
-                                        </div>
-
-                                    <?php elseif (in_array($subType, ['paragraphs', 'richtext'], true)): ?>
-                                        <div>
-                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
-                                            <textarea name="<?= e($fieldName) ?>" rows="5" class="admin-input" <?= $subType === 'richtext' ? 'data-rich-text' : '' ?>><?= e(implode("\n", (array) $subVal)) ?></textarea>
-                                        </div>
-
-                                    <?php elseif ($subType === 'textarea'): ?>
-                                        <div>
-                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
-                                            <textarea name="<?= e($fieldName) ?>" rows="2" class="admin-input"><?= e((string) $subVal) ?></textarea>
-                                        </div>
-
-                                    <?php else: ?>
-                                        <div>
-                                            <label class="admin-label text-xs"><?= e($subLabel) ?></label>
-                                            <input type="text" name="<?= e($fieldName) ?>" value="<?= e((string) $subVal) ?>" class="admin-input">
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endforeach; ?>
-                            </fieldset>
+                            <?php $renderMetaRow($rowIdx, is_array($row) ? $row : []); ?>
                         <?php endforeach; ?>
+
+                        <template data-meta-row-template>
+                            <?php $renderMetaRow(0, []); ?>
+                        </template>
 
                         <div>
                             <button type="button" data-add-row class="admin-btn-edit">

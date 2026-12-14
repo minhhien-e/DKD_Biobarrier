@@ -44,7 +44,8 @@ if (!function_exists('normalize_request_path')) {
 function public_url(string $path = '/', ?string $language = null): string
 {
     $prefix = $language ?? RequestLanguage::current();
-    return APP_URL . '/' . $prefix . '/' . ltrim($path, '/');
+    $localized = LocalizedRoutes::toLocalizedPath($path, $prefix);
+    return APP_URL . '/' . $prefix . ($localized === '/' ? '/' : $localized);
 }
 
 function public_menu_url(string $link): string

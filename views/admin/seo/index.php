@@ -11,12 +11,6 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                 <option value="<?= e($type) ?>" <?= $type === $filters['type'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
             <?php endforeach; ?>
         </select>
-        <select name="issue" class="admin-input admin-search-select" aria-label="<?= e($t('admin.seo_issue')) ?>" data-admin-auto-filter>
-            <option value=""><?= e($t('admin.seo_all_status')) ?></option>
-            <?php foreach (SeoAuditService::ISSUES as $issue => $label): ?>
-                <option value="<?= e($issue) ?>" <?= $issue === $filters['issue'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
-            <?php endforeach; ?>
-        </select>
         <button type="submit" class="admin-btn-ghost"><?= e($t('admin.search')) ?></button>
         <?php if ($filters['q'] !== '' || $filters['type'] !== '' || $filters['issue'] !== ''): ?>
             <a href="<?= e($overviewUrl) ?>" class="admin-btn-ghost"><?= e($t('admin.clear_filter')) ?></a>
@@ -40,7 +34,6 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                     <th scope="col"><?= e($t('admin.seo_content_url')) ?></th>
                     <th scope="col">Metadata</th>
                     <th scope="col">Schema</th>
-                    <th scope="col"><?= e($t('admin.seo_check_status')) ?></th>
                     <th scope="col"><?= e($t('admin.actions')) ?></th>
                 </tr>
             </thead>
@@ -63,7 +56,7 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                             <span class="block text-xs text-paragraph"><?= e($row['head']['metaRobots'] ?: $t('admin.seo_default')) ?></span>
                         </td>
                         <td><a href="<?= e($editSchema) ?>"><?= e($row['schemaState']) ?></a></td>
-                        <td>
+                        <?php if (false): ?><td>
                             <?php if ($row['issues'] === []): ?>
                                 <span class="text-paragraph">—</span>
                             <?php else: ?>
@@ -73,7 +66,7 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                                     <?php endforeach; ?>
                                 </ul>
                             <?php endif; ?>
-                        </td>
+                        </td><?php endif; ?>
                         <td>
                             <a href="<?= e($editMeta) ?>" class="admin-btn-edit"><?= e($t('admin.seo_edit')) ?></a>
                         </td>

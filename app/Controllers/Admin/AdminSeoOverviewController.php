@@ -14,7 +14,6 @@ class AdminSeoOverviewController extends AdminBaseController
         $rows = array_filter($this->audit->auditAll(), static function (array $row) use ($filters): bool {
             $target = $row['target'];
             return ($filters['type'] === '' || $target->type->value === $filters['type'])
-                && ($filters['issue'] === '' || in_array($filters['issue'], $row['issues'], true))
                 && ($filters['q'] === '' || mb_stripos($target->label . ' ' . $target->url, $filters['q'], 0, 'UTF-8') !== false);
         });
         $total = count($rows);

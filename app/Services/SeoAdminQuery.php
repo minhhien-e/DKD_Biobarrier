@@ -13,7 +13,7 @@ class SeoAdminQuery
         return [
             'q' => is_string($q) ? mb_substr(trim($q), 0, 200) : '',
             'type' => is_string($type) && isset(SeoAuditService::TYPES[$type]) ? $type : '',
-            'issue' => is_string($issue) && isset(SeoAuditService::ISSUES[$issue]) ? $issue : '',
+            'issue' => '',
             'page' => $page === false ? 1 : $page,
         ];
     }

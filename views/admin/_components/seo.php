@@ -7,9 +7,7 @@ $meta = $metadataEntry ?? null;
 $metaAction = $metadataAction ?? ($schemaAction . '/metadata');
 $schemaAnchor = $schemaSectionId ?? 'entity-json-ld';
 $overviewUrl = APP_URL . SeoAdminQuery::PATH . ($seoContext === '' ? '' : '?' . $seoContext);
-$checkUrl = APP_URL . SeoAdminQuery::PATH . '/check?' . http_build_query([
-    'type' => $seoTarget->type->value, 'key' => $seoTarget->key, 'seo_context' => $seoContext,
-]);
+$checkUrl = $overviewUrl;
 
 $fieldGroups = [
     'general' => [

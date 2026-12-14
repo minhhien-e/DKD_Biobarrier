@@ -10,6 +10,7 @@ $tagOptions = [
     'hot' => 'admin.bestseller',
     'new' => 'admin.new_product',
     'sale' => 'admin.sale_product',
+    'salee' => 'admin.salee_product',
 ];
 ?>
 <?php if ($isEdit): ?>
