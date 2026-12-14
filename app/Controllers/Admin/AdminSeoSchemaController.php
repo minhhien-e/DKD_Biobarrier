@@ -4,7 +4,8 @@ class AdminSeoSchemaController extends AdminBaseController
 {
     public function __construct(
         private SeoSchemaService $service,
-        private AdminSeoEditor $editor
+        private AdminSeoEditor $editor,
+        private LanguageService $languages
     ) {
         parent::__construct();
     }
@@ -17,14 +18,19 @@ class AdminSeoSchemaController extends AdminBaseController
             $this->redirect('/admin/schema-page');
         }
 
+        $language = $this->resolveLanguage($_GET['lang'] ?? null);
+        $targetKey = ContentSchema::pageTargetKey($pageKey, $language);
+
         $this->renderAdmin('admin/schema-page/page.php', [
             'pageTitle' => 'Schema Page - ' . APP_NAME,
-            'pageHeading' => Translator::translate('admin_pages.schema_page_heading', ['name' => $page['label']]),
+            'pageHeading' => Translator::translate('admin_pages.schema_page_heading', ['name' => $page['label']]) . ' (' . strtoupper($language) . ')',
             'activeMenu' => 'schema-page',
             'schemaPages' => $pages,
             'schemaPageKey' => $pageKey,
+            'schemaLanguages' => $this->languages->all(),
+            'schemaLanguage' => $language,
             'schemaContentKey' => $page['section'],
-            ...$this->editor->viewData(SeoSchemaType::Page, $pageKey),
+            ...$this->editor->viewData(SeoSchemaType::Page, $targetKey),
         ]);
     }
 
@@ -36,8 +42,19 @@ class AdminSeoSchemaController extends AdminBaseController
             $this->redirect('/admin/schema-page');
         }
 
-        $this->saveSchema(SeoSchemaType::Page, $pageKey);
-        $this->redirect(SeoAdminQuery::editorPath('/admin/schema-page/' . $pageKey, SeoAdminQuery::context($_POST['seo_context'] ?? ''), 'entity-json-ld'));
+        $language = $this->resolveLanguage($_POST['lang'] ?? ($_GET['lang'] ?? null));
+        $targetKey = ContentSchema::pageTargetKey($pageKey, $language);
+        $this->saveSchema(SeoSchemaType::Page, $targetKey);
+
+        $basePath = '/admin/schema-page/' . $pageKey . ($language === RequestLanguage::DEFAULT ? '' : '?lang=' . rawurlencode($language));
+        $this->redirect(SeoAdminQuery::editorPath($basePath, SeoAdminQuery::context($_POST['seo_context'] ?? ''), 'entity-json-ld'));
+    }
+
+    private function resolveLanguage(mixed $raw): string
+    {
+        return is_string($raw) && $raw !== ''
+            ? ($this->languages->find($raw)?->code ?? RequestLanguage::DEFAULT)
+            : RequestLanguage::DEFAULT;
     }
 
     public function updateEntity(string $type, string $id): void

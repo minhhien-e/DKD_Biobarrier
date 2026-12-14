@@ -16,23 +16,23 @@ class SchemaPageBuilder implements SchemaBuilder
 
     public function build(?BaseEntity $entity, string $targetKey = ''): array
     {
-        $page = ContentSchema::schemaPages()[$targetKey] ?? [];
-        $path = $page['path'] ?? '/' . ltrim($targetKey, '/');
+        [$pageKey, $code] = ContentSchema::parsePageTargetKey($targetKey);
+        $page = ContentSchema::schemaPages()[$pageKey] ?? [];
+        $path = $page['path'] ?? '/' . ltrim($pageKey, '/');
         $label = $page['label'] ?? ucwords(str_replace('-', ' ', basename($path)));
-        $section = $page['section'] ?? $targetKey . '_schema';
-        $code = RequestLanguage::current();
+        $section = $page['section'] ?? $pageKey . '_schema';
         $language = RequestLanguage::htmlCode($code);
         $settings = $this->contentService->getSection($section, $code);
         $settings = $settings?->isVisible ? $settings : null;
         $siteSettings = $section === ContentSchema::HOME_SCHEMA_KEY
             ? $settings
-            : $this->contentService->getSection(ContentSchema::HOME_SCHEMA_KEY);
+            : $this->contentService->getSection(ContentSchema::HOME_SCHEMA_KEY, $code);
         $siteSettings = $siteSettings?->isVisible ? $siteSettings : null;
         $pageMeta = (array) $settings?->getMeta('webpage', []);
         $seo = $this->seoMetaService->findByPageKey($targetKey);
-        $content = isset($page['imageSection']) ? $this->contentService->getSection($page['imageSection']) : null;
-        $siteUrl = public_url();
-        $url = seo_absolute_url($seo?->canonicalUrl ?? '', allowFragment: false) ?? public_url($path);
+        $content = isset($page['imageSection']) ? $this->contentService->getSection($page['imageSection'], $code) : null;
+        $siteUrl = public_url('/', $code);
+        $url = seo_absolute_url($seo?->canonicalUrl ?? '', allowFragment: false) ?? public_url($path, $code);
         $image = seo_absolute_url((string) ($pageMeta['primaryImageUrl'] ?? ''))
             ?? seo_absolute_url($seo?->ogImage ?? '')
             ?? seo_absolute_url($content?->image ?? '');

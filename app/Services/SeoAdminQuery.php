@@ -29,6 +29,7 @@ class SeoAdminQuery
 
     public static function editorPath(string $path, string $context, string $anchor): string
     {
-        return $path . ($context === '' ? '' : '?' . http_build_query(['seo_context' => $context])) . '#' . $anchor;
+        $sep = str_contains($path, '?') ? '&' : '?';
+        return $path . ($context === '' ? '' : $sep . http_build_query(['seo_context' => $context])) . '#' . $anchor;
     }
 }

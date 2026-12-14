@@ -17,6 +17,24 @@ class ContentSchema
         ];
     }
 
+    public static function pageTargetKey(string $pageKey, string $language = RequestLanguage::DEFAULT): string
+    {
+        return $language === RequestLanguage::DEFAULT ? $pageKey : $pageKey . ':' . $language;
+    }
+
+    /** @return array{0: string, 1: string} [pageKey, languageCode] */
+    public static function parsePageTargetKey(string $targetKey): array
+    {
+        if (str_contains($targetKey, ':')) {
+            [$pageKey, $language] = explode(':', $targetKey, 2);
+            if ($pageKey !== '' && $language !== '') {
+                return [$pageKey, $language];
+            }
+        }
+
+        return [$targetKey, RequestLanguage::DEFAULT];
+    }
+
     private static function schemaPageFields(): array
     {
         return [

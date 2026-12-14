@@ -14,9 +14,21 @@ final readonly class SeoTarget
 
     public static function page(string $key): ?self
     {
-        $page = ContentSchema::schemaPages()[$key] ?? null;
-        return $page === null ? null : new self(
-            SeoSchemaType::Page, $key, $page['label'], public_url($page['path'], RequestLanguage::DEFAULT), '/admin/schema-page/' . $key
+        [$pageKey, $language] = ContentSchema::parsePageTargetKey($key);
+        $page = ContentSchema::schemaPages()[$pageKey] ?? null;
+        if ($page === null) {
+            return null;
+        }
+
+        $editPath = '/admin/schema-page/' . $pageKey . ($language === RequestLanguage::DEFAULT ? '' : '?lang=' . rawurlencode($language));
+        $label = $page['label'] . ($language === RequestLanguage::DEFAULT ? '' : ' (' . strtoupper($language) . ')');
+
+        return new self(
+            SeoSchemaType::Page,
+            $key,
+            $label,
+            public_url($page['path'], $language),
+            $editPath
         );
     }
 

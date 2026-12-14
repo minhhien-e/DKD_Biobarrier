@@ -30,7 +30,7 @@ class ProductController extends BaseController
             'heading' => Translator::translate('product.catalog.title'),
             'products' => $products,
             'reviews' => $this->reviewService->getReviews(4),
-        ]);
+        ], pageKey: 'san-pham');
     }
 
     public function byCategory(Category $category): void

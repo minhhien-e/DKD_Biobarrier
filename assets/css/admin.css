@@ -72,6 +72,10 @@
     list-style: none;
 }
 
+.admin-category-group-summary {
+    grid-template-columns: 4rem 3rem minmax(12rem, 1fr) auto auto 1rem;
+}
+
 .admin-product-group-summary::-webkit-details-marker {
     display: none;
 }

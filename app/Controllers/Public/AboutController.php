@@ -27,6 +27,6 @@ class AboutController extends BaseController
             'formulas' => $this->contentService->getLocalizedSection('superior_formulas', $language),
             'skinCare' => $this->contentService->getLocalizedSection('skin_care_values', $language),
             'patents' => $this->contentService->getLocalizedSection('patents', $language),
-        ]);
+        ], pageKey: 'gioi-thieu');
     }
 }

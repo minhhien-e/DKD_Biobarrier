@@ -31,6 +31,16 @@ class AdminCategoryList
             usort($rows, static fn(array $a, array $b): int => $a['depth'] <=> $b['depth']);
         }
 
-        return ['categoryRows' => $rows, 'listFilter' => self::filter($roots, $rootId)];
+        $groups = [];
+        foreach ($rows as $row) {
+            $groupId = (int) ($row['node']->groupId ?? $row['node']->id);
+            $groups[$groupId][] = $row;
+        }
+
+        return [
+            'categoryRows' => $rows,
+            'categoryGroups' => $groups,
+            'listFilter' => self::filter($roots, $rootId),
+        ];
     }
 }

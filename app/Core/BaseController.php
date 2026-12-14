@@ -20,18 +20,21 @@ class BaseController extends ViewController
         array $data = [],
         ?string $layout = 'layouts/user/main.php',
         ?BaseEntity $schemaEntity = null,
-        SeoSchemaType $schemaType = SeoSchemaType::Page
+        SeoSchemaType $schemaType = SeoSchemaType::Page,
+        ?string $pageKey = null
     ): void {
         $path = RequestLanguage::routePath(normalize_request_path());
         $language = RequestLanguage::current();
-        $key = trim($path, '/') ?: HOME_PAGE_KEY;
-        $targetKey = $schemaType === SeoSchemaType::Page ? $key : (string) $schemaEntity?->id;
+        $key = $pageKey ?? (trim($path, '/') ?: HOME_PAGE_KEY);
+        $targetKey = $schemaType === SeoSchemaType::Page
+            ? ContentSchema::pageTargetKey($key, $language)
+            : (string) $schemaEntity?->id;
 
         $legacyPath = match (true) {
             $schemaEntity instanceof NewsCategory => null,
             $schemaEntity !== null && $language !== RequestLanguage::DEFAULT => null,
             $schemaEntity instanceof News => $schemaEntity->slug,
-            default => $key,
+            default => $language === RequestLanguage::DEFAULT ? $key : null,
         };
         $meta = $this->seoMetaService?->findForTarget($schemaType, $targetKey, $legacyPath, $schemaEntity);
         $canonical = $schemaEntity instanceof Product || $schemaEntity instanceof Category
@@ -40,7 +43,8 @@ class BaseController extends ViewController
             : public_url($path);
         $defaults = array_replace(SeoHead::defaults($key, $schemaEntity), ['canonicalUrl' => $canonical], $data);
         $seo = SeoHead::effective($defaults, $meta, $schemaEntity);
-        $breadcrumbs = $this->breadcrumbService?->build($schemaType, $targetKey, $schemaEntity, $language) ?? [];
+        $breadcrumbKey = $schemaType === SeoSchemaType::Page ? $key : $targetKey;
+        $breadcrumbs = $this->breadcrumbService?->build($schemaType, $breadcrumbKey, $schemaEntity, $language) ?? [];
         $seo['breadcrumbs'] = $breadcrumbs;
         $seo['breadcrumbNavigationLabel'] = $this->breadcrumbService?->navigationLabel($language);
         $seo['jsonLdForHead'] = $this->seoSchemaService?->forTarget($schemaType, $targetKey, $schemaEntity, $breadcrumbs);

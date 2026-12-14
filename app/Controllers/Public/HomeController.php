@@ -36,6 +36,6 @@ class HomeController extends BaseController
             'patents' => $this->contentService->getLocalizedSection('patents', $language),
             'blogs' => $this->newsService->getLatestNews(3, $language),
             'reviews' => $this->reviewService->getReviews(4),
-        ]);
+        ], pageKey: HOME_PAGE_KEY);
     }
 }

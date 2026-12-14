@@ -4,7 +4,8 @@ class AdminSeoMetaController extends AdminBaseController
 {
     public function __construct(
         private SeoMetaServiceInterface $service,
-        private AdminSeoEditor $editor
+        private AdminSeoEditor $editor,
+        private LanguageService $languages
     ) {
         parent::__construct();
     }
@@ -17,7 +18,14 @@ class AdminSeoMetaController extends AdminBaseController
             $this->redirect('/admin/schema-page');
         }
 
-        $this->save(SeoSchemaType::Page, $pageKey, '/admin/schema-page/' . $pageKey);
+        $rawLang = $_POST['lang'] ?? ($_GET['lang'] ?? null);
+        $language = is_string($rawLang) && $rawLang !== ''
+            ? ($this->languages->find($rawLang)?->code ?? RequestLanguage::DEFAULT)
+            : RequestLanguage::DEFAULT;
+        $targetKey = ContentSchema::pageTargetKey($pageKey, $language);
+        $editUrl = '/admin/schema-page/' . $pageKey . ($language === RequestLanguage::DEFAULT ? '' : '?lang=' . rawurlencode($language));
+
+        $this->save(SeoSchemaType::Page, $targetKey, $editUrl);
     }
 
     public function updateEntity(string $type, string $id): void
