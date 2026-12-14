@@ -116,7 +116,7 @@ return [
     'article_body' => 'Nội dung chi tiết',
     'price' => 'Giá',
     'price_required' => 'Giá (VNĐ) *',
-    'product_flags' => 'Nhãn (HOT / NEW)',
+    'product_flags' => 'Nhãn',
     'bestseller' => 'Bán chạy (HOT)',
     'new_product' => 'Sản phẩm mới (NEW)',
     'description_hint' => 'Dùng cho thẻ sản phẩm, danh sách và SEO.',

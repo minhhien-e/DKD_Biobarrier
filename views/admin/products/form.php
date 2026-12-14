@@ -6,12 +6,7 @@ $isEdit = $product !== null;
 $translationBaseUrl = APP_URL . '/admin/products';
 $sharedProduct = ($product ?? $translationSource)?->group;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
-$tagOptions = [
-    'hot' => 'admin.bestseller',
-    'new' => 'admin.new_product',
-    'sale' => 'admin.sale_product',
-    'salee' => 'admin.salee_product',
-];
+$tagOptions = require CONFIG_PATH . '/product_tags.php';
 ?>
 <?php if ($isEdit): ?>
         <div class="mb-3">
@@ -79,10 +74,10 @@ $tagOptions = [
         </div>
 
         <div class="flex flex-wrap items-center gap-6">
-            <?php foreach ($tagOptions as $code => $label): ?>
+            <?php foreach ($tagOptions as $code => $option): ?>
                     <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
                         <input type="checkbox" name="tags[]" value="<?= e($code) ?>" <?= in_array($code, $product?->badges ?? [], true) ? 'checked' : '' ?>>
-                        <?= e($t($label)) ?>
+                        <?= e($t($option['label'])) ?>
                     </label>
             <?php endforeach; ?>
         </div>

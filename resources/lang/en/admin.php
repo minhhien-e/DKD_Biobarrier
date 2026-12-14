@@ -116,7 +116,7 @@ return [
     'article_body' => 'Article body',
     'price' => 'Price',
     'price_required' => 'Price (VND) *',
-    'product_flags' => 'Badges (HOT / NEW)',
+    'product_flags' => 'Badges',
     'bestseller' => 'Bestseller (HOT)',
     'new_product' => 'New product (NEW)',
     'description_hint' => 'Used for product cards, listings, and SEO.',

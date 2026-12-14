@@ -116,7 +116,7 @@ return [
     'article_body' => '記事本文',
     'price' => '価格',
     'price_required' => '価格（VND）*',
-    'product_flags' => 'バッジ（HOT / NEW）',
+    'product_flags' => 'バッジ',
     'bestseller' => '人気商品（HOT）',
     'new_product' => '新商品（NEW）',
     'description_hint' => '商品カード、一覧、SEOに使用します。',
