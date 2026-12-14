@@ -26,4 +26,24 @@ class AdminProductApiController extends AdminBaseController
             'message' => Translator::translate('feedback.products_updated', ['count' => $updated]),
         ]);
     }
+
+    public function toggleGroupActive(): void
+    {
+        $this->verifyCsrf();
+        $payload = $this->readJson();
+        $groupId = (int) ($payload['group_id'] ?? 0);
+        $isActive = !empty($payload['is_active']);
+
+        if (!$this->productService->setGroupActive($groupId, $isActive)) {
+            $this->respondJson(['ok' => false, 'message' => 'Không cập nhật được trạng thái nhóm sản phẩm.'], 422);
+            return;
+        }
+
+        $this->respondJson([
+            'ok' => true,
+            'group_id' => $groupId,
+            'is_active' => $isActive ? 1 : 0,
+            'message' => $isActive ? 'Đã bật hiển thị nhóm sản phẩm.' : 'Đã ẩn nhóm sản phẩm khỏi website.',
+        ]);
+    }
 }

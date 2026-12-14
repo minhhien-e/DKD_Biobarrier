@@ -1,4 +1,12 @@
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <form method="GET" class="flex items-center gap-2">
+        <label class="admin-label m-0" for="content-language"><?= e($t('translation.language')) ?></label>
+        <select id="content-language" name="language_code" class="admin-input w-auto" onchange="this.form.submit()">
+            <?php foreach ($languages as $option): ?>
+                <option value="<?= e($option->code) ?>" <?= $option->code === $contentLanguage ? 'selected' : '' ?>><?= e($option->name) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </form>
     <p class="m-0 text-sm text-paragraph">
         <?= e($t('admin.total')) ?> <strong class="text-dark"><?= count($sections) ?></strong> <?= e($t('admin.content_unit')) ?>
     </p>

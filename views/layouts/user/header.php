@@ -26,6 +26,7 @@
 
         <div class="header-actions">
             <nav class="header-language" aria-label="<?= e($t('navigation.language')) ?>">
+                <span class="sr-only"><?= e($t('navigation.language')) ?></span>
                 <?php
                 $switchPath = RequestLanguage::routePath(normalize_request_path());
                 $switchQuery = $_GET;
@@ -43,7 +44,8 @@
                     <a href="<?= e($switchUrl) ?>"
                         lang="<?= e($option->htmlTag()) ?>"
                         aria-label="<?= e($option->name) ?>"
-                        <?= $language === $option->code ? 'aria-current="true"' : '' ?>><?= e(strtoupper($option->code)) ?></a>
+                        title="<?= e($option->name) ?>"
+                        <?= $language === $option->code ? 'aria-current="true"' : '' ?>><?= e(strtoupper($option->code)) ?> <span class="header-language-name"><?= e($option->name) ?></span></a>
                 <?php endforeach; ?>
             </nav>
 

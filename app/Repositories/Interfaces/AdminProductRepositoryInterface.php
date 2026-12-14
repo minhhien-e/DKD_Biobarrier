@@ -17,4 +17,6 @@ interface AdminProductRepositoryInterface extends ReadableRepositoryInterface, W
 
     /** @param array<int, array{id: int, fields: array<string, mixed>}> $items */
     public function batchUpdate(array $items): int;
+
+    public function updateGroupActive(int $groupId, bool $isActive): bool;
 }

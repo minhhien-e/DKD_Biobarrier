@@ -14,4 +14,5 @@ if (PHP_SAPI === 'cli-server') {
 
 require_once __DIR__ . '/config/config.php';
 $container = require APP_PATH . '/DI/bindings.php';
+$container->make(LanguageMiddleware::class)->handle();
 require_once __DIR__ . '/routes/web.php';

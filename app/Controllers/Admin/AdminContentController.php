@@ -4,7 +4,8 @@ class AdminContentController extends AdminBaseController
 {
     public function __construct(
         private AdminContentRepositoryInterface $contentRepository,
-        private AdminContentService $contentService
+        private AdminContentService $contentService,
+        private LanguageService $languages
     ) {
         parent::__construct();
     }
@@ -12,29 +13,33 @@ class AdminContentController extends AdminBaseController
     public function index(): void
     {
         $search = $this->searchTerm();
+        $language = $this->contentLanguage();
         $schemas = ContentSchema::all();
         $this->renderAdmin('admin/contents/index.php', [
             'pageTitle' => Translator::translate('admin_pages.content') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.content'),
             'activeMenu' => 'contents',
-            'sections' => $this->contentRepository->findAllRaw($search, array_map(static fn(array $schema): string => $schema['label'], $schemas)),
+            'sections' => $this->contentRepository->findAllRaw($search, array_map(static fn(array $schema): string => $schema['label'], $schemas), $language),
             'schemas' => $schemas,
             'searchTerm' => $search,
             'searchLabel' => Translator::translate('admin_pages.content_search'),
+            'contentLanguage' => $language,
+            'languages' => $this->languages->all(),
         ]);
     }
 
     public function toggleVisibility(string $key): void
     {
         $this->verifyCsrf();
-        $this->contentRepository->toggleVisibility($key);
+        $this->contentRepository->toggleVisibility($key, $this->contentLanguage());
         $this->flash('success', Translator::translate('admin_pages.content_visibility'));
         $this->redirect('/admin/contents');
     }
 
     public function edit(string $key): void
     {
-        $row = $this->contentRepository->findRawByKey($key);
+        $language = $this->contentLanguage();
+        $row = $this->contentRepository->findRawByKey($key, $language);
         $schema = ContentSchema::get($key);
 
         if ($schema === null) {
@@ -59,6 +64,8 @@ class AdminContentController extends AdminBaseController
             'activeMenu' => 'contents',
             'sectionData' => $data,
             'schema' => $schema,
+            'contentLanguage' => $language,
+            'languages' => $this->languages->all(),
         ]);
     }
 
@@ -78,5 +85,12 @@ class AdminContentController extends AdminBaseController
         }
 
         $this->redirect('/admin/contents/edit/' . $key);
+    }
+
+    private function contentLanguage(): string
+    {
+        $code = $this->selectedLanguageCode();
+        return $code !== null && $this->languages->find($code) !== null
+            ? $code : RequestLanguage::DEFAULT;
     }
 }

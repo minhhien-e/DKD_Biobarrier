@@ -8,18 +8,20 @@ class ProductService implements ProductServiceInterface
 
     public function getAllProducts(string $language = RequestLanguage::DEFAULT): array
     {
-        return $this->productRepository->findAll(language: $language);
+        return $this->onlyActive($this->productRepository->findAll(language: $language));
     }
 
     public function searchCatalog(string $term, string $language = RequestLanguage::DEFAULT): array
     {
-        return $term === '' ? $this->getAllProducts($language) : $this->productRepository->searchCatalog($term, $language);
+        return $term === ''
+            ? $this->getAllProducts($language)
+            : $this->onlyActive($this->productRepository->searchCatalog($term, $language));
     }
 
     public function getProductById(int $id): Product
     {
         $product = $this->productRepository->findById($id);
-        if ($product === null) {
+        if ($product === null || !$product->group->isActive) {
             throw new NotFoundException(Translator::translate('admin.products'), $id);
         }
         return $product;
@@ -36,29 +38,42 @@ class ProductService implements ProductServiceInterface
 
     public function findProductBySlug(string $slug, string $language): ?Product
     {
-        return $this->productRepository->findBySlug($slug, $language);
+        $product = $this->productRepository->findBySlug($slug, $language);
+        return ($product !== null && $product->group->isActive) ? $product : null;
     }
 
     public function findProductByGroup(int $groupId, string $language): ?Product
     {
-        return $this->productRepository->findByGroupAndLanguage($groupId, $language);
+        $product = $this->productRepository->findByGroupAndLanguage($groupId, $language);
+        return ($product !== null && $product->group->isActive) ? $product : null;
     }
 
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array
     {
-        return $this->productRepository->findByCategoryId($categoryId, $limit, $language);
+        $products = $this->onlyActive($this->productRepository->findByCategoryId($categoryId, null, $language));
+        return ($limit !== null && $limit > 0) ? array_slice($products, 0, $limit) : $products;
     }
 
     public function getRelatedProducts(Product $product, int $limit = 3): array
     {
-        if ($limit >= 0) {
-            return $this->productRepository->findExcludingId($product->id, $limit, $product->languageCode);
-        }
+        $related = $this->onlyActive($this->productRepository->findAll(language: $product->languageCode));
+        $related = array_values(array_filter(
+            $related,
+            static fn(Product $item): bool => $item->id !== $product->id && $item->groupId !== $product->groupId
+        ));
 
-        $related = array_filter(
-            $this->productRepository->findAll(language: $product->languageCode),
-            fn(Product $item) => $item->id !== $product->id
-        );
-        return array_slice($related, 0, $limit);
+        return $limit >= 0 ? array_slice($related, 0, $limit) : array_slice($related, 0, $limit);
+    }
+
+    /**
+     * @param Product[] $products
+     * @return Product[]
+     */
+    private function onlyActive(array $products): array
+    {
+        return array_values(array_filter(
+            $products,
+            static fn(Product $product): bool => $product->group->isActive
+        ));
     }
 }

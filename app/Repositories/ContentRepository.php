@@ -17,10 +17,10 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
     }
 
     /** @return array<int, array<string, mixed>> */
-    public function findAllRaw(string $searchTerm = '', array $labels = []): array
+    public function findAllRaw(string $searchTerm = '', array $labels = [], string $language = RequestLanguage::DEFAULT): array
     {
         $sql = 'SELECT * FROM `site_contents` WHERE language_code = ?';
-        $params = [RequestLanguage::DEFAULT];
+        $params = [$language];
         if ($searchTerm !== '') {
             $pattern = SqlLike::contains($searchTerm);
             $sql .= ' AND (' . SqlLike::match('title');
@@ -53,11 +53,11 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
         return $row ?: null;
     }
 
-    public function toggleVisibility(string $key): bool
+    public function toggleVisibility(string $key, string $language = RequestLanguage::DEFAULT): bool
     {
         $stmt = $this->pdo->prepare('UPDATE `site_contents` SET `is_visible` = IF(`is_visible` = 1, 0, 1)
             WHERE language_code = :language AND section_key = :key');
-        return $stmt->execute(['language' => RequestLanguage::DEFAULT, 'key' => $key]);
+        return $stmt->execute(['language' => $language, 'key' => $key]);
     }
 
     /**

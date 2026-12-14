@@ -90,6 +90,8 @@ class AdminProductService
                 $gallery[] = $image;
             }
 
+            $tags = $this->normalizeTags($input['tags'] ?? []);
+
             $data = [
                 'category_id' => $categoryId,
                 'name' => trim($name),
@@ -100,8 +102,8 @@ class AdminProductService
                 'short_description' => trim((string) ($input['short_description'] ?? '')),
                 'image' => $image,
                 'price' => $price,
-                'is_new' => (int) !empty($input['is_new']),
-                'is_hot' => (int) !empty($input['is_hot']),
+                'is_active' => array_key_exists('is_active', $input) ? (!empty($input['is_active']) ? 1 : 0) : ($product?->group->isActive === false ? 0 : 1),
+                'tags' => json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'gallery' => json_encode($gallery, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ];
             if ($id === null) {
@@ -122,13 +124,6 @@ class AdminProductService
      */
     public function batchUpdate(array $items): int
     {
-        $allowedCast = [
-            'is_hot' => static fn(mixed $v): int => !empty($v) ? 1 : 0,
-            'is_new' => static fn(mixed $v): int => !empty($v) ? 1 : 0,
-            'price' => static fn(mixed $v): float => max(0.0, (float) $v),
-            'category_id' => static fn(mixed $v): ?int => ((int) $v) > 0 ? (int) $v : null,
-        ];
-
         $normalized = [];
         foreach ($items as $row) {
             if (!is_array($row)) {
@@ -140,10 +135,14 @@ class AdminProductService
             }
 
             $fields = [];
-            foreach ($row as $key => $value) {
-                if (isset($allowedCast[$key])) {
-                    $fields[$key] = $allowedCast[$key]($value);
-                }
+            if (array_key_exists('tags', $row) && is_array($row['tags'])) {
+                $fields['tags'] = json_encode($this->normalizeTags($row['tags']), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            }
+            if (array_key_exists('price', $row)) {
+                $fields['price'] = max(0.0, (float) $row['price']);
+            }
+            if (array_key_exists('category_id', $row)) {
+                $fields['category_id'] = ((int) $row['category_id']) > 0 ? (int) $row['category_id'] : null;
             }
 
             if ($fields !== []) {
@@ -152,6 +151,38 @@ class AdminProductService
         }
 
         return $this->productRepository->batchUpdate($normalized);
+    }
+
+    public function setGroupActive(int $groupId, bool $isActive): bool
+    {
+        if ($groupId <= 0) {
+            return false;
+        }
+        return $this->productRepository->updateGroupActive($groupId, $isActive);
+    }
+
+    /**
+     * @param mixed $raw
+     * @return list<string>
+     */
+    private function normalizeTags(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $tags = [];
+        foreach ($raw as $tag) {
+            if (!is_string($tag)) {
+                continue;
+            }
+            $clean = strtolower(trim($tag));
+            if ($clean !== '' && !in_array($clean, $tags, true)) {
+                $tags[] = $clean;
+            }
+        }
+
+        return $tags;
     }
 
     private function resolveSlug(mixed $name, mixed $slug): string

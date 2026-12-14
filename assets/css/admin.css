@@ -63,7 +63,7 @@
 
 .admin-product-group-summary {
     display: grid;
-    grid-template-columns: 4rem 3rem minmax(12rem, 1fr) auto auto 1rem;
+    grid-template-columns: 4rem 3rem minmax(12rem, 1fr) auto auto auto 1rem;
     align-items: center;
     gap: 1rem;
     min-width: 38rem;

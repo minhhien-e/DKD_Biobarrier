@@ -16,10 +16,11 @@ final class AdminContentService
             return false;
         }
 
-        $existing = $this->content->findRawByKey($key) ?? [];
-        $this->uploads->withRollback(function () use ($key, $schema, $existing, $input, $files): void {
+        $language = is_string($input['language_code'] ?? null) ? $input['language_code'] : RequestLanguage::DEFAULT;
+        $existing = $this->content->findRawByKey($key, $language) ?? [];
+        $this->uploads->withRollback(function () use ($key, $schema, $existing, $input, $files, $language): void {
             $payload = $this->formMapper->buildPayload($schema, $existing, $input, $files);
-            if (!$this->content->upsert($key, $payload)) {
+            if (!$this->content->upsert($key, $payload, $language)) {
                 throw new RuntimeException('Không thể lưu nội dung.');
             }
         });

@@ -1,19 +1,21 @@
 <?php
+
 /** @var Product|null $product */
 /** @var Category[] $categoryTree */
 $isEdit = $product !== null;
 $translationBaseUrl = APP_URL . '/admin/products';
 $sharedProduct = ($product ?? $translationSource)?->group;
 $action = $isEdit ? APP_URL . '/admin/products/update/' . (int) $product->id : APP_URL . '/admin/products/store';
-$badgeOptions = [
-    'hot' => ['field' => 'is_hot', 'label' => 'admin.bestseller'],
-    'new' => ['field' => 'is_new', 'label' => 'admin.new_product'],
+$tagOptions = [
+    'hot' => 'admin.bestseller',
+    'new' => 'admin.new_product',
+    'sale' => 'admin.sale_product',
 ];
 ?>
 <?php if ($isEdit): ?>
-    <div class="mb-3">
-        <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost"><?= e($t('product.reviews')) ?></a>
-    </div>
+        <div class="mb-3">
+            <a href="<?= e(APP_URL . '/admin/reviews?product_id=' . $product->id) ?>" class="admin-btn-ghost"><?= e($t('product.reviews')) ?></a>
+        </div>
 <?php endif; ?>
 <div class="w-full admin-card p-6">
     <form action="<?= e($action) ?>" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4"
@@ -23,7 +25,7 @@ $badgeOptions = [
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <?php require VIEWS_PATH . '/admin/_components/translation_fields.php'; ?>
         <?php if ($sharedProduct !== null): ?>
-            <p class="text-xs text-paragraph"><?= e($t('translation.shared_product')) ?></p>
+                <p class="text-xs text-paragraph"><?= e($t('translation.shared_product')) ?></p>
         <?php endif; ?>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -47,6 +49,7 @@ $badgeOptions = [
                 <select id="product-category" name="category_id" class="admin-input">
                     <option value=""><?= e($t('admin.choose_category')) ?></option>
                     <?php
+
                     $selectedCategoryId = $product?->categoryId;
                     require VIEWS_PATH . '/admin/_components/category_options.php';
                     ?>
@@ -66,12 +69,20 @@ $badgeOptions = [
                 <?= $translationSource === null ? '' : 'readonly' ?>>
         </label>
 
-        <div class="flex items-center gap-6">
-            <?php foreach ($badgeOptions as $code => $option): ?>
-                <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
-                    <input type="checkbox" name="<?= e($option['field']) ?>" value="1" <?= in_array($code, $product?->badges ?? [], true) ? 'checked' : '' ?>>
-                    <?= e($t($option['label'])) ?>
-                </label>
+        <div class="flex flex-wrap items-center gap-6">
+            <input type="hidden" name="is_active" value="0">
+            <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
+                <input type="checkbox" name="is_active" value="1" <?= ($sharedProduct?->isActive ?? true) ? 'checked' : '' ?>>
+                Hiển thị nhóm sản phẩm trên website
+            </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6">
+            <?php foreach ($tagOptions as $code => $label): ?>
+                    <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
+                        <input type="checkbox" name="tags[]" value="<?= e($code) ?>" <?= in_array($code, $product?->badges ?? [], true) ? 'checked' : '' ?>>
+                        <?= e($t($label)) ?>
+                    </label>
             <?php endforeach; ?>
         </div>
 
@@ -87,6 +98,7 @@ $badgeOptions = [
         </div>
 
         <?php
+
         $pickerLabel = $t('admin.cover_image');
         $pickerFileName = 'image_file';
         $pickerHiddenName = 'image';
@@ -101,13 +113,16 @@ $badgeOptions = [
         </div>
 
         <?php
+
         $submitLabel = $isEdit ? $t('admin.update') : $t('admin.save_product');
         $cancelUrl = APP_URL . '/admin/products';
         require VIEWS_PATH . '/admin/_components/form_actions.php';
         ?>
     </form>
 </div>
-<?php if ($isEdit):
+<?php
+
+if ($isEdit):
     $schemaAction = APP_URL . '/admin/seo-schema/entity/product/' . $product->id;
     $metadataAction = APP_URL . '/admin/seo-schema/entity/product/' . $product->id . '/metadata';
     $schemaSectionId = 'product-json-ld';

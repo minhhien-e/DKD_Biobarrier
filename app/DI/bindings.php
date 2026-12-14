@@ -12,6 +12,7 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Enums/',
         APP_PATH . '/Models/',
         APP_PATH . '/Services/',
+        APP_PATH . '/Services/Content/',
         APP_PATH . '/Services/Seo/',
         APP_PATH . '/Services/SchemaBuilders/',
         APP_PATH . '/Services/Interfaces/',

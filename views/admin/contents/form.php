@@ -29,12 +29,21 @@ $getNested = function (array $arr, string $dotPath, mixed $default = '') {
     </div>
 
     <div class="admin-card p-6">
+        <div class="mb-5">
+            <label class="admin-label" for="content-language"><?= e($t('translation.language')) ?></label>
+            <select id="content-language" class="admin-input" onchange="window.location.href='<?= e(APP_URL . '/admin/contents/edit/' . $key) ?>?language_code=' + encodeURIComponent(this.value)">
+                <?php foreach ($languages as $option): ?>
+                    <option value="<?= e($option->code) ?>" <?= $option->code === $contentLanguage ? 'selected' : '' ?>><?= e($option->name) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
         <form action="<?= APP_URL ?>/admin/contents/update/<?= e($key) ?>"
             method="POST"
             enctype="multipart/form-data"
             data-content-form
             class="flex flex-col gap-5">
             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <input type="hidden" name="language_code" value="<?= e($contentLanguage) ?>">
 
             <?php if (!empty($schema['description'])): ?>
                 <p class="m-0 text-sm text-paragraph"><?= e($schema['description']) ?></p>

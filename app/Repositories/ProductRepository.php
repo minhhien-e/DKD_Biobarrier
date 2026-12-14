@@ -41,7 +41,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
 
     protected function selectSql(): string
     {
-        return 'SELECT products.*, product_groups.sku, product_groups.price, categories.name AS category_name
+        return 'SELECT products.*, product_groups.sku, product_groups.price, product_groups.is_active, categories.name AS category_name
                 FROM products JOIN product_groups ON product_groups.id = products.group_id
                 LEFT JOIN categories
                     ON categories.id = products.category_id AND categories.language_code = products.language_code';
@@ -109,10 +109,19 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
 
     protected function takeGroupData(array &$data): array
     {
-        $shared = array_intersect_key($data, ['sku' => true, 'price' => true]);
+        $shared = array_intersect_key($data, ['sku' => true, 'price' => true, 'is_active' => true]);
         $data = array_diff_key($data, $shared);
 
         return $shared;
+    }
+
+    public function updateGroupActive(int $groupId, bool $isActive): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE `product_groups` SET `is_active` = :is_active WHERE `id` = :id');
+        return $stmt->execute([
+            ':is_active' => $isActive ? 1 : 0,
+            ':id' => $groupId,
+        ]);
     }
 
     public function update(int $id, array $data): bool
@@ -161,6 +170,9 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             ? array_map(fn(string $img) => $this->resolveUrl($img), $rawGallery)
             : [];
 
+        $rawTags = json_decode((string) ($row['tags'] ?? '[]'), true);
+        $tags = is_array($rawTags) ? array_values($rawTags) : [];
+
         $product = new Product(
             id: (int) $row['id'],
             categoryId: $row['category_id'] !== null ? (int) $row['category_id'] : null,
@@ -169,10 +181,15 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
             shortDescription: (string) ($row['short_description'] ?? ''),
             image: $this->resolveUrl($row['image'] ?? ''),
             slug: (string) $row['slug'],
-            badges: array_keys(array_filter(['hot' => (bool) $row['is_hot'], 'new' => (bool) $row['is_new']])),
+            badges: $tags,
             gallery: $gallery,
             categoryName: (string) ($row['category_name'] ?? ''),
-            group: new ProductGroup((int) $row['group_id'], (string) $row['sku'], (float) $row['price'])
+            group: new ProductGroup(
+                (int) $row['group_id'],
+                (string) $row['sku'],
+                (float) $row['price'],
+                (int) ($row['is_active'] ?? 1) === 1
+            )
         );
         $product->languageCode = (string) $row['language_code'];
 
