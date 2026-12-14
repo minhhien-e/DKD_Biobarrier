@@ -41,7 +41,7 @@ class AdminSeoEditor
         } else {
             $schemaDraft = null;
         }
-        $defaults = $target?->defaults() ?? SeoHead::defaults($key, $entity);
+        $defaults = $target?->defaults() ?? SeoMetaResolver::buildDefaults($key, $entity);
         $template = $this->schema->build($type, $entity, $key);
         $suggested = $entity === null ? null : $this->metadata->buildDefaults($type, $entity);
 
@@ -51,8 +51,8 @@ class AdminSeoEditor
             'jsonLdDefaults' => $template,
             'seoTarget' => $target,
             'seoContext' => SeoAdminQuery::context($_GET['seo_context'] ?? ''),
-            'seoDefaults' => SeoHead::effective($defaults, null),
-            'seoEffective' => SeoHead::effective($defaults, $meta, $entity),
+            'seoDefaults' => SeoMetaResolver::resolve($defaults, null),
+            'seoEffective' => SeoMetaResolver::resolve($defaults, $meta, $entity),
             'seoSuggestions' => [
                 'title' => $suggested?->title ?? ($template['name'] ?? $defaults['pageTitle']),
                 'description' => $suggested?->description ?? ($template['description'] ?? $defaults['metaDescription']),

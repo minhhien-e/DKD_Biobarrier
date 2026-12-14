@@ -7,13 +7,13 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
             class="admin-input admin-search-input" aria-label="<?= e($t('admin.seo_content_or_url')) ?>">
         <select name="type" class="admin-input admin-search-select" aria-label="<?= e($t('admin.seo_content_type')) ?>" data-admin-auto-filter>
             <option value=""><?= e($t('admin.seo_all_content')) ?></option>
-            <?php foreach (SeoInventory::TYPES as $type => $label): ?>
+            <?php foreach (SeoAuditService::TYPES as $type => $label): ?>
                 <option value="<?= e($type) ?>" <?= $type === $filters['type'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
             <?php endforeach; ?>
         </select>
         <select name="issue" class="admin-input admin-search-select" aria-label="<?= e($t('admin.seo_issue')) ?>" data-admin-auto-filter>
             <option value=""><?= e($t('admin.seo_all_status')) ?></option>
-            <?php foreach (SeoInventory::ISSUES as $issue => $label): ?>
+            <?php foreach (SeoAuditService::ISSUES as $issue => $label): ?>
                 <option value="<?= e($issue) ?>" <?= $issue === $filters['issue'] ? 'selected' : '' ?>><?= e($t($label)) ?></option>
             <?php endforeach; ?>
         </select>
@@ -54,7 +54,7 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                     ?>
                     <tr>
                         <td>
-                            <div class="text-xs text-paragraph"><?= e($t(SeoInventory::TYPES[$target->type->value])) ?></div>
+                            <div class="text-xs text-paragraph"><?= e($t(SeoAuditService::TYPES[$target->type->value])) ?></div>
                             <div class="font-semibold text-dark"><?= e($target->label) ?></div>
                             <a href="<?= e($target->url) ?>" class="admin-seo-url" target="_blank" rel="noopener"><?= e($target->url) ?></a>
                         </td>
@@ -69,7 +69,7 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                             <?php else: ?>
                                 <ul class="admin-seo-issues">
                                     <?php foreach ($row['issues'] as $issue): ?>
-                                        <li><a href="<?= e(in_array($issue, ['schema', 'schema_off'], true) ? $editSchema : $editMeta) ?>"><?= e($t(SeoInventory::ISSUES[$issue])) ?></a></li>
+                                        <li><a href="<?= e(in_array($issue, ['schema', 'schema_off'], true) ? $editSchema : $editMeta) ?>"><?= e($t(SeoAuditService::ISSUES[$issue])) ?></a></li>
                                     <?php endforeach; ?>
                                 </ul>
                             <?php endif; ?>

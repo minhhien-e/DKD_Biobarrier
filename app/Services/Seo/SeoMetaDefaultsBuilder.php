@@ -24,7 +24,7 @@ class SeoMetaDefaultsBuilder
 
             $entity instanceof NewsCategory => [
                 $entity->name,
-                SeoHead::defaults('', $entity)['metaDescription'],
+                SeoMetaResolver::buildDefaults('', $entity)['metaDescription'],
                 $entity->image,
                 entity_url($entity),
             ],

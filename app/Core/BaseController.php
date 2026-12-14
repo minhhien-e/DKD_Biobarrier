@@ -41,8 +41,8 @@ class BaseController extends ViewController
             || $schemaEntity instanceof News || $schemaEntity instanceof NewsCategory
             ? entity_url($schemaEntity)
             : public_url($path);
-        $defaults = array_replace(SeoHead::defaults($key, $schemaEntity), ['canonicalUrl' => $canonical], $data);
-        $seo = SeoHead::effective($defaults, $meta, $schemaEntity);
+        $defaults = array_replace(SeoMetaResolver::buildDefaults($key, $schemaEntity), ['canonicalUrl' => $canonical], $data);
+        $seo = SeoMetaResolver::resolve($defaults, $meta, $schemaEntity);
         $breadcrumbKey = $schemaType === SeoSchemaType::Page ? $key : $targetKey;
         $breadcrumbs = $this->breadcrumbService?->build($schemaType, $breadcrumbKey, $schemaEntity, $language) ?? [];
         $seo['breadcrumbs'] = $breadcrumbs;

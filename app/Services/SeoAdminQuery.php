@@ -12,8 +12,8 @@ class SeoAdminQuery
         $page = filter_var($input['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return [
             'q' => is_string($q) ? mb_substr(trim($q), 0, 200) : '',
-            'type' => is_string($type) && isset(SeoInventory::TYPES[$type]) ? $type : '',
-            'issue' => is_string($issue) && isset(SeoInventory::ISSUES[$issue]) ? $issue : '',
+            'type' => is_string($type) && isset(SeoAuditService::TYPES[$type]) ? $type : '',
+            'issue' => is_string($issue) && isset(SeoAuditService::ISSUES[$issue]) ? $issue : '',
             'page' => $page === false ? 1 : $page,
         ];
     }

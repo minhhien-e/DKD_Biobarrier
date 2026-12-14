@@ -3,9 +3,9 @@
 class AdminSeoOverviewController extends AdminBaseController
 {
     public function __construct(
-        private SeoInventory $inventory,
+        private SeoAuditService $audit,
         private AdminSeoEditor $editor,
-        private SeoInspector $inspector
+        private SeoPageChecker $checker
     ) {
         parent::__construct();
     }
@@ -13,7 +13,7 @@ class AdminSeoOverviewController extends AdminBaseController
     public function index(): void
     {
         $filters = SeoAdminQuery::filters($_GET);
-        $rows = array_filter($this->inventory->rows(), static function (array $row) use ($filters): bool {
+        $rows = array_filter($this->audit->auditAll(), static function (array $row) use ($filters): bool {
             $target = $row['target'];
             return ($filters['type'] === '' || $target->type->value === $filters['type'])
                 && ($filters['issue'] === '' || in_array($filters['issue'], $row['issues'], true))
@@ -44,7 +44,7 @@ class AdminSeoOverviewController extends AdminBaseController
             throw new NotFoundException(Translator::translate('seo_admin.target'), is_string($key) ? $key : '');
         }
 
-        $result = $this->inspector->check($target);
+        $result = $this->checker->check($target);
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
         $this->renderAdmin('admin/seo/check.php', [

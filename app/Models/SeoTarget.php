@@ -55,7 +55,7 @@ final readonly class SeoTarget
 
     public function defaults(): array
     {
-        return SeoHead::defaults($this->key, $this->entity) + ['canonicalUrl' => $this->url];
+        return SeoMetaResolver::buildDefaults($this->key, $this->entity) + ['canonicalUrl' => $this->url];
     }
 
     public function schemaAnchor(): string

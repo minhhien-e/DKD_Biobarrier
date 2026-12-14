@@ -2,7 +2,7 @@
 
 class CrawlController
 {
-    public function __construct(private SeoInventory $inventory)
+    public function __construct(private SeoAuditService $audit)
     {
     }
 
@@ -10,7 +10,7 @@ class CrawlController
     {
         $xml = new DOMDocument('1.0', 'UTF-8');
         $root = $xml->appendChild($xml->createElementNS('http://www.sitemaps.org/schemas/sitemap/0.9', 'urlset'));
-        foreach ($this->inventory->metadataRows() as $row) {
+        foreach ($this->audit->auditMetadata() as $row) {
             if (array_intersect($row['issues'], ['canonical', 'canonical_override', 'noindex', 'duplicate_url'])) {
                 continue;
             }
