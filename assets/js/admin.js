@@ -431,3 +431,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+
+// ==========================================
+// 8. Lọc dropdown danh mục theo ngôn ngữ đang chọn
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const langSelect = document.querySelector('select[name="language_code"]');
+    if (!langSelect) return;
+
+    const filterCategoryOptions = () => {
+        const lang = langSelect.value;
+        document.querySelectorAll('select').forEach((select) => {
+            const options = select.querySelectorAll('option[data-option-lang]');
+            if (!options.length) return;
+
+            options.forEach((opt) => {
+                const match = !lang || opt.dataset.optionLang === lang;
+                opt.hidden = !match;
+                opt.disabled = !match;
+            });
+
+            const current = select.selectedOptions[0];
+            if (current && current.dataset.optionLang && current.dataset.optionLang !== lang) {
+                select.value = '';
+            }
+        });
+    };
+
+    filterCategoryOptions();
+    langSelect.addEventListener('change', filterCategoryOptions);
+});
