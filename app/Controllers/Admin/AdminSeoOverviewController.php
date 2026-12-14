@@ -3,9 +3,7 @@
 class AdminSeoOverviewController extends AdminBaseController
 {
     public function __construct(
-        private SeoAuditService $audit,
-        private AdminSeoEditor $editor,
-        private SeoPageChecker $checker
+        private SeoAuditService $audit
     ) {
         parent::__construct();
     }
@@ -32,28 +30,6 @@ class AdminSeoOverviewController extends AdminBaseController
             'total' => $total,
             'pages' => $pages,
             'seoContext' => http_build_query($filters),
-        ]);
-    }
-
-    public function check(): void
-    {
-        $type = $_GET['type'] ?? '';
-        $key = $_GET['key'] ?? '';
-        $target = is_string($type) && is_string($key) ? $this->editor->findTarget($type, $key) : null;
-        if ($target === null) {
-            throw new NotFoundException(Translator::translate('seo_admin.target'), is_string($key) ? $key : '');
-        }
-
-        $result = $this->checker->check($target);
-        header('Content-Type: text/html; charset=UTF-8');
-        header('Cache-Control: no-store');
-        $this->renderAdmin('admin/seo/check.php', [
-            'pageTitle' => Translator::translate('admin_pages.seo_check') . ' - ' . APP_NAME,
-            'pageHeading' => Translator::translate('admin_pages.seo_check'),
-            'activeMenu' => 'seo',
-            'target' => $target,
-            'result' => $result,
-            'seoContext' => SeoAdminQuery::context($_GET['seo_context'] ?? ''),
         ]);
     }
 }

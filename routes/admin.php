@@ -5,7 +5,6 @@
 // Dashboard
 $router->get('/admin', [AdminDashboardController::class, 'index']);
 $router->get('/admin/seo', [AdminSeoOverviewController::class, 'index']);
-$router->get('/admin/seo/check', [AdminSeoOverviewController::class, 'check']);
 $router->post('/admin/api/batch-delete', [AdminBatchApiController::class, 'delete']);
 $router->get('/admin/schema-page', [AdminSeoSchemaController::class, 'index']);
 $router->get('/admin/schema-page/{pageKey}', [AdminSeoSchemaController::class, 'index']);

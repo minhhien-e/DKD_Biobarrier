@@ -75,10 +75,7 @@ $overviewUrl = APP_URL . SeoAdminQuery::PATH;
                             <?php endif; ?>
                         </td>
                         <td>
-                            <div class="flex flex-wrap gap-2">
-                                <a href="<?= e($editMeta) ?>" class="admin-btn-edit"><?= e($t('admin.seo_edit')) ?></a>
-                                <a href="<?= e($overviewUrl . '/check?' . http_build_query($params)) ?>" class="admin-btn-ghost"><?= e($t('admin.seo_check')) ?></a>
-                            </div>
+                            <a href="<?= e($editMeta) ?>" class="admin-btn-edit"><?= e($t('admin.seo_edit')) ?></a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
