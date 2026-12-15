@@ -59,6 +59,16 @@ $brandImage = $companyInfo?->image ?? '';
                 <img src="<?= IMAGES_URL ?>/icons/search.svg" alt="" width="22" height="22" aria-hidden="true">
             </button>
 
+            <a href="<?= e(public_url('/don-hang')) ?>" class="header-search-btn no-underline text-dark hover:text-secondary" title="Tra cứu đơn hàng" aria-label="Tra cứu đơn hàng">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <polyline points="10 9 9 9 8 9"/>
+                </svg>
+            </a>
+
             <button type="button" class="header-cart-btn" data-cart-toggle aria-expanded="false" aria-controls="site-cart" aria-label="Xem giỏ hàng">
                 <span class="cart-icon" aria-hidden="true">🛒</span><b data-cart-count>0</b>
             </button>
@@ -80,7 +90,11 @@ $brandImage = $companyInfo?->image ?? '';
                         <strong data-cart-subtotal class="text-base font-bold text-secondary">0 đ</strong>
                     </div>
                     <a href="<?= e(public_url('/thanh-toan')) ?>" data-cart-checkout class="btn btn-square w-full py-3 mb-3 font-bold uppercase no-underline text-sm">Thanh toán</a>
-                    <a href="<?= e(public_url('/san-pham')) ?>">Tiếp tục mua sắm</a>
+                    <div class="flex items-center justify-center gap-4 mt-2">
+                        <a href="<?= e(public_url('/san-pham')) ?>">Tiếp tục mua sắm</a>
+                        <span class="text-border">·</span>
+                        <a href="<?= e(public_url('/don-hang')) ?>">Đơn hàng của tôi</a>
+                    </div>
                 </div>
             </aside>
 

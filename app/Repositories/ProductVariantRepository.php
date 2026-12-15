@@ -33,7 +33,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @return ProductVariant[] */
     public function findByProductGroupId(int $productGroupId, ?string $language = null, bool $onlyActive = false): array
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pvg.product_group_id = :product_group_id';
@@ -57,7 +57,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @return ProductVariant[] */
     public function findByVariantGroupId(int $variantGroupId): array
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.variant_group_id = :variant_group_id
@@ -71,7 +71,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
 
     public function findByVariantGroupAndLanguage(int $variantGroupId, string $language): ?ProductVariant
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.variant_group_id = :variant_group_id AND pv.language_code = :language
@@ -89,7 +89,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
 
     public function findById(int $id): ?ProductVariant
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.id = :id
@@ -106,12 +106,13 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     public function createGroup(array $data): int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO `product_variant_groups` (`product_group_id`, `sku`, `stock_quantity`, `discount_percent`, `is_active`, `sort_order`)
-             VALUES (:product_group_id, :sku, :stock_quantity, :discount_percent, :is_active, :sort_order)'
+            'INSERT INTO `product_variant_groups` (`product_group_id`, `sku`, `price`, `stock_quantity`, `discount_percent`, `is_active`, `sort_order`)
+             VALUES (:product_group_id, :sku, :price, :stock_quantity, :discount_percent, :is_active, :sort_order)'
         );
         $stmt->execute([
             ':product_group_id' => (int) $data['product_group_id'],
             ':sku' => trim((string) ($data['sku'] ?? '')),
+            ':price' => max(0.0, round((float) ($data['price'] ?? 0))),
             ':stock_quantity' => max(0, (int) ($data['stock_quantity'] ?? 0)),
             ':discount_percent' => min(100, max(0, (int) ($data['discount_percent'] ?? 0))),
             ':is_active' => isset($data['is_active']) ? (!empty($data['is_active']) ? 1 : 0) : 1,
@@ -124,7 +125,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @param array<string, mixed> $data */
     public function updateGroup(int $variantGroupId, array $data): bool
     {
-        $allowed = ['sku', 'stock_quantity', 'discount_percent', 'is_active', 'sort_order'];
+        $allowed = ['sku', 'price', 'stock_quantity', 'discount_percent', 'is_active', 'sort_order'];
         $fields = [];
         $params = [':id' => $variantGroupId];
 
@@ -135,6 +136,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
             $fields[] = "`{$col}` = :{$col}";
             $params[":{$col}"] = match ($col) {
                 'sku' => trim((string) $data[$col]),
+                'price' => max(0.0, round((float) $data[$col])),
                 'stock_quantity' => max(0, (int) $data[$col]),
                 'discount_percent' => min(100, max(0, (int) $data[$col])),
                 'is_active' => !empty($data[$col]) ? 1 : 0,
@@ -206,6 +208,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
             id: (int) $row['id'],
             productGroupId: (int) $row['product_group_id'],
             sku: (string) ($row['sku'] ?? ''),
+            price: (float) ($row['price'] ?? 0),
             stockQuantity: max(0, (int) ($row['stock_quantity'] ?? 0)),
             discountPercent: min(100, max(0, (int) ($row['discount_percent'] ?? 0))),
             isActive: (int) ($row['is_active'] ?? 1) === 1,
@@ -216,10 +219,12 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @param array<string, mixed> $row */
     private function hydrateVariant(array $row): ProductVariant
     {
+        $groupPrice = (float) ($row['group_price'] ?? $row['price'] ?? 0);
         $group = new ProductVariantGroup(
             id: (int) $row['variant_group_id'],
             productGroupId: (int) $row['product_group_id'],
             sku: (string) ($row['sku'] ?? ''),
+            price: $groupPrice,
             stockQuantity: max(0, (int) ($row['stock_quantity'] ?? 0)),
             discountPercent: min(100, max(0, (int) ($row['discount_percent'] ?? 0))),
             isActive: (int) ($row['is_active'] ?? 1) === 1,
@@ -234,7 +239,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
             variantGroupId: (int) $row['variant_group_id'],
             languageCode: (string) $row['language_code'],
             attributes: $attributes,
-            price: (float) ($row['price'] ?? 0),
+            price: $groupPrice,
             group: $group
         );
     }

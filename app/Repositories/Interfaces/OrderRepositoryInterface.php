@@ -8,20 +8,39 @@ interface OrderRepositoryInterface
      */
     public function createOrder(array $orderData, array $itemRows): int;
 
-    public function findById(int $id, string $language = RequestLanguage::DEFAULT): ?Order;
+    public function findById(int $id): ?Order;
 
-    public function findByCode(string $orderCode, string $language = RequestLanguage::DEFAULT): ?Order;
+    public function findByCode(string $orderCode): ?Order;
+
+    /** @param string[] $codes @return Order[] */
+    public function findByCodes(array $codes): array;
 
     /** @return Order[] */
-    public function search(
+    public function findByPhone(string $phone): array;
+
+    public function findByIdempotencyKey(string $key): ?Order;
+
+    /**
+     * @return array{items: Order[], total: int, page: int, perPage: int, totalPages: int}
+     */
+    public function searchPaginated(
         string $term = '',
-        string $language = RequestLanguage::DEFAULT,
         ?string $status = null,
         ?string $dateFrom = null,
-        ?string $dateTo = null
+        ?string $dateTo = null,
+        int $page = 1,
+        int $perPage = 15
     ): array;
 
-    public function updateStatus(int $id, string $status): bool;
+    public function updateStatus(int $id, OrderStatus $status): bool;
+
+    public function updateShippingAddress(int $id, string $adminAddress, string $detailAddress): bool;
 
     public function deductVariantStock(int $variantGroupId, int $quantity): bool;
+
+    public function restoreVariantStock(int $variantGroupId, int $quantity): void;
+
+    public function markStockRestored(int $orderId): bool;
+
+    public function addStatusHistory(int $orderId, ?string $fromStatus, string $toStatus, string $note = '', string $changedBy = 'system'): void;
 }

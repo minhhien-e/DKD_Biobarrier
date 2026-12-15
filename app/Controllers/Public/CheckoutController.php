@@ -28,7 +28,7 @@ class CheckoutController extends BaseController
 
         if ($orderCode !== '') {
             try {
-                $completedOrder = $this->orderService->getOrderByCode($orderCode, $language);
+                $completedOrder = $this->orderService->getOrderByCode($orderCode);
             } catch (NotFoundException) {
                 $completedOrder = null;
             }
@@ -103,6 +103,7 @@ class CheckoutController extends BaseController
             'checkoutError' => is_string($checkoutError) ? $checkoutError : null,
             'oldInput' => is_array($oldInput) ? $oldInput : [],
             'currentLanguage' => $language,
+            'idempotencyKey' => bin2hex(random_bytes(16)),
         ], pageKey: 'thanh-toan');
     }
 
@@ -132,6 +133,7 @@ class CheckoutController extends BaseController
                 'customer_phone_country' => (string) ($_POST['customer_phone_country'] ?? ''),
                 'customer_phone' => (string) ($_POST['customer_phone'] ?? ''),
                 'customer_email' => (string) ($_POST['customer_email'] ?? ''),
+                'shipping_admin_address' => (string) ($_POST['shipping_admin_address'] ?? ''),
                 'shipping_address' => (string) ($_POST['shipping_address'] ?? ''),
                 'note' => (string) ($_POST['note'] ?? ''),
             ];

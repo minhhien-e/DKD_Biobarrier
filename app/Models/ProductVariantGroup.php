@@ -6,6 +6,7 @@ final readonly class ProductVariantGroup
         public ?int $id = null,
         public int $productGroupId = 0,
         public string $sku = '',
+        public float $price = 0,
         public int $stockQuantity = 0,
         public int $discountPercent = 0,
         public bool $isActive = true,

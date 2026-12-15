@@ -58,7 +58,7 @@ $dialCodes = [
                 <?php endif; ?>
                 <div class="sm:col-span-2">
                     <span class="text-xs uppercase text-paragraph block">Địa chỉ giao hàng</span>
-                    <strong class="text-dark"><?= e($completedOrder->shippingAddress) ?></strong>
+                    <strong class="text-dark"><?= e($completedOrder->getFullAddress()) ?></strong>
                 </div>
                 <?php if ($completedOrder->note !== ''): ?>
                     <div class="sm:col-span-2">
@@ -73,34 +73,45 @@ $dialCodes = [
                     <div class="py-3 flex items-center justify-between gap-4">
                         <div class="flex items-center gap-3 min-w-0">
                             <?php if ($orderItem->productImage !== ''): ?>
-                                <img src="<?= e($orderItem->productImage) ?>" alt="<?= e($orderItem->productName) ?>"
+                                <img src="<?= e($orderItem->productImage) ?>" alt="<?= e($orderItem->getLocalizedName($lang)) ?>"
                                     class="w-14 h-14 rounded-lg object-cover border border-border shrink-0">
                             <?php endif; ?>
                             <div class="min-w-0">
-                                <strong class="block text-sm text-dark truncate"><?= e($orderItem->productName) ?></strong>
-                                <?php if ($orderItem->getVariantLabel() !== ''): ?>
-                                    <span class="block text-xs text-paragraph"><?= e($orderItem->getVariantLabel()) ?></span>
+                                <strong class="block text-sm text-dark truncate"><?= e($orderItem->getLocalizedName($lang)) ?></strong>
+                                <?php if ($orderItem->getVariantLabel($lang) !== ''): ?>
+                                    <span class="block text-xs text-paragraph"><?= e($orderItem->getVariantLabel($lang)) ?></span>
                                 <?php endif; ?>
                                 <span class="text-xs text-paragraph">
-                                    <?= (int) $orderItem->quantity ?> × <?= e($orderItem->getFormattedFinalUnitPrice()) ?>
+                                    <?= (int) $orderItem->quantity ?> × <?= e($orderItem->getFormattedFinalUnitPrice($lang)) ?>
                                     <?php if ($orderItem->discountPercent > 0): ?>
-                                        <span class="line-through ml-1"><?= e($orderItem->getFormattedUnitPrice()) ?></span>
+                                        <span class="line-through ml-1"><?= e($orderItem->getFormattedUnitPrice($lang)) ?></span>
                                         <span class="text-red-600 font-semibold ml-1">-<?= (int) $orderItem->discountPercent ?>%</span>
                                     <?php endif; ?>
                                 </span>
                             </div>
                         </div>
-                        <strong class="text-sm text-secondary whitespace-nowrap"><?= e($orderItem->getFormattedLineTotal()) ?></strong>
+                        <strong class="text-sm text-secondary whitespace-nowrap"><?= e($orderItem->getFormattedLineTotal($lang)) ?></strong>
                     </div>
                 <?php endforeach; ?>
             </div>
 
-            <div class="pt-4 border-t border-border flex items-center justify-between">
-                <span class="text-base font-semibold text-dark">Tổng thanh toán</span>
-                <strong class="text-xl font-bold text-secondary"><?= e($completedOrder->getFormattedTotal($lang)) ?></strong>
+            <div class="pt-4 border-t border-border flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-base font-semibold text-dark">Tổng thanh toán (VNĐ)</span>
+                    <strong class="text-xl font-bold text-secondary"><?= e($completedOrder->getFormattedVndTotal()) ?></strong>
+                </div>
+                <?php if (($refTotal = $completedOrder->getFormattedReferenceTotal($lang)) !== null): ?>
+                    <div class="flex items-center justify-between text-xs text-paragraph">
+                        <span>Quy đổi tham khảo (<?= e(CurrencyConverter::code($lang)) ?>)</span>
+                        <span>≈ <?= e($refTotal) ?></span>
+                    </div>
+                <?php endif; ?>
             </div>
 
-            <div class="pt-2">
+            <div class="pt-2 flex flex-wrap gap-3">
+                <a href="<?= e(public_url('/don-hang') . '?code=' . rawurlencode($completedOrder->orderCode)) ?>" class="btn btn-outline inline-flex items-center justify-center px-6 py-3 text-sm font-bold uppercase no-underline">
+                    Theo dõi đơn hàng
+                </a>
                 <a href="<?= e(public_url('/san-pham')) ?>" class="btn btn-square inline-flex items-center justify-center px-6 py-3 text-sm font-bold uppercase no-underline">
                     Tiếp tục mua sắm
                 </a>
@@ -124,6 +135,7 @@ $dialCodes = [
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <form method="POST" action="<?= e(public_url('/thanh-toan/dat-hang')) ?>"
                 class="lg:col-span-7 bg-white rounded-2xl border border-border shadow-sm p-6 lg:p-8 flex flex-col gap-5">
+                <input type="hidden" name="idempotency_key" value="<?= e($idempotencyKey ?? '') ?>">
                 <?php if (!empty($buyNow)): ?>
                     <input type="hidden" name="buy_now" value="1">
                     <input type="hidden" name="product_group_id" value="<?= (int) $buyNow['product_group_id'] ?>">
@@ -166,11 +178,18 @@ $dialCodes = [
                     </div>
                 </div>
 
+                <?php
+                $adminAddressValue = $oldInput['shipping_admin_address'] ?? '';
+                $adminAddressIdPrefix = 'checkout-addr';
+                require VIEWS_PATH . '/components/ui/address_picker.php';
+                ?>
+
                 <div>
-                    <label for="checkout-address" class="block text-sm font-semibold text-dark mb-1.5">Địa chỉ giao hàng <span class="text-red-600">*</span></label>
-                    <textarea id="checkout-address" name="shipping_address" required rows="3" autocomplete="street-address"
-                        placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                        class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition"><?= e($oldInput['shipping_address'] ?? '') ?></textarea>
+                    <label for="checkout-address" class="block text-sm font-semibold text-dark mb-1.5">Địa chỉ chi tiết (số nhà, tên đường) <span class="text-red-600">*</span></label>
+                    <input id="checkout-address" name="shipping_address" type="text" required autocomplete="street-address"
+                        value="<?= e($oldInput['shipping_address'] ?? '') ?>"
+                        placeholder="VD: 123 Lê Lợi, tầng 2..."
+                        class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition">
                 </div>
 
                 <div>
@@ -227,9 +246,9 @@ $dialCodes = [
                                         </span>
                                     <?php endif; ?>
                                     <div class="mt-1 text-xs text-paragraph flex flex-wrap items-center gap-1.5">
-                                        <span><?= e($item->getFormattedUnitPrice()) ?></span>
+                                        <span><?= e($item->getFormattedUnitPrice($lang)) ?></span>
                                         <?php if ($hasDiscount): ?>
-                                            <span class="line-through opacity-75"><?= e($variant->getFormattedPrice()) ?></span>
+                                            <span class="line-through opacity-75"><?= e(CurrencyConverter::formatFromVnd($variant->price, $lang)) ?></span>
                                             <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-600 text-[10px] font-bold">-<?= (int) $variant->group->discountPercent ?>%</span>
                                         <?php endif; ?>
                                     </div>
@@ -245,7 +264,7 @@ $dialCodes = [
                                 <button type="button" data-checkout-remove title="Xóa sản phẩm" aria-label="Xóa sản phẩm"
                                     class="text-xs text-paragraph hover:text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
                                 <strong class="text-sm font-bold text-dark whitespace-nowrap">
-                                    <?= e($item->getFormattedLineTotal()) ?>
+                                    <?= e($item->getFormattedLineTotal($lang)) ?>
                                 </strong>
                             </div>
                         </div>
@@ -259,8 +278,13 @@ $dialCodes = [
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-border">
                         <span class="text-base font-bold text-dark">Tổng cộng</span>
-                        <strong data-checkout-total class="text-xl font-bold text-secondary"><?= e(Currency::format($subtotal, $lang)) ?></strong>
+                        <strong data-checkout-total class="text-xl font-bold text-secondary"><?= e(CurrencyConverter::formatFromVnd($subtotal, $lang)) ?></strong>
                     </div>
+                    <?php if (!CurrencyConverter::isBaseLanguage($lang)): ?>
+                        <p class="m-0 text-[11px] text-paragraph text-right">
+                            Giá quy đổi chỉ mang tính tham khảo · Giá gốc đối soát: <strong><?= e(CurrencyConverter::formatVnd($subtotal)) ?></strong>
+                        </p>
+                    <?php endif; ?>
                 </div>
             </aside>
         </div>

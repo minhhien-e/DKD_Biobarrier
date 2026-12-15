@@ -713,3 +713,98 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+
+// Cascading Administrative Address Picker (Quốc gia -> Tỉnh/TP -> Phường/Xã)
+document.addEventListener('DOMContentLoaded', () => {
+    const ADDRESS_DATA = {
+        'Việt Nam': {
+            'TP. Hồ Chí Minh': ['Phường Bến Thành', 'Phường Bến Nghé', 'Phường Tân Định', 'Phường Đa Kao', 'Phường Thảo Điền', 'Phường An Phú', 'Phường Tân Phong', 'Phường Phú Mỹ', 'Phường 1', 'Phường 2', 'Phường 3'],
+            'Hà Nội': ['Phường Hoàn Kiếm', 'Phường Tràng Tiền', 'Phường Hàng Bài', 'Phường Ba Đình', 'Phường Ngọc Khánh', 'Phường Dịch Vọng', 'Phường Mỹ Đình 1', 'Phường Trung Hòa'],
+            'Đà Nẵng': ['Phường Hải Châu 1', 'Phường Thạch Thang', 'Phường Phước Mỹ', 'Phường An Hải Bắc', 'Phường Mỹ An', 'Phường Hòa Cường Bắc'],
+            'Cần Thơ': ['Phường Tân An', 'Phường An Cư', 'Phường Xuân Khánh', 'Phường Hưng Lợi', 'Phường An Khánh'],
+            'Hải Phòng': ['Phường Hoàng Văn Thụ', 'Phường Minh Khai', 'Phường Lạch Tray', 'Phường Đằng Giang'],
+            'Bình Dương': ['Phường Phú Cường', 'Phường Chánh Nghĩa', 'Phường Dĩ An', 'Phường Lái Thiêu'],
+            'Đồng Nai': ['Phường Quyết Thắng', 'Phường Tân Mai', 'Phường Trảng Dài', 'Phường Tam Hiệp'],
+            'Khánh Hòa': ['Phường Lộc Thọ', 'Phường Tân Lập', 'Phường Vĩnh Hải', 'Phường Phước Long'],
+        },
+        'Nhật Bản': {
+            'Tokyo': ['Shibuya', 'Shinjuku', 'Minato', 'Chiyoda', 'Setagaya', 'Shinagawa'],
+            'Osaka': ['Chuo', 'Kita', 'Naniwa', 'Tennoji', 'Nishinari'],
+            'Kyoto': ['Nakagyo', 'Shimogyo', 'Higashiyama', 'Fushimi'],
+            'Kanagawa': ['Yokohama', 'Kawasaki', 'Kamakura', 'Fujisawa'],
+        },
+        'Hoa Kỳ': {
+            'California': ['Los Angeles', 'San Francisco', 'San Jose', 'San Diego', 'Orange County'],
+            'New York': ['Manhattan', 'Brooklyn', 'Queens', 'Bronx'],
+            'Texas': ['Houston', 'Dallas', 'Austin', 'San Antonio'],
+            'Washington': ['Seattle', 'Bellevue', 'Tacoma'],
+        },
+    };
+
+    const activeLang = (document.documentElement.lang || 'vi').slice(0, 2).toLowerCase();
+    const defaultCountry = activeLang === 'ja' ? 'Nhật Bản' : (activeLang === 'en' ? 'Hoa Kỳ' : 'Việt Nam');
+
+    const fillSelect = (select, items, placeholder, selected = '') => {
+        select.innerHTML = `<option value="">${placeholder}</option>` +
+            items.map((name) => `<option value="${name}" ${name === selected ? 'selected' : ''}>${name}</option>`).join('');
+    };
+
+    document.querySelectorAll('[data-address-picker]').forEach((picker) => {
+        const hiddenInput = picker.querySelector('[data-addr-hidden]');
+        const countrySel = picker.querySelector('[data-addr-country]');
+        const provinceSel = picker.querySelector('[data-addr-province]');
+        const wardSel = picker.querySelector('[data-addr-ward]');
+        if (!hiddenInput || !countrySel || !provinceSel || !wardSel) return;
+
+        const syncHidden = () => {
+            const parts = [countrySel.value, provinceSel.value, wardSel.value].filter(Boolean);
+            hiddenInput.value = parts.join(', ');
+        };
+
+        const populateProvinces = (country, selectedProvince = '') => {
+            const provinces = country && ADDRESS_DATA[country] ? Object.keys(ADDRESS_DATA[country]) : [];
+            fillSelect(provinceSel, provinces, 'Chọn tỉnh / thành phố', selectedProvince);
+        };
+
+        const populateWards = (country, province, selectedWard = '') => {
+            const wards = (country && province && ADDRESS_DATA[country]?.[province]) || [];
+            fillSelect(wardSel, wards, 'Chọn phường / xã', selectedWard);
+        };
+
+        const applyValue = (rawValue) => {
+            const parts = String(rawValue || '').split(',').map((s) => s.trim()).filter(Boolean);
+            let country = defaultCountry;
+            let province = '';
+            let ward = '';
+
+            if (parts.length >= 3 && ADDRESS_DATA[parts[0]]) {
+                [country, province, ward] = parts;
+            } else if (parts.length === 2) {
+                [province, ward] = parts;
+            }
+
+            fillSelect(countrySel, Object.keys(ADDRESS_DATA), 'Chọn quốc gia', country);
+            populateProvinces(country, province);
+            populateWards(country, province, ward);
+            syncHidden();
+        };
+
+        picker.setAdminAddress = applyValue;
+
+        countrySel.addEventListener('change', () => {
+            populateProvinces(countrySel.value);
+            populateWards(countrySel.value, '');
+            syncHidden();
+        });
+
+        provinceSel.addEventListener('change', () => {
+            populateWards(countrySel.value, provinceSel.value);
+            syncHidden();
+        });
+
+        wardSel.addEventListener('change', syncHidden);
+
+        applyValue(hiddenInput.value);
+    });
+});

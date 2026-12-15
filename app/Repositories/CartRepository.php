@@ -52,12 +52,12 @@ class CartRepository implements CartRepositoryInterface
     {
         $sql = 'SELECT ci.id AS cart_item_id, ci.cart_token, ci.product_group_id, ci.variant_group_id, ci.quantity,
                        p.id AS product_id, p.name, p.slug, p.language_code,
-                       COALESCE(pv.price, 0) AS price,
+                       COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, \'\') AS sku,
                        g.image AS group_image, g.is_active, g.sort_order,
                        COALESCE((SELECT SUM(pvg2.stock_quantity) FROM `product_variant_groups` pvg2 WHERE pvg2.product_group_id = g.id AND pvg2.is_active = 1), 0) AS stock_quantity,
-                       pvg.sku AS variant_sku, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
-                       pv.id AS variant_id, pv.attributes AS variant_attributes, pv.price AS variant_price
+                       pvg.sku AS variant_sku, pvg.price AS variant_price, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
+                       pv.id AS variant_id, pv.attributes AS variant_attributes
                 FROM `cart_items` ci
                 JOIN `product_groups` g ON g.id = ci.product_group_id AND g.is_active = 1
                 JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
@@ -90,12 +90,12 @@ class CartRepository implements CartRepositoryInterface
         $variantCondition = $variantGroupId !== null ? 'ci.variant_group_id = :variant_group_id' : 'ci.variant_group_id IS NULL';
         $sql = "SELECT ci.id AS cart_item_id, ci.cart_token, ci.product_group_id, ci.variant_group_id, ci.quantity,
                        p.id AS product_id, p.name, p.slug, p.language_code,
-                       COALESCE(pv.price, 0) AS price,
+                       COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, '') AS sku,
                        g.image AS group_image, g.is_active, g.sort_order,
                        COALESCE((SELECT SUM(pvg2.stock_quantity) FROM `product_variant_groups` pvg2 WHERE pvg2.product_group_id = g.id AND pvg2.is_active = 1), 0) AS stock_quantity,
-                       pvg.sku AS variant_sku, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
-                       pv.id AS variant_id, pv.attributes AS variant_attributes, pv.price AS variant_price
+                       pvg.sku AS variant_sku, pvg.price AS variant_price, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
+                       pv.id AS variant_id, pv.attributes AS variant_attributes
                 FROM `cart_items` ci
                 JOIN `product_groups` g ON g.id = ci.product_group_id AND g.is_active = 1
                 JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
@@ -209,6 +209,7 @@ class CartRepository implements CartRepositoryInterface
                 id: $variantGroupId,
                 productGroupId: (int) $row['product_group_id'],
                 sku: (string) ($row['variant_sku'] ?? ''),
+                price: (float) ($row['variant_price'] ?? 0),
                 stockQuantity: max(0, (int) ($row['variant_stock_quantity'] ?? 0)),
                 discountPercent: min(100, max(0, (int) ($row['variant_discount_percent'] ?? 0))),
                 isActive: (int) ($row['variant_is_active'] ?? 1) === 1,

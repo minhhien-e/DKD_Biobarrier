@@ -50,9 +50,15 @@ class ProductVariantService implements ProductVariantServiceInterface
             throw new ValidationException('Phần trăm giảm giá phải từ 0 đến 100.', ['discount_percent' => 'Phần trăm giảm giá phải từ 0 đến 100.']);
         }
 
+        $rawPrice = isset($input['price']) && is_string($input['price'])
+            ? CurrencyConverter::parseVndInput($input['price'])
+            : ($input['price'] ?? 0);
+        $price = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
+
         return $this->variantRepository->createGroup([
             'product_group_id' => $productGroupId,
             'sku' => $sku,
+            'price' => $price,
             'stock_quantity' => $stock,
             'discount_percent' => $discount,
             'is_active' => array_key_exists('is_active', $input) ? !empty($input['is_active']) : true,
@@ -74,6 +80,10 @@ class ProductVariantService implements ProductVariantServiceInterface
                 throw new ValidationException(Translator::translate('validation.sku'), ['sku' => Translator::translate('validation.sku_length')]);
             }
             $data['sku'] = $sku;
+        }
+        if (array_key_exists('price', $input)) {
+            $rawPrice = is_string($input['price']) ? CurrencyConverter::parseVndInput($input['price']) : $input['price'];
+            $data['price'] = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
         }
         if (array_key_exists('stock_quantity', $input)) {
             $stock = filter_var($input['stock_quantity'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);

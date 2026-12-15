@@ -28,7 +28,10 @@ class ProductVariant extends BaseEntity
             }
         }
         $this->attributes = $clean;
-        $this->group = $group ?? new ProductVariantGroup(id: $variantGroupId > 0 ? $variantGroupId : null);
+        $this->group = $group ?? new ProductVariantGroup(id: $variantGroupId > 0 ? $variantGroupId : null, price: $price);
+        if ($this->price <= 0 && $this->group->price > 0) {
+            $this->price = $this->group->price;
+        }
     }
 
     public function getAttribute(string $key, string $default = ''): string
@@ -60,22 +63,23 @@ class ProductVariant extends BaseEntity
 
     public function getDiscountedPrice(): float
     {
+        $basePrice = $this->price > 0 ? $this->price : $this->group->price;
         $percent = min(100, max(0, $this->group->discountPercent));
-        if ($percent <= 0 || $this->price <= 0) {
-            return $this->price;
+        if ($percent <= 0 || $basePrice <= 0) {
+            return round($basePrice);
         }
 
-        $decimals = Currency::forLanguage($this->languageCode)['decimals'];
-        return round($this->price * (100 - $percent) / 100, $decimals);
+        return round($basePrice * (100 - $percent) / 100);
     }
 
     public function getFormattedPrice(): string
     {
-        return Currency::format($this->price, $this->languageCode);
+        $basePrice = $this->price > 0 ? $this->price : $this->group->price;
+        return CurrencyConverter::formatFromVnd($basePrice, $this->languageCode);
     }
 
     public function getFormattedDiscountedPrice(): string
     {
-        return Currency::format($this->getDiscountedPrice(), $this->languageCode);
+        return CurrencyConverter::formatFromVnd($this->getDiscountedPrice(), $this->languageCode);
     }
 }

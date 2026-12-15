@@ -12,8 +12,12 @@ $router->get('/robots.txt', [CrawlController::class, 'robots']);
 // Form liên hệ & tư vấn phía User
 $router->post('/dang-ky-nhan-tin', [LeadController::class, 'storeNewsletter']);
 $router->post('/tu-van-san-pham', [LeadController::class, 'storeConsultation']);
+// Thanh toán & Đơn hàng phía User
 $router->get('/thanh-toan', [CheckoutController::class, 'index']);
 $router->post('/thanh-toan/dat-hang', [CheckoutController::class, 'store']);
+$router->get('/don-hang', [OrderController::class, 'index']);
+$router->post('/don-hang/huy', [OrderController::class, 'cancel']);
+$router->post('/don-hang/cap-nhat-dia-chi', [OrderController::class, 'updateAddress']);
 
 // API giỏ hàng phía User
 $router->get('/api/cart', [CartController::class, 'index']);

@@ -85,8 +85,8 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
         <div data-variants-editor class="rounded-xl border border-border bg-surface/40 p-4 flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
                 <div>
-                    <span class="admin-label mb-0">Biến thể sản phẩm (SKU, tồn kho, giá &amp; thuộc tính)</span>
-                    <p class="m-0 text-xs text-paragraph">SKU và tồn kho dùng chung cho cả nhóm; giá (<?= e($currency['label']) ?>) và thuộc tính (VD: Dung tích: 500ml) lưu theo từng ngôn ngữ.</p>
+                    <span class="admin-label mb-0">Biến thể sản phẩm (SKU, giá gốc VNĐ, tồn kho &amp; thuộc tính)</span>
+                    <p class="m-0 text-xs text-paragraph">SKU, giá gốc VNĐ, giảm giá (%) và tồn kho dùng chung cho mọi ngôn ngữ; thuộc tính (VD: Dung tích: 500ml) lưu theo từng ngôn ngữ.</p>
                 </div>
                 <button type="button" data-variant-add class="admin-btn-ghost text-xs px-3 py-1.5">+ Thêm biến thể</button>
             </div>
@@ -108,14 +108,13 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                                     value="<?= e($vg->sku) ?>" placeholder="SKU biến thể" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-4">
-                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá (<?= e($currency['label']) ?>)</label>
-                                <input type="text" inputmode="<?= $currency['decimals'] > 0 ? 'decimal' : 'numeric' ?>"
+                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá gốc (VNĐ)</label>
+                                <input type="text" inputmode="numeric"
                                     name="variants[<?= $idx ?>][price]"
                                     data-currency-input
-                                    data-currency-lang="<?= e($formLang) ?>"
-                                    data-currency-map="<?= e(json_encode(Currency::all(), JSON_UNESCAPED_UNICODE)) ?>"
-                                    value="<?= e($v !== null && $v->price > 0 ? Currency::formatInput($v->price, $formLang) : '') ?>"
-                                    placeholder="Giá (<?= e($currency['label']) ?>)" class="admin-input text-xs py-1.5">
+                                    data-currency-lang="vi"
+                                    value="<?= e($vg->price > 0 ? CurrencyConverter::formatVndInput($vg->price) : '') ?>"
+                                    placeholder="Giá gốc (VNĐ)" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-2">
                                 <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm (%)</label>
@@ -162,13 +161,12 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                             <input type="text" name="variants[__INDEX__][sku]" maxlength="100" placeholder="SKU biến thể" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-4">
-                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá (<?= e($currency['label']) ?>)</label>
-                            <input type="text" inputmode="<?= $currency['decimals'] > 0 ? 'decimal' : 'numeric' ?>"
+                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá gốc (VNĐ)</label>
+                            <input type="text" inputmode="numeric"
                                 name="variants[__INDEX__][price]"
                                 data-currency-input
-                                data-currency-lang="<?= e($formLang) ?>"
-                                data-currency-map="<?= e(json_encode(Currency::all(), JSON_UNESCAPED_UNICODE)) ?>"
-                                placeholder="Giá (<?= e($currency['label']) ?>)" class="admin-input text-xs py-1.5">
+                                data-currency-lang="vi"
+                                placeholder="Giá gốc (VNĐ)" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm (%)</label>

@@ -3,23 +3,46 @@
 interface OrderServiceInterface
 {
     /** @param array<string, mixed> $customerInput */
-    public function createFromCart(string $cartToken, array $customerInput, string $checkoutLanguage = RequestLanguage::DEFAULT): Order;
+    public function createFromCart(
+        string $cartToken,
+        array $customerInput,
+        string $checkoutLanguage = RequestLanguage::DEFAULT,
+        ?string $idempotencyKey = null
+    ): Order;
 
     /** @param array<string, mixed> $customerInput */
-    public function createDirectOrder(int $productGroupId, ?int $variantGroupId, int $quantity, array $customerInput, string $checkoutLanguage = RequestLanguage::DEFAULT): Order;
+    public function createDirectOrder(
+        int $productGroupId,
+        ?int $variantGroupId,
+        int $quantity,
+        array $customerInput,
+        string $checkoutLanguage = RequestLanguage::DEFAULT,
+        ?string $idempotencyKey = null
+    ): Order;
 
-    public function getOrder(int $id, string $language = RequestLanguage::DEFAULT): Order;
+    public function getOrder(int $id): Order;
 
-    public function getOrderByCode(string $orderCode, string $language = RequestLanguage::DEFAULT): Order;
+    public function getOrderByCode(string $orderCode): Order;
+
+    /** @param string[] $codes @return Order[] */
+    public function getOrdersByCodes(array $codes): array;
 
     /** @return Order[] */
-    public function searchOrders(
+    public function findOrdersByPhone(string $phone): array;
+
+    /**
+     * @return array{items: Order[], total: int, page: int, perPage: int, totalPages: int}
+     */
+    public function searchOrdersPaginated(
         string $term = '',
-        string $language = RequestLanguage::DEFAULT,
         ?string $status = null,
         ?string $dateFrom = null,
-        ?string $dateTo = null
+        ?string $dateTo = null,
+        int $page = 1,
+        int $perPage = 15
     ): array;
 
-    public function updateStatus(int $id, string $status): bool;
+    public function transitionStatus(int $id, string $nextStatus, string $note = '', string $changedBy = 'admin'): Order;
+
+    public function updateShippingAddress(int $id, string $adminAddress, string $detailAddress, string $changedBy = 'customer'): Order;
 }

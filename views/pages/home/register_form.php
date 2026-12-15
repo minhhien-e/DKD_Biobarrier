@@ -1,6 +1,6 @@
 <?php
 /** @var ContentSection|null $register */
-if (!isset($register) || $register === null || !$register->isVisible) {
+if (!isset($register) || !$register->isVisible) {
     return;
 }
 $registerImageUrl = (string) $register->getMeta('imageUrl', '');
@@ -25,27 +25,31 @@ $registerFormType = trim((string) $register->getMeta('formType', '')) ?: 'newsle
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/user.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="text" name="fullname" autocomplete="name" placeholder="<?= e($t('contact.name.placeholder')) ?>" aria-label="<?= e($t('contact.name.label')) ?>"
-                        autocomplete="name" required>
+                    <input type="text" name="fullname" autocomplete="name"
+                        placeholder="<?= e($t('contact.name.placeholder')) ?>"
+                        aria-label="<?= e($t('contact.name.label')) ?>" autocomplete="name" required>
                 </div>
 
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/phone.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="tel" name="phone" autocomplete="tel" placeholder="<?= e($t('contact.phone.placeholder')) ?>" aria-label="<?= e($t('contact.phone.label')) ?>"
-                        autocomplete="tel" required>
+                    <input type="tel" name="phone" autocomplete="tel"
+                        placeholder="<?= e($t('contact.phone.placeholder')) ?>"
+                        aria-label="<?= e($t('contact.phone.label')) ?>" autocomplete="tel" required>
                 </div>
 
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/mail.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="email" name="email" placeholder="<?= e($t('contact.email_placeholder')) ?>" aria-label="<?= e($t('common.email')) ?>" autocomplete="email">
+                    <input type="email" name="email" placeholder="<?= e($t('contact.email_placeholder')) ?>"
+                        aria-label="<?= e($t('common.email')) ?>" autocomplete="email">
                 </div>
 
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/description.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
-                    <input type="text" name="description" placeholder="<?= e($t('contact.description_placeholder')) ?>" aria-label="<?= e($t('common.description')) ?>">
+                    <input type="text" name="description" placeholder="<?= e($t('contact.description_placeholder')) ?>"
+                        aria-label="<?= e($t('common.description')) ?>">
                 </div>
 
                 <?php

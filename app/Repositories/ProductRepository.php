@@ -43,7 +43,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
     {
         return 'SELECT products.*,
                        COALESCE((SELECT pvg.sku FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), \'\') AS sku,
-                       COALESCE((SELECT pv.price FROM product_variants pv JOIN product_variant_groups pvg ON pvg.id = pv.variant_group_id WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 AND pv.language_code = products.language_code ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), 0) AS price,
+                       COALESCE((SELECT pvg.price FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), 0) AS price,
                        product_groups.is_active,
                        product_groups.sort_order,
                        COALESCE((SELECT SUM(pvg.stock_quantity) FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1), 0) AS stock_quantity,

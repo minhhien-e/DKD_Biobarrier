@@ -166,6 +166,7 @@ class AdminProductService
             if ($variantGroupId > 0 && in_array($variantGroupId, $existingIds, true)) {
                 $this->variantService->updateVariantGroup($variantGroupId, [
                     'sku' => $sku,
+                    'price' => $price,
                     'stock_quantity' => $stock,
                     'discount_percent' => $discountPercent,
                     'sort_order' => $sortIndex,
@@ -174,6 +175,7 @@ class AdminProductService
             } else {
                 $variantGroupId = $this->variantService->createVariantGroup($productGroupId, [
                     'sku' => $sku,
+                    'price' => $price,
                     'stock_quantity' => $stock,
                     'discount_percent' => $discountPercent,
                     'sort_order' => $sortIndex,

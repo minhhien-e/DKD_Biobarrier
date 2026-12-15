@@ -187,9 +187,9 @@ class CartController
                 'image' => $item->product?->image ?? '',
                 'url' => $item->product !== null ? entity_url($item->product) : '#',
                 'unit_price' => $item->getUnitPrice(),
-                'formatted_unit_price' => $item->getFormattedUnitPrice(),
+                'formatted_unit_price' => $item->getFormattedUnitPrice($language),
                 'line_total' => $item->getLineTotal(),
-                'formatted_line_total' => $item->getFormattedLineTotal(),
+                'formatted_line_total' => $item->getFormattedLineTotal($language),
                 'stock_quantity' => $item->getStockQuantity(),
                 'quantity' => $item->quantity,
             ];

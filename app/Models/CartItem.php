@@ -37,13 +37,13 @@ class CartItem extends BaseEntity
         return $this->product?->group->stockQuantity ?? 0;
     }
 
-    public function getFormattedUnitPrice(): string
+    public function getFormattedUnitPrice(?string $language = null): string
     {
-        return Currency::format($this->getUnitPrice(), $this->product?->languageCode);
+        return CurrencyConverter::formatFromVnd($this->getUnitPrice(), $language ?? $this->product?->languageCode);
     }
 
-    public function getFormattedLineTotal(): string
+    public function getFormattedLineTotal(?string $language = null): string
     {
-        return Currency::format($this->getLineTotal(), $this->product?->languageCode);
+        return CurrencyConverter::formatFromVnd($this->getLineTotal(), $language ?? $this->product?->languageCode);
     }
 }
