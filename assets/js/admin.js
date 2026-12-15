@@ -604,71 +604,76 @@ document.addEventListener('DOMContentLoaded', () => {
         return parts.length > 1 ? `${parts[0] || '0'}.${parts[1].slice(0, cfg.decimals)}` : parts[0];
     };
 
-    document.querySelectorAll('[data-currency-input]').forEach((input) => {
+    const getCfgFor = (input) => {
         let map = {};
         try {
             map = JSON.parse(input.dataset.currencyMap || '{}');
         } catch {
             map = {};
         }
+        const lang = (langSelect?.value || input.dataset.currencyLang || 'vi').toLowerCase();
+        return map[lang] || map.vi || { label: 'VNĐ', decimals: 0, decimal_sep: ',', thousands_sep: '.' };
+    };
 
-        const getCfg = () => {
-            const lang = (langSelect?.value || input.dataset.currencyLang || 'vi').toLowerCase();
-            return map[lang] || map.vi || { label: 'VNĐ', decimals: 0, decimal_sep: ',', thousands_sep: '.' };
-        };
-
+    const syncInputMeta = (input) => {
+        const cfg = getCfgFor(input);
+        input.inputMode = cfg.decimals > 0 ? 'decimal' : 'numeric';
         const fieldWrap = input.closest('div')?.parentElement;
         const unitEl = fieldWrap?.querySelector('[data-currency-unit]');
         const labelEl = fieldWrap?.querySelector('[data-currency-label]');
-
-        const syncCurrencyMeta = () => {
-            const cfg = getCfg();
-            input.inputMode = cfg.decimals > 0 ? 'decimal' : 'numeric';
-            if (unitEl) unitEl.textContent = cfg.label;
-            if (labelEl) labelEl.textContent = cfg.label;
-            if (input.value) {
-                input.value = formatCurrency(input.value, cfg);
-            }
-        };
-
-        syncCurrencyMeta();
-
-        langSelect?.addEventListener('change', () => {
-            const cfg = getCfg();
-            input.dataset.currencyLang = langSelect.value;
+        if (unitEl) unitEl.textContent = cfg.label;
+        if (labelEl) labelEl.textContent = cfg.label;
+        if (input.value) {
             input.value = formatCurrency(input.value, cfg);
-            syncCurrencyMeta();
-        });
+        }
+    };
 
-        input.addEventListener('input', () => {
-            const cfg = getCfg();
-            const pos = input.selectionStart || 0;
-            const sep = cfg.decimal_sep;
-            const before = input.value.slice(0, pos);
-            const meaningfulBefore = cfg.decimals > 0
-                ? before.replace(new RegExp(`[^\\d${sep === '.' ? '\\.' : sep}]`, 'g'), '').length
-                : before.replace(/\D+/g, '').length;
+    document.querySelectorAll('[data-currency-input]').forEach(syncInputMeta);
 
-            const formatted = formatCurrency(input.value, cfg);
-            input.value = formatted;
-
-            let seen = 0;
-            let cursor = formatted.length;
-            const matcher = cfg.decimals > 0 ? new RegExp(`[\\d${sep === '.' ? '\\.' : sep}]`) : /\d/;
-            for (let i = 0; i < formatted.length; i++) {
-                if (seen === meaningfulBefore) {
-                    cursor = i;
-                    break;
-                }
-                if (matcher.test(formatted[i])) seen++;
-            }
-            input.setSelectionRange(cursor, cursor);
-        });
-
-        input.form?.addEventListener('submit', () => {
-            input.value = normalizeForSubmit(input.value, getCfg());
+    langSelect?.addEventListener('change', () => {
+        document.querySelectorAll('[data-currency-input]').forEach((input) => {
+            input.dataset.currencyLang = langSelect.value;
+            syncInputMeta(input);
         });
     });
+
+    document.addEventListener('input', (event) => {
+        const input = event.target.closest('[data-currency-input]');
+        if (!input) return;
+
+        const cfg = getCfgFor(input);
+        const pos = input.selectionStart || 0;
+        const sep = cfg.decimal_sep;
+        const before = input.value.slice(0, pos);
+        const meaningfulBefore = cfg.decimals > 0
+            ? before.replace(new RegExp(`[^\\d${sep === '.' ? '\\.' : sep}]`, 'g'), '').length
+            : before.replace(/\D+/g, '').length;
+
+        const formatted = formatCurrency(input.value, cfg);
+        input.value = formatted;
+
+        let seen = 0;
+        let cursor = formatted.length;
+        const matcher = cfg.decimals > 0 ? new RegExp(`[\\d${sep === '.' ? '\\.' : sep}]`) : /\d/;
+        for (let i = 0; i < formatted.length; i++) {
+            if (seen === meaningfulBefore) {
+                cursor = i;
+                break;
+            }
+            if (matcher.test(formatted[i])) seen++;
+        }
+        input.setSelectionRange(cursor, cursor);
+    });
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('form');
+        if (!form) return;
+        form.querySelectorAll('[data-currency-input]').forEach((input) => {
+            if (input.value.trim() !== '') {
+                input.value = normalizeForSubmit(input.value, getCfgFor(input));
+            }
+        });
+    }, true);
 });
 
 
@@ -781,5 +786,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
         window.setTimeout(() => toast.classList.add('hidden'), 3500);
+    });
+
+    // 13. Quản lý biến thể dung tích sản phẩm (thêm/xóa dòng)
+    document.querySelectorAll('[data-variants-editor]').forEach((editor) => {
+        const rowsWrap = editor.querySelector('[data-variant-rows]');
+        const tpl = editor.querySelector('[data-variant-row-template]');
+        const addBtn = editor.querySelector('[data-variant-add]');
+        let nextIndex = rowsWrap ? rowsWrap.querySelectorAll('[data-variant-row]').length : 0;
+
+        addBtn?.addEventListener('click', () => {
+            if (!rowsWrap || !tpl) return;
+            const html = tpl.innerHTML.replace(/__INDEX__/g, String(nextIndex++));
+            const temp = document.createElement('div');
+            temp.innerHTML = html.trim();
+            if (temp.firstElementChild) {
+                rowsWrap.appendChild(temp.firstElementChild);
+            }
+        });
+
+        rowsWrap?.addEventListener('click', (e) => {
+            const removeVariantBtn = e.target.closest('[data-variant-remove]');
+            if (removeVariantBtn) {
+                removeVariantBtn.closest('[data-variant-row]')?.remove();
+                return;
+            }
+
+            const addAttrBtn = e.target.closest('[data-variant-attr-add]');
+            if (addAttrBtn) {
+                const row = addAttrBtn.closest('[data-variant-row]');
+                const list = row?.querySelector('[data-variant-attr-list]');
+                const idx = row?.dataset.variantIndex ?? '0';
+                if (!list) return;
+                const attrRow = document.createElement('div');
+                attrRow.setAttribute('data-variant-attr-row', '');
+                attrRow.className = 'grid grid-cols-12 gap-2 items-center';
+                attrRow.innerHTML = `
+                    <input type="text" name="variants[${idx}][attr_keys][]" value="" placeholder="Tên (VD: Màu sắc)" class="col-span-5 admin-input text-xs py-1">
+                    <input type="text" name="variants[${idx}][attr_vals][]" value="" placeholder="Giá trị" class="col-span-6 admin-input text-xs py-1">
+                    <button type="button" data-variant-attr-remove title="Xóa thuộc tính" class="col-span-1 text-xs text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
+                `;
+                list.appendChild(attrRow);
+                return;
+            }
+
+            const removeAttrBtn = e.target.closest('[data-variant-attr-remove]');
+            if (removeAttrBtn) {
+                removeAttrBtn.closest('[data-variant-attr-row]')?.remove();
+            }
+        });
     });
 });

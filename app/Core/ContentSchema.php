@@ -51,6 +51,7 @@ class ContentSchema
     {
         return [
             self::HOME_SCHEMA_KEY => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('content_editor.home_schema'),
                 'previewUrl' => '/',
                 'description' => Translator::translate('content_editor.home_schema_help'),
@@ -71,18 +72,21 @@ class ContentSchema
                 ],
             ],
             'about_schema' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('content_editor.about_schema'),
                 'previewUrl' => '/gioi-thieu',
                 'description' => Translator::translate('content_editor.about_schema_help'),
                 'fields' => self::schemaPageFields(),
             ],
             'products_schema' => [
+                'pageKey' => 'san-pham',
                 'label' => Translator::translate('content_editor.products_schema'),
                 'previewUrl' => '/san-pham',
                 'description' => Translator::translate('content_editor.products_schema_help'),
                 'fields' => self::schemaPageFields(),
             ],
             'hero_banner' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('content_editor.hero_banner'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -94,6 +98,7 @@ class ContentSchema
                 ],
             ],
             'about_us' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('content_editor.about_section'),
                 'previewUrl' => '/gioi-thieu',
                 'fields' => [
@@ -104,6 +109,7 @@ class ContentSchema
                 ],
             ],
             'patents' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('home.patents'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -119,6 +125,7 @@ class ContentSchema
                 ],
             ],
             'navigation_menu' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('content_editor.menu'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -136,6 +143,7 @@ class ContentSchema
                 ],
             ],
             'company_information' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('content_editor.company_footer'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -163,6 +171,7 @@ class ContentSchema
                 ],
             ],
             'newsletter_register' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('content_editor.newsletter_banner'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -174,6 +183,7 @@ class ContentSchema
                 ],
             ],
             'skin_care_values' => [
+                'pageKey' => HOME_PAGE_KEY,
                 'label' => Translator::translate('home.skin_care'),
                 'previewUrl' => '/',
                 'fields' => [
@@ -189,6 +199,7 @@ class ContentSchema
                 ],
             ],
             'company_journey' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('content_editor.journey'),
                 'previewUrl' => '/gioi-thieu',
                 'fields' => [
@@ -206,6 +217,7 @@ class ContentSchema
                 ],
             ],
             'vision_mission' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('content_editor.vision'),
                 'previewUrl' => '/gioi-thieu',
                 'fields' => [
@@ -223,6 +235,7 @@ class ContentSchema
                 ],
             ],
             'core_values' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('about.core_values'),
                 'previewUrl' => '/gioi-thieu',
                 'fields' => [
@@ -239,6 +252,7 @@ class ContentSchema
                 ],
             ],
             'superior_formulas' => [
+                'pageKey' => 'gioi-thieu',
                 'label' => Translator::translate('about.formulas'),
                 'previewUrl' => '/gioi-thieu',
                 'fields' => [

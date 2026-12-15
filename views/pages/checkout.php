@@ -1,0 +1,268 @@
+<?php
+/** @var array{items: CartItem[], totalQuantity: int, subtotal: float} $summary */
+/** @var Order|null $completedOrder */
+/** @var string|null $checkoutError */
+/** @var array<string, string> $oldInput */
+/** @var string $currentLanguage */
+$items = $summary['items'] ?? [];
+$totalQuantity = (int) ($summary['totalQuantity'] ?? 0);
+$subtotal = (float) ($summary['subtotal'] ?? 0);
+$lang = $currentLanguage ?? RequestLanguage::current();
+$defaultDialCode = match ($lang) {
+    'en' => '+1',
+    'ja' => '+81',
+    default => '+84',
+};
+$selectedDialCode = ($oldInput['customer_phone_country'] ?? '') !== '' ? $oldInput['customer_phone_country'] : $defaultDialCode;
+$dialCodes = [
+    '+84' => 'VN (+84)',
+    '+1' => 'US (+1)',
+    '+81' => 'JP (+81)',
+    '+82' => 'KR (+82)',
+    '+65' => 'SG (+65)',
+    '+61' => 'AU (+61)',
+    '+44' => 'UK (+44)',
+];
+?>
+<section class="max-w-7xl mx-auto px-4 py-10 lg:py-14">
+    <div class="mb-8">
+        <h1 class="m-0 text-2xl lg:text-3xl font-bold text-dark uppercase">Thanh toán</h1>
+    </div>
+
+    <?php if ($completedOrder !== null): ?>
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-border shadow-sm p-6 lg:p-8 flex flex-col gap-6">
+            <div class="flex items-start gap-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                <span class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">✓</span>
+                <div>
+                    <h2 class="m-0 text-lg font-bold text-emerald-900">Đặt hàng thành công!</h2>
+                    <p class="m-0 mt-1 text-sm text-emerald-800">
+                        Mã đơn hàng: <strong class="font-bold">#<?= e($completedOrder->orderCode) ?></strong>
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm p-4 rounded-xl bg-surface">
+                <div>
+                    <span class="text-xs uppercase text-paragraph block">Khách hàng</span>
+                    <strong class="text-dark"><?= e($completedOrder->customerName) ?></strong>
+                </div>
+                <div>
+                    <span class="text-xs uppercase text-paragraph block">Số điện thoại</span>
+                    <strong class="text-dark"><?= e($completedOrder->getFullPhone()) ?></strong>
+                </div>
+                <?php if ($completedOrder->customerEmail !== ''): ?>
+                    <div>
+                        <span class="text-xs uppercase text-paragraph block">Email</span>
+                        <strong class="text-dark"><?= e($completedOrder->customerEmail) ?></strong>
+                    </div>
+                <?php endif; ?>
+                <div class="sm:col-span-2">
+                    <span class="text-xs uppercase text-paragraph block">Địa chỉ giao hàng</span>
+                    <strong class="text-dark"><?= e($completedOrder->shippingAddress) ?></strong>
+                </div>
+                <?php if ($completedOrder->note !== ''): ?>
+                    <div class="sm:col-span-2">
+                        <span class="text-xs uppercase text-paragraph block">Ghi chú</span>
+                        <span class="text-dark"><?= e($completedOrder->note) ?></span>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="flex flex-col divide-y divide-border">
+                <?php foreach ($completedOrder->items as $orderItem): ?>
+                    <div class="py-3 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <?php if ($orderItem->productImage !== ''): ?>
+                                <img src="<?= e($orderItem->productImage) ?>" alt="<?= e($orderItem->productName) ?>"
+                                    class="w-14 h-14 rounded-lg object-cover border border-border shrink-0">
+                            <?php endif; ?>
+                            <div class="min-w-0">
+                                <strong class="block text-sm text-dark truncate"><?= e($orderItem->productName) ?></strong>
+                                <?php if ($orderItem->getVariantLabel() !== ''): ?>
+                                    <span class="block text-xs text-paragraph"><?= e($orderItem->getVariantLabel()) ?></span>
+                                <?php endif; ?>
+                                <span class="text-xs text-paragraph">
+                                    <?= (int) $orderItem->quantity ?> × <?= e($orderItem->getFormattedFinalUnitPrice()) ?>
+                                    <?php if ($orderItem->discountPercent > 0): ?>
+                                        <span class="line-through ml-1"><?= e($orderItem->getFormattedUnitPrice()) ?></span>
+                                        <span class="text-red-600 font-semibold ml-1">-<?= (int) $orderItem->discountPercent ?>%</span>
+                                    <?php endif; ?>
+                                </span>
+                            </div>
+                        </div>
+                        <strong class="text-sm text-secondary whitespace-nowrap"><?= e($orderItem->getFormattedLineTotal()) ?></strong>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="pt-4 border-t border-border flex items-center justify-between">
+                <span class="text-base font-semibold text-dark">Tổng thanh toán</span>
+                <strong class="text-xl font-bold text-secondary"><?= e($completedOrder->getFormattedTotal($lang)) ?></strong>
+            </div>
+
+            <div class="pt-2">
+                <a href="<?= e(public_url('/san-pham')) ?>" class="btn btn-square inline-flex items-center justify-center px-6 py-3 text-sm font-bold uppercase no-underline">
+                    Tiếp tục mua sắm
+                </a>
+            </div>
+        </div>
+    <?php elseif ($items === []): ?>
+        <div class="bg-white rounded-2xl border border-border p-10 text-center flex flex-col items-center gap-4">
+            <span class="text-4xl" aria-hidden="true">🛍</span>
+            <p class="m-0 text-base text-paragraph">Giỏ hàng của bạn đang trống.</p>
+            <a href="<?= e(public_url('/san-pham')) ?>" class="btn btn-square px-6 py-3 text-sm font-bold uppercase no-underline">
+                Tiếp tục mua sắm
+            </a>
+        </div>
+    <?php else: ?>
+        <?php if ($checkoutError !== null && $checkoutError !== ''): ?>
+            <div class="mb-6 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-sm font-medium text-red-700">
+                <?= e($checkoutError) ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <form method="POST" action="<?= e(public_url('/thanh-toan/dat-hang')) ?>"
+                class="lg:col-span-7 bg-white rounded-2xl border border-border shadow-sm p-6 lg:p-8 flex flex-col gap-5">
+                <?php if (!empty($buyNow)): ?>
+                    <input type="hidden" name="buy_now" value="1">
+                    <input type="hidden" name="product_group_id" value="<?= (int) $buyNow['product_group_id'] ?>">
+                    <input type="hidden" name="variant_group_id" value="<?= (int) ($buyNow['variant_group_id'] ?? 0) ?>">
+                    <input type="hidden" name="quantity" value="<?= (int) $buyNow['quantity'] ?>">
+                <?php endif; ?>
+                <h2 class="m-0 text-lg font-bold text-dark pb-3 border-b border-border">Thông tin nhận hàng</h2>
+
+                <div>
+                    <label for="checkout-name" class="block text-sm font-semibold text-dark mb-1.5">Họ và tên <span class="text-red-600">*</span></label>
+                    <input id="checkout-name" name="customer_name" type="text" required maxlength="150" autocomplete="name"
+                        value="<?= e($oldInput['customer_name'] ?? '') ?>"
+                        placeholder="Nguyễn Văn A"
+                        class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="checkout-phone" class="block text-sm font-semibold text-dark mb-1.5">Số điện thoại <span class="text-red-600">*</span></label>
+                        <div class="flex gap-2">
+                            <select name="customer_phone_country" aria-label="Mã quốc gia"
+                                class="w-28 shrink-0 px-2.5 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary">
+                                <?php foreach ($dialCodes as $code => $label): ?>
+                                    <option value="<?= e($code) ?>" <?= $selectedDialCode === $code ? 'selected' : '' ?>><?= e($label) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <input id="checkout-phone" name="customer_phone" type="tel" required maxlength="30" autocomplete="tel"
+                                value="<?= e($oldInput['customer_phone'] ?? '') ?>"
+                                placeholder="0901 234 567"
+                                class="flex-1 min-w-0 px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="checkout-email" class="block text-sm font-semibold text-dark mb-1.5">Email</label>
+                        <input id="checkout-email" name="customer_email" type="email" maxlength="150" autocomplete="email"
+                            value="<?= e($oldInput['customer_email'] ?? '') ?>"
+                            placeholder="email@example.com"
+                            class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="checkout-address" class="block text-sm font-semibold text-dark mb-1.5">Địa chỉ giao hàng <span class="text-red-600">*</span></label>
+                    <textarea id="checkout-address" name="shipping_address" required rows="3" autocomplete="street-address"
+                        placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"
+                        class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition"><?= e($oldInput['shipping_address'] ?? '') ?></textarea>
+                </div>
+
+                <div>
+                    <label for="checkout-note" class="block text-sm font-semibold text-dark mb-1.5">Ghi chú đơn hàng</label>
+                    <textarea id="checkout-note" name="note" rows="2"
+                        placeholder="Ghi chú thêm về thời gian giao hàng, hướng dẫn..."
+                        class="w-full px-4 py-3 text-sm text-dark bg-white border border-border rounded-xl outline-none focus:border-secondary transition"><?= e($oldInput['note'] ?? '') ?></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-square w-full py-3.5 rounded-xl text-sm font-bold uppercase tracking-wide">
+                    Xác nhận đặt hàng
+                </button>
+            </form>
+
+            <aside data-checkout-summary <?= !empty($buyNow) ? 'data-buy-now="1"' : '' ?> class="lg:col-span-5 bg-white rounded-2xl border border-border shadow-sm p-6 lg:p-7 flex flex-col gap-4 lg:sticky lg:top-24">
+                <div class="flex items-center justify-between pb-3 border-b border-border">
+                    <h2 class="m-0 text-lg font-bold text-dark">Đơn hàng của bạn</h2>
+                    <span class="text-xs font-semibold text-paragraph"><span data-checkout-total-qty><?= $totalQuantity ?></span> sản phẩm</span>
+                </div>
+
+                <div data-checkout-items class="flex flex-col divide-y divide-border max-h-[460px] overflow-y-auto pr-1">
+                    <?php
+                    $variantsByProductGroup = $variantsByProductGroup ?? [];
+                    foreach ($items as $item):
+                        $variant = $item->variant;
+                        $variantLabel = $variant?->getDisplayLabel() ?? '';
+                        $hasDiscount = $variant !== null && $variant->hasDiscount();
+                        $productVariants = $variantsByProductGroup[$item->productGroupId] ?? [];
+                    ?>
+                        <div data-checkout-item
+                            data-product-group="<?= (int) $item->productGroupId ?>"
+                            data-variant-group="<?= $item->variantGroupId !== null ? (int) $item->variantGroupId : '' ?>"
+                            class="py-3.5 flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3 min-w-0 flex-1">
+                                <?php if (($item->product?->image ?? '') !== ''): ?>
+                                    <img src="<?= e($item->product->image) ?>" alt="<?= e($item->product->name) ?>"
+                                        class="w-16 h-16 rounded-xl object-cover border border-border block shrink-0">
+                                <?php endif; ?>
+                                <div class="min-w-0 flex-1">
+                                    <strong class="block text-sm font-semibold text-dark leading-snug line-clamp-2">
+                                        <?= e($item->product?->name ?? '') ?>
+                                    </strong>
+                                    <?php if (count($productVariants) > 1): ?>
+                                        <select data-checkout-variant class="mt-1.5 text-xs border border-border rounded-lg px-2 py-1 bg-white text-dark outline-none focus:border-secondary">
+                                            <?php foreach ($productVariants as $pv): ?>
+                                                <option value="<?= (int) $pv->variantGroupId ?>" <?= $pv->variantGroupId === $item->variantGroupId ? 'selected' : '' ?>>
+                                                    <?= e($pv->getDisplayLabel()) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    <?php elseif ($variantLabel !== ''): ?>
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-surface text-[11px] font-medium text-paragraph">
+                                            <?= e($variantLabel) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                    <div class="mt-1 text-xs text-paragraph flex flex-wrap items-center gap-1.5">
+                                        <span><?= e($item->getFormattedUnitPrice()) ?></span>
+                                        <?php if ($hasDiscount): ?>
+                                            <span class="line-through opacity-75"><?= e($variant->getFormattedPrice()) ?></span>
+                                            <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-600 text-[10px] font-bold">-<?= (int) $variant->group->discountPercent ?>%</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="mt-2 inline-flex items-center border border-border rounded-lg bg-white overflow-hidden">
+                                        <button type="button" data-checkout-minus class="w-7 h-7 bg-transparent border-0 text-dark font-bold cursor-pointer hover:bg-surface">−</button>
+                                        <input type="text" inputmode="numeric" value="<?= (int) $item->quantity ?>" data-checkout-qty aria-label="Số lượng"
+                                            class="w-11 h-7 text-center text-xs font-semibold text-dark border-0 border-x border-border outline-none">
+                                        <button type="button" data-checkout-plus class="w-7 h-7 bg-transparent border-0 text-dark font-bold cursor-pointer hover:bg-surface">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end gap-2 shrink-0">
+                                <button type="button" data-checkout-remove title="Xóa sản phẩm" aria-label="Xóa sản phẩm"
+                                    class="text-xs text-paragraph hover:text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
+                                <strong class="text-sm font-bold text-dark whitespace-nowrap">
+                                    <?= e($item->getFormattedLineTotal()) ?>
+                                </strong>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="pt-4 border-t border-border flex flex-col gap-2">
+                    <div class="flex items-center justify-between text-sm text-paragraph">
+                        <span>Tạm tính (<span data-checkout-total-qty-2><?= $totalQuantity ?></span> sản phẩm)</span>
+                        <span data-checkout-subtotal><?= e(Currency::format($subtotal, $lang)) ?></span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-border">
+                        <span class="text-base font-bold text-dark">Tổng cộng</span>
+                        <strong data-checkout-total class="text-xl font-bold text-secondary"><?= e(Currency::format($subtotal, $lang)) ?></strong>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    <?php endif; ?>
+</section>

@@ -28,15 +28,25 @@
             </tr>
         </thead>
         <tbody>
+            <?php $currentPageKey = null; ?>
             <?php foreach ($sections as $sec): ?>
                 <?php
                 $key = $sec['section_key'];
                 $schema = $schemas[$key];
+                $pageKey = (string) ($sec['page_key'] ?? ($schema['pageKey'] ?? '')); 
+                $pageKey = $pageKey === '/' ? 'home' : $pageKey;
                 $label = $schema['label'];
                 $previewUrl = APP_URL . $schema['previewUrl'];
                 $isVisible = (int) $sec['is_visible'] === 1;
                 ?>
-                <tr>
+                <?php if ($pageKey !== $currentPageKey): $currentPageKey = $pageKey; $groupId = 'content-group-' . md5($pageKey); ?>
+                    <tr class="bg-surface/70"><th colspan="4" class="text-left text-secondary uppercase tracking-wide">
+                        <button type="button" class="inline-flex items-center gap-2 text-secondary uppercase tracking-wide cursor-pointer bg-transparent border-0 p-0" data-content-group-toggle="<?= e($groupId) ?>" aria-expanded="true">
+                            <span aria-hidden="true">−</span><?= e($pageLabels[$pageKey] ?? ($pageKey === 'home' ? 'Trang chủ' : $pageKey)) ?>
+                        </button>
+                    </th></tr>
+                <?php endif; ?>
+                <tr data-content-group="<?= e($groupId) ?>">
                     <td class="font-semibold text-dark"><?= e($label) ?></td>
                     <td class="whitespace-nowrap">
                         <form action="<?= APP_URL ?>/admin/contents/toggle/<?= e($key) ?>" method="POST" class="inline">
@@ -66,3 +76,16 @@
         </tbody>
     </table>
 </div>
+<script>
+document.querySelectorAll('[data-content-group-toggle]').forEach(function (toggle) {
+    toggle.addEventListener('click', function () {
+        const group = this.dataset.contentGroupToggle;
+        const collapsed = this.getAttribute('aria-expanded') === 'true';
+        this.setAttribute('aria-expanded', String(!collapsed));
+        this.querySelector('span').textContent = collapsed ? '+' : '−';
+        document.querySelectorAll('[data-content-group="' + group + '"]').forEach(function (row) {
+            row.hidden = collapsed;
+        });
+    });
+});
+</script>

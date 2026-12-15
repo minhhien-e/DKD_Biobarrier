@@ -21,6 +21,7 @@ class AdminContentController extends AdminBaseController
             'activeMenu' => 'contents',
             'sections' => $this->contentRepository->findAllRaw($search, array_map(static fn(array $schema): string => $schema['label'], $schemas), $language),
             'schemas' => $schemas,
+            'pageLabels' => array_map(static fn(array $page): string => $page['label'], ContentSchema::schemaPages()),
             'searchTerm' => $search,
             'searchLabel' => Translator::translate('admin_pages.content_search'),
             'contentLanguage' => $language,
@@ -56,6 +57,7 @@ class AdminContentController extends AdminBaseController
             'meta' => json_decode((string) ($row['meta'] ?? '{}'), true) ?: [],
             'is_visible' => (int) ($row['is_visible'] ?? 1),
             'updated_at' => (string) ($row['updated_at'] ?? ''),
+            'page_key' => (string) ($row['page_key'] ?? ($schema['pageKey'] ?? '')),
         ];
 
         $this->renderAdmin('admin/contents/form.php', [

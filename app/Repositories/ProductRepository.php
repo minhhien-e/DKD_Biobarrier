@@ -42,9 +42,11 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
     protected function selectSql(): string
     {
         return 'SELECT products.*,
-                       product_groups.sku,
+                       COALESCE((SELECT pvg.sku FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), \'\') AS sku,
+                       COALESCE((SELECT pv.price FROM product_variants pv JOIN product_variant_groups pvg ON pvg.id = pv.variant_group_id WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 AND pv.language_code = products.language_code ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), 0) AS price,
                        product_groups.is_active,
                        product_groups.sort_order,
+                       COALESCE((SELECT SUM(pvg.stock_quantity) FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1), 0) AS stock_quantity,
                        product_groups.image AS group_image,
                        product_groups.gallery AS group_gallery,
                        product_groups.tags AS group_tags,
@@ -156,7 +158,6 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
     protected function takeGroupData(array &$data): array
     {
         $shared = array_intersect_key($data, [
-            'sku' => true,
             'is_active' => true,
             'sort_order' => true,
             'image' => true,
@@ -326,6 +327,7 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
                 gallery: $gallery,
                 badges: $tags,
                 categoryGroupIds: $categoryGroupIds
+                ,stockQuantity: (int) ($row['stock_quantity'] ?? 0)
             ),
             price: (float) ($row['price'] ?? 0),
             categoryIds: $categoryIds,

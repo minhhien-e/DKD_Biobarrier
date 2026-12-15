@@ -49,6 +49,15 @@ $prodUrl = entity_url($product);
         <p class="m-0 mt-1 text-base font-bold text-black">
             <?= e($product->getFormattedPrice()) ?>
         </p>
+
+        <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" class="btn btn-outline py-2 px-2 text-[11px] font-bold uppercase" data-cart-action="add" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>">
+                Thêm vào giỏ
+            </button>
+            <button type="button" class="btn btn-square py-2 px-2 text-[11px] font-bold uppercase" data-cart-action="buy" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>">
+                Mua ngay
+            </button>
+        </div>
     </div>
 </article>
 

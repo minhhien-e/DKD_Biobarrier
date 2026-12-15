@@ -10,7 +10,8 @@ class AdminProductService
         private ImageUploader $uploads,
         private AdminSeoEditor $seoEditor,
         private LanguageService $languages,
-        private ContentTranslations $translations
+        private ContentTranslations $translations,
+        private ProductVariantServiceInterface $variantService
     ) {
     }
 
@@ -59,18 +60,10 @@ class AdminProductService
         $language = $this->languages->forContent($input, $product?->languageCode);
         $groupId = $this->translations->groupForSave(SeoSchemaType::Product, $input, $product, $language);
         $slug = $this->validatedSlug($name, $input['slug'] ?? '', $id, $language);
-        if (isset($input['price']) && is_string($input['price'])) {
-            $input['price'] = Currency::parseInput($input['price'], $language);
-        }
-        $price = InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', Translator::translate('admin.price'));
         $categoryIds = $this->resolveCategoryIds($input, $product, $language, $groupId !== null);
         $categoryId = $categoryIds[0] ?? null;
-        $sku = $groupId === null ? ($input['sku'] ?? $product?->group->sku ?? '') : '';
-        if (!is_string($sku) || mb_strlen(trim($sku), 'UTF-8') > 100) {
-            throw new ValidationException(Translator::translate('validation.sku'), ['sku' => Translator::translate('validation.sku_length')]);
-        }
 
-        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $categoryIds, $sku, $language, $groupId): void {
+        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $categoryId, $categoryIds, $language, $groupId): void {
             $image = $this->uploads->uploadOrKeep($files['image_file'] ?? null, $input['image'] ?? $product?->image ?? '');
             $gallery = array_key_exists('gallery_text', $input)
                 ? preg_split('/\R/', trim((string) $input['gallery_text']))
@@ -90,11 +83,9 @@ class AdminProductService
                 'name' => trim($name),
                 'slug' => $slug,
                 'language_code' => $language,
-                'sku' => trim($sku),
                 'description' => trim((string) ($input['description'] ?? '')),
                 'short_description' => trim((string) ($input['short_description'] ?? '')),
                 'image' => $image,
-                'price' => $price,
                 'is_active' => array_key_exists('is_active', $input) ? (!empty($input['is_active']) ? 1 : 0) : ($product?->group->isActive === false ? 0 : 1),
                 'tags' => json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'gallery' => json_encode($gallery, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -110,12 +101,97 @@ class AdminProductService
                 });
                 if ($savedId !== null) {
                     $this->productRepository->syncCategories($savedId, $categoryIds);
+                    $savedProduct = $this->productRepository->findById($savedId);
+                    if ($savedProduct !== null && $savedProduct->groupId !== null && array_key_exists('variants', $input)) {
+                        $this->syncVariants((int) $savedProduct->groupId, $language, $input['variants']);
+                    }
                 }
             } else {
                 $this->save($data, $id);
                 $this->productRepository->syncCategories($id, $categoryIds);
+                if ($product?->groupId !== null && array_key_exists('variants', $input)) {
+                    $this->syncVariants((int) $product->groupId, $language, $input['variants']);
+                }
             }
         });
+    }
+
+    private function syncVariants(int $productGroupId, string $language, mixed $rawVariants): void
+    {
+        if (!is_array($rawVariants)) {
+            return;
+        }
+
+        $existingGroups = $this->variantService->getGroupsByProductGroup($productGroupId);
+        $existingIds = array_map(static fn(ProductVariantGroup $g): int => (int) $g->id, $existingGroups);
+        $keptIds = [];
+
+        foreach (array_values($rawVariants) as $sortIndex => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $variantGroupId = (int) ($row['group_id'] ?? 0);
+            $sku = trim((string) ($row['sku'] ?? ''));
+            $stock = max(0, (int) ($row['stock_quantity'] ?? 0));
+            $discountPercent = min(100, max(0, (int) ($row['discount_percent'] ?? 0)));
+            $price = $row['price'] ?? 0;
+
+            $attributes = [];
+            $seenKeys = [];
+            $attrKeys = is_array($row['attr_keys'] ?? null) ? $row['attr_keys'] : [];
+            $attrVals = is_array($row['attr_vals'] ?? null) ? $row['attr_vals'] : [];
+            foreach ($attrKeys as $i => $rawKey) {
+                $k = trim((string) $rawKey);
+                $v = trim((string) ($attrVals[$i] ?? ''));
+                if ($k !== '' && $v !== '') {
+                    $normalizedKey = mb_strtolower($k, 'UTF-8');
+                    if (isset($seenKeys[$normalizedKey])) {
+                        throw new ValidationException(
+                            "Thuộc tính \"{$k}\" bị trùng trong cùng 1 biến thể.",
+                            ['variants' => "Thuộc tính \"{$k}\" bị trùng trong cùng 1 biến thể."]
+                        );
+                    }
+                    $seenKeys[$normalizedKey] = true;
+                    $attributes[$k] = $v;
+                }
+            }
+            if ($attributes === [] && isset($row['volume']) && trim((string) $row['volume']) !== '') {
+                $attributes['Dung tích'] = trim((string) $row['volume']);
+            }
+
+            if ($variantGroupId <= 0 && $attributes === [] && $sku === '') {
+                continue;
+            }
+
+            if ($variantGroupId > 0 && in_array($variantGroupId, $existingIds, true)) {
+                $this->variantService->updateVariantGroup($variantGroupId, [
+                    'sku' => $sku,
+                    'stock_quantity' => $stock,
+                    'discount_percent' => $discountPercent,
+                    'sort_order' => $sortIndex,
+                ]);
+                $keptIds[] = $variantGroupId;
+            } else {
+                $variantGroupId = $this->variantService->createVariantGroup($productGroupId, [
+                    'sku' => $sku,
+                    'stock_quantity' => $stock,
+                    'discount_percent' => $discountPercent,
+                    'sort_order' => $sortIndex,
+                ]);
+                $keptIds[] = $variantGroupId;
+            }
+
+            if ($attributes !== []) {
+                $this->variantService->saveVariantTranslation($variantGroupId, $language, [
+                    'attributes' => $attributes,
+                    'price' => $price,
+                ]);
+            }
+        }
+
+        foreach (array_diff($existingIds, $keptIds) as $removedGroupId) {
+            $this->variantService->deleteVariantGroup($removedGroupId);
+        }
     }
 
     /**

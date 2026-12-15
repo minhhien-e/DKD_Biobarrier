@@ -20,6 +20,7 @@ class ContentSection
         public array $meta = [],
         public bool $isVisible = true,
         public string $languageCode = RequestLanguage::DEFAULT,
+        public string $pageKey = '',
     ) {
         $this->paragraphs = array_map(
             static fn(mixed $paragraph): string => self::sanitizeRichText((string) $paragraph),

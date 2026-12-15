@@ -35,6 +35,11 @@ $router->post('/admin/products/group-active', [AdminProductApiController::class,
 $router->post('/admin/products/reorder', [AdminProductApiController::class, 'reorderGroups']);
 $router->post('/admin/products/delete/{id}', [AdminProductController::class, 'delete']);
 
+// Orders
+$router->get('/admin/orders', [AdminOrderController::class, 'index']);
+$router->get('/admin/orders/{id}', [AdminOrderController::class, 'show']);
+$router->post('/admin/orders/status/{id}', [AdminOrderController::class, 'updateStatus']);
+
 // News CRUD
 $router->get('/admin/news', [AdminNewsController::class, 'index']);
 $router->get('/admin/news/create', [AdminNewsController::class, 'create']);

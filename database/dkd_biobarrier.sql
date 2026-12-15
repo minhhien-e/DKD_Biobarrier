@@ -78,6 +78,7 @@ CREATE TABLE `product_groups` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `sku` VARCHAR(100) NOT NULL DEFAULT '',
     `price` DECIMAL(12, 0) NOT NULL DEFAULT 0,
+    `stock_quantity` INT UNSIGNED NOT NULL DEFAULT 100,
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -218,6 +219,7 @@ DROP TABLE IF EXISTS `site_contents`;
 CREATE TABLE `site_contents` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `section_key` VARCHAR(100) NOT NULL,
+    `page_key` VARCHAR(100) NOT NULL DEFAULT '',
     `language_code` VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
     `title` VARCHAR(255) NOT NULL DEFAULT '',
     `subtitle` VARCHAR(255) NOT NULL DEFAULT '',
@@ -270,6 +272,17 @@ INSERT INTO `site_contents` (`section_key`, `title`, `subtitle`, `paragraphs`, `
 
 ('superior_formulas', '', '', '[]', '', '',
  '{"items":[{"icon":"assets/images/icons/global-network.svg","title":"Công Nghệ Bio-Barrier","description":"Phức hợp hoạt chất sinh học độc quyền giúp mô phỏng và củng cố màng lipid tự nhiên, khóa ẩm đa tầng và bảo vệ da trước tia UV, ô nhiễm."},{"icon":"assets/images/icons/global-network.svg","title":"Hoạt Chất Đa Tầng","description":"Kết hợp các dưỡng chất vi nang thẩm thấu sâu vào lớp hạ bì, kích thích quá trình tái tạo tế bào mới và làm dịu nhanh các vùng da mẩn đỏ, kích ứng."},{"icon":"assets/images/icons/global-network.svg","title":"Cân Bằng Microbiome","description":"Nuôi dưỡng hệ vi sinh có lợi trên bề mặt da, kiểm soát bã nhờn hiệu quả, ngăn ngừa vi khuẩn gây mụn và duy trì độ pH ổn định từ 5.5."}]}', 1);
+
+UPDATE `site_contents` SET `page_key` = CASE `section_key`
+    WHEN 'about_schema' THEN 'gioi-thieu'
+    WHEN 'about_us' THEN 'gioi-thieu'
+    WHEN 'company_journey' THEN 'gioi-thieu'
+    WHEN 'vision_mission' THEN 'gioi-thieu'
+    WHEN 'core_values' THEN 'gioi-thieu'
+    WHEN 'superior_formulas' THEN 'gioi-thieu'
+    WHEN 'products_schema' THEN 'san-pham'
+    ELSE 'home'
+END;
 
 -- ========================================================
 -- 6. BẢNG LEADS (Khách hàng đăng ký nhận tin & tư vấn sản phẩm)

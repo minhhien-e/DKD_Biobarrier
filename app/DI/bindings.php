@@ -76,12 +76,18 @@ $container->singleton(AdminProductRepositoryInterface::class, ProductRepository:
 $container->singleton(AdminCategoryRepositoryInterface::class, CategoryRepository::class);
 $container->singleton(AdminNewsRepositoryInterface::class, NewsRepository::class);
 $container->singleton(AdminReviewRepositoryInterface::class, ReviewRepository::class);
+$container->singleton(CartRepositoryInterface::class, CartRepository::class);
+$container->singleton(ProductVariantRepositoryInterface::class, ProductVariantRepository::class);
+$container->singleton(OrderRepositoryInterface::class, OrderRepository::class);
 
 // Services
 $container->singleton(ImageUploader::class, UploadService::class);
 $container->singleton(ContentServiceInterface::class, ContentService::class);
 $container->singleton(CategoryServiceInterface::class, CategoryService::class);
 $container->singleton(ProductServiceInterface::class, ProductService::class);
+$container->singleton(CartServiceInterface::class, CartService::class);
+$container->singleton(ProductVariantServiceInterface::class, ProductVariantService::class);
+$container->singleton(OrderServiceInterface::class, OrderService::class);
 $container->singleton(ReviewServiceInterface::class, ReviewService::class);
 $container->singleton(NewsServiceInterface::class, NewsService::class);
 $container->singleton(LayoutServiceInterface::class, LayoutService::class);

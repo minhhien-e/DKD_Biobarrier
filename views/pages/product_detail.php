@@ -17,16 +17,88 @@ $gallery = $product->gallery;
                 <?= e($product->name) ?>
             </h1>
 
-            <h2 class="m-0 uppercase text-dark">
-                <?= e($product->getFormattedPrice()) ?>
-            </h2>
+            <?php
+            $variants = $variants ?? [];
+            $defaultVariant = $variants[0] ?? null;
+            $hasDiscount = $defaultVariant !== null && $defaultVariant->hasDiscount();
+            $displayPrice = ($defaultVariant !== null && $defaultVariant->price > 0)
+                ? $defaultVariant->getFormattedDiscountedPrice()
+                : $product->getFormattedPrice();
+            $displayOriginalPrice = $hasDiscount ? $defaultVariant->getFormattedPrice() : '';
+            $displayDiscountPercent = $hasDiscount ? $defaultVariant->group->discountPercent : 0;
+            $defaultVariantGroupId = $defaultVariant?->variantGroupId;
+            $defaultStock = $defaultVariant !== null ? $defaultVariant->group->stockQuantity : $product->group->stockQuantity;
+            ?>
+            <div class="flex flex-wrap items-baseline gap-3">
+                <h2 class="m-0 uppercase text-dark" data-product-price-display>
+                    <?= e($displayPrice) ?>
+                </h2>
+                <span data-product-original-price-display class="text-base text-paragraph line-through <?= $hasDiscount ? '' : 'hidden' ?>">
+                    <?= e($displayOriginalPrice) ?>
+                </span>
+                <span data-product-discount-badge class="px-2 py-0.5 rounded bg-red-100 text-red-600 text-xs font-bold <?= $hasDiscount ? '' : 'hidden' ?>">
+                    -<?= (int) $displayDiscountPercent ?>%
+                </span>
+            </div>
 
-            <?php if ($product->group->sku !== ''): ?>
-                <p class="m-0 text-small">SKU <?= e($product->group->sku) ?></p>
+            <?php if ($variants !== []): ?>
+                <div class="flex flex-col gap-2" data-variant-selector>
+                    <span class="text-xs font-semibold uppercase tracking-wide text-paragraph">Dung tích</span>
+                    <div class="flex flex-wrap gap-2">
+                        <?php foreach ($variants as $idx => $variant): ?>
+                            <?php
+                            $vHasDiscount = $variant->hasDiscount();
+                            $vPrice = $variant->price > 0 ? $variant->getFormattedDiscountedPrice() : $product->getFormattedPrice();
+                            $vOriginalPrice = $vHasDiscount ? $variant->getFormattedPrice() : '';
+                            $vDiscount = $vHasDiscount ? $variant->group->discountPercent : 0;
+                            ?>
+                            <button type="button"
+                                data-variant-option
+                                data-variant-group-id="<?= (int) $variant->variantGroupId ?>"
+                                data-variant-price="<?= e($vPrice) ?>"
+                                data-variant-original-price="<?= e($vOriginalPrice) ?>"
+                                data-variant-discount="<?= (int) $vDiscount ?>"
+                                data-variant-stock="<?= (int) $variant->group->stockQuantity ?>"
+                                class="px-4 py-2 rounded-lg border text-sm font-semibold cursor-pointer transition-colors <?= $idx === 0 ? 'bg-secondary text-white border-secondary' : 'bg-white text-dark border-border hover:border-secondary hover:text-secondary' ?>">
+                                <?= e($variant->getDisplayLabel()) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
             <?php endif; ?>
 
             <div class="m-0 leading-relaxed">
                 <?= e($product->shortDescription) ?>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="inline-flex items-center border border-border rounded-lg bg-white overflow-hidden" data-detail-qty-wrap>
+                    <button type="button" data-detail-minus class="w-9 h-10 bg-transparent border-0 text-dark font-bold cursor-pointer hover:bg-surface">−</button>
+                    <input type="text" inputmode="numeric" value="1" data-detail-quantity aria-label="Số lượng"
+                        class="w-12 h-10 text-center text-sm font-semibold text-dark border-0 border-x border-border outline-none">
+                    <button type="button" data-detail-plus class="w-9 h-10 bg-transparent border-0 text-dark font-bold cursor-pointer hover:bg-surface">+</button>
+                </div>
+                <span class="text-xs text-paragraph" data-product-stock-display>
+                    <?= $defaultStock > 0 ? 'Còn ' . (int) $defaultStock . ' sản phẩm' : 'Hết hàng' ?>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" class="btn btn-outline py-3 text-sm font-bold uppercase"
+                    data-cart-action="add"
+                    data-product-group="<?= (int) $product->groupId ?>"
+                    data-variant-group="<?= $defaultVariantGroupId !== null ? (int) $defaultVariantGroupId : '' ?>"
+                    data-product-name="<?= e($product->name) ?>"
+                    data-product-image="<?= e($product->image) ?>"
+                    data-product-stock="<?= (int) $defaultStock ?>">Thêm vào giỏ</button>
+                <button type="button" class="btn btn-square py-3 text-sm font-bold uppercase"
+                    data-cart-action="buy"
+                    data-checkout-url="<?= e(public_url('/thanh-toan')) ?>"
+                    data-product-group="<?= (int) $product->groupId ?>"
+                    data-variant-group="<?= $defaultVariantGroupId !== null ? (int) $defaultVariantGroupId : '' ?>"
+                    data-product-name="<?= e($product->name) ?>"
+                    data-product-image="<?= e($product->image) ?>"
+                    data-product-stock="<?= (int) $defaultStock ?>">Mua ngay</button>
             </div>
 
             <div class="pt-2">

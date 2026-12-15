@@ -11,7 +11,8 @@ class AdminProductController extends AdminBaseController
         private ReviewServiceInterface $reviewService,
         private AdminProductService $adminProductService,
         private AdminBatchDeleteService $deleteService,
-        private ContentTranslations $translations
+        private ContentTranslations $translations,
+        private ProductVariantServiceInterface $variantService
     ) {
         parent::__construct();
         $this->productRepository = $productRepository;
@@ -36,12 +37,19 @@ class AdminProductController extends AdminBaseController
 
     public function create(): void
     {
+        $translationData = $this->translations->formData(SeoSchemaType::Product, sourceId: $this->queryId('translation_of'));
+        $source = $translationData['translationSource'] ?? null;
+        $sourceGroupId = $source !== null ? (int) ($source->groupId ?? 0) : 0;
+        $variantGroups = $sourceGroupId > 0 ? $this->variantService->getGroupsByProductGroup($sourceGroupId) : [];
+
         $this->renderAdmin('admin/products/form.php', [
             'pageTitle' => Translator::translate('admin_pages.product_create_title') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.product_create'),
             'activeMenu' => 'products',
             'product' => null,
-            ...$this->translations->formData(SeoSchemaType::Product, sourceId: $this->queryId('translation_of')),
+            ...$translationData,
+            'variantGroups' => $variantGroups,
+            'variantsByGroup' => [],
             'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
     }
@@ -71,12 +79,23 @@ class AdminProductController extends AdminBaseController
         }
 
         $this->reviewService->loadProductReviews($product);
+        $productGroupId = (int) ($product->groupId ?? 0);
+        $variantGroups = $productGroupId > 0 ? $this->variantService->getGroupsByProductGroup($productGroupId) : [];
+        $variantsByGroup = [];
+        if ($productGroupId > 0) {
+            foreach ($this->variantService->getVariantsByProductGroup($productGroupId, $product->languageCode, onlyActive: false) as $variant) {
+                $variantsByGroup[$variant->variantGroupId] = $variant;
+            }
+        }
+
         $this->renderAdmin('admin/products/form.php', [
             'pageTitle' => Translator::translate('admin_pages.product_edit_title') . ' - ' . APP_NAME,
             'pageHeading' => Translator::translate('admin_pages.product_edit'),
             'activeMenu' => 'products',
             'product' => $product,
             ...$this->translations->formData(SeoSchemaType::Product, $product),
+            'variantGroups' => $variantGroups,
+            'variantsByGroup' => $variantsByGroup,
             'categoryTree' => $this->categoryService->getCategoryTree(),
             ...$this->seoEditor->viewData(SeoSchemaType::Product, (string) $product->id, $product),
         ]);

@@ -11,6 +11,7 @@ class ProductDetailController extends BaseController
         ProductServiceInterface $productService,
         NewsServiceInterface $newsService,
         private ReviewServiceInterface $reviewService,
+        private ProductVariantServiceInterface $variantService,
         ?SeoSchemaService $seoSchemaService = null,
         ?BreadcrumbService $breadcrumbService = null
     ) {
@@ -22,9 +23,13 @@ class ProductDetailController extends BaseController
     public function index(Product $product): void
     {
         $this->reviewService->loadProductReviews($product);
+        $variants = $product->groupId !== null
+            ? $this->variantService->getVariantsByProductGroup((int) $product->groupId, $product->languageCode, onlyActive: true)
+            : [];
 
         $this->render('product_detail.php', [
             'product' => $product,
+            'variants' => $variants,
             'latestNews' => $this->newsService->getLatestNews(4, $product->languageCode),
             'relatedProducts' => $this->productService->getRelatedProducts($product, 3),
         ], schemaEntity: $product, schemaType: SeoSchemaType::Product);

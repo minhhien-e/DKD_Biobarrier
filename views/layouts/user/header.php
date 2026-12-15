@@ -59,10 +59,30 @@ $brandImage = $companyInfo?->image ?? '';
                 <img src="<?= IMAGES_URL ?>/icons/search.svg" alt="" width="22" height="22" aria-hidden="true">
             </button>
 
+            <button type="button" class="header-cart-btn" data-cart-toggle aria-expanded="false" aria-controls="site-cart" aria-label="Xem giỏ hàng">
+                <span class="cart-icon" aria-hidden="true">🛒</span><b data-cart-count>0</b>
+            </button>
+
             <form id="site-search" class="site-search" data-site-search action="<?= e(public_url('/san-pham')) ?>" method="GET" hidden>
                 <label class="sr-only" for="site-search-input"><?= e($t('navigation.search_products')) ?></label>
                 <input id="site-search-input" name="search" type="search" placeholder="<?= e($t('navigation.search_placeholder')) ?>" autocomplete="off">
             </form>
+
+            <aside id="site-cart" class="site-cart" data-site-cart hidden>
+                <div class="site-cart-header">
+                    <div><strong>Giỏ hàng</strong><small><span data-cart-count-label>0</span> sản phẩm</small></div>
+                </div>
+                <div data-cart-items class="site-cart-items"></div>
+                <div data-cart-empty class="site-cart-empty" hidden><span class="site-cart-empty-icon">🛍</span><strong>Giỏ hàng đang trống</strong><small>Hãy chọn sản phẩm bạn yêu thích.</small></div>
+                <div class="site-cart-footer">
+                    <div data-cart-subtotal-wrap class="flex items-center justify-between gap-3 mb-3 text-sm" hidden>
+                        <span class="text-paragraph font-medium">Tổng tiền</span>
+                        <strong data-cart-subtotal class="text-base font-bold text-secondary">0 đ</strong>
+                    </div>
+                    <a href="<?= e(public_url('/thanh-toan')) ?>" data-cart-checkout class="btn btn-square w-full py-3 mb-3 font-bold uppercase no-underline text-sm">Thanh toán</a>
+                    <a href="<?= e(public_url('/san-pham')) ?>">Tiếp tục mua sắm</a>
+                </div>
+            </aside>
 
             <button type="button" class="header-menu-toggle" data-menu-open aria-label="<?= e($t('navigation.open_menu')) ?>" aria-expanded="false">
                 <span></span>

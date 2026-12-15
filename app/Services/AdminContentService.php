@@ -20,6 +20,7 @@ final class AdminContentService
         $existing = $this->content->findRawByKey($key, $language) ?? [];
         $this->uploads->withRollback(function () use ($key, $schema, $existing, $input, $files, $language): void {
             $payload = $this->formMapper->buildPayload($schema, $existing, $input, $files);
+            $payload['page_key'] = (string) ($schema['pageKey'] ?? '');
             if (!$this->content->upsert($key, $payload, $language)) {
                 throw new RuntimeException('Không thể lưu nội dung.');
             }

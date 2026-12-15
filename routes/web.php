@@ -12,6 +12,14 @@ $router->get('/robots.txt', [CrawlController::class, 'robots']);
 // Form liên hệ & tư vấn phía User
 $router->post('/dang-ky-nhan-tin', [LeadController::class, 'storeNewsletter']);
 $router->post('/tu-van-san-pham', [LeadController::class, 'storeConsultation']);
+$router->get('/thanh-toan', [CheckoutController::class, 'index']);
+$router->post('/thanh-toan/dat-hang', [CheckoutController::class, 'store']);
+
+// API giỏ hàng phía User
+$router->get('/api/cart', [CartController::class, 'index']);
+$router->post('/api/cart/add', [CartController::class, 'add']);
+$router->post('/api/cart/update', [CartController::class, 'update']);
+$router->post('/api/cart/remove', [CartController::class, 'remove']);
 
 require_once __DIR__ . '/admin.php';
 

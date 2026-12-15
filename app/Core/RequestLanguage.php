@@ -36,6 +36,7 @@ final class RequestLanguage
     {
         return $path === '/robots.txt' || $path === '/sitemap.xml'
             || $path === '/admin' || str_starts_with($path, '/admin/')
+            || str_starts_with($path, '/api/')
             || str_starts_with($path, '/assets/');
     }
 

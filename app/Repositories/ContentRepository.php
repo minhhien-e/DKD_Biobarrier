@@ -37,7 +37,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             }
             $sql .= ')';
         }
-        $statement = $this->pdo->prepare($sql . ' ORDER BY id ASC');
+        $statement = $this->pdo->prepare($sql . ' ORDER BY page_key ASC, id ASC');
         $statement->execute($params);
 
         return $statement->fetchAll();
@@ -67,10 +67,11 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
      */
     public function upsert(string $key, array $data, string $language = RequestLanguage::DEFAULT): bool
     {
-        $sql = 'INSERT INTO `site_contents` (`section_key`, `language_code`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
-                VALUES (:section_key, :language, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
+        $sql = 'INSERT INTO `site_contents` (`section_key`, `page_key`, `language_code`, `title`, `subtitle`, `paragraphs`, `quote`, `image`, `meta`, `is_visible`)
+                VALUES (:section_key, :page_key, :language, :title, :subtitle, :paragraphs, :quote, :image, :meta, :is_visible)
                 ON DUPLICATE KEY UPDATE
                     `title` = VALUES(`title`),
+                    `page_key` = VALUES(`page_key`),
                     `subtitle` = VALUES(`subtitle`),
                     `paragraphs` = VALUES(`paragraphs`),
                     `image` = VALUES(`image`),
@@ -80,6 +81,7 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute([
             ':section_key' => $key,
+            ':page_key' => $data['page_key'] ?? '',
             ':language' => $language,
             ':title' => $data['title'] ?? '',
             ':subtitle' => $data['subtitle'] ?? '',
@@ -108,7 +110,8 @@ class ContentRepository implements ContentRepositoryInterface, AdminContentRepos
             image: $this->resolveUrl($row['image'] ?? ''),
             meta: $meta,
             isVisible: (int) ($row['is_visible'] ?? 1) === 1,
-            languageCode: (string) $row['language_code']
+            languageCode: (string) $row['language_code'],
+            pageKey: (string) ($row['page_key'] ?? '')
         );
     }
 
