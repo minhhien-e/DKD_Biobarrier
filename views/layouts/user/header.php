@@ -2,16 +2,22 @@
 /**
  * Header nhận $menuItems và $companyInfo từ BaseController.
  * @var array $menuItems
- * @var ContentSection $companyInfo
+ * @var ContentSection|null $companyInfo
  */
+$brandTitle = ($companyInfo?->title ?? '') !== '' ? $companyInfo->title : APP_NAME;
+$brandImage = $companyInfo?->image ?? '';
 ?>
 <header class="site-header">
     <div class="header-container">
         <a href="<?= e(public_url()) ?>" class="header-logo"
-            aria-label="<?= e($companyInfo->title) ?>">
-            <img src="<?= e($companyInfo->image) ?>"
-                alt="<?= e($companyInfo->title) ?>" width="150" height="60"
-                decoding="async">
+            aria-label="<?= e($brandTitle) ?>">
+            <?php if ($brandImage !== ''): ?>
+                <img src="<?= e($brandImage) ?>"
+                    alt="<?= e($brandTitle) ?>" width="150" height="60"
+                    decoding="async">
+            <?php else: ?>
+                <span class="font-bold text-primary"><?= e($brandTitle) ?></span>
+            <?php endif; ?>
         </a>
 
         <div class="header-overlay" data-menu-overlay aria-hidden="true"></div>

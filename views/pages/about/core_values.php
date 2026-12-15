@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $coreValues */
+/** @var ContentSection|null $coreValues */
+if (!isset($coreValues) || $coreValues === null || !$coreValues->isVisible) {
+    return;
+}
 ?>
 <section class="max-w-7xl mx-auto px-4 py-12 lg:py-16">
     <h2 class="mb-10 text-center uppercase"><?= e($t('about.core_values')) ?></h2>

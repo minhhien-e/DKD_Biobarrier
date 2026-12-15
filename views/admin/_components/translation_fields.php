@@ -1,18 +1,51 @@
 <?php if ($translationEntity !== null): ?>
-    <div class="flex flex-wrap items-center gap-3">
-        <span><?= e($t('translation.language')) ?>: <?= e(strtoupper($translationEntity->languageCode)) ?></span>
-        <?php foreach ($existingTranslations as $code => $variant): ?>
-            <?php if ($variant->id !== $translationEntity->id): ?>
-                <a class="admin-btn-ghost" href="<?= e($translationBaseUrl . '/edit/' . $variant->id) ?>"><?= e(strtoupper($code)) ?></a>
+    <?php
+    $missingByCode = [];
+    foreach ($translationLanguages as $option) {
+        $missingByCode[$option->code] = $option;
+    }
+    $allCodes = array_values(array_unique(array_merge(
+        array_keys($existingTranslations),
+        array_keys($missingByCode)
+    )));
+    usort($allCodes, static function (string $a, string $b): int {
+        if ($a === RequestLanguage::DEFAULT) return -1;
+        if ($b === RequestLanguage::DEFAULT) return 1;
+        return strcmp($a, $b);
+    });
+    ?>
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="text-sm font-semibold text-dark mr-1"><?= e($t('translation.language')) ?>:</span>
+        <?php foreach ($allCodes as $code): ?>
+            <?php if ($code === $translationEntity->languageCode): ?>
+                <span class="admin-btn-primary text-xs px-3 py-1.5 cursor-default">
+                    <?= e(strtoupper($code)) ?>
+                </span>
+            <?php elseif (isset($existingTranslations[$code])): ?>
+                <a class="admin-btn-ghost text-xs px-3 py-1.5 no-underline"
+                    href="<?= e($translationBaseUrl . '/edit/' . $existingTranslations[$code]->id) ?>">
+                    <?= e(strtoupper($code)) ?>
+                </a>
+            <?php elseif (isset($missingByCode[$code])): ?>
+                <a class="admin-btn-ghost text-xs px-3 py-1.5 no-underline border-dashed text-paragraph hover:text-secondary"
+                    href="<?= e($translationBaseUrl . '/create?translation_of=' . $translationEntity->id . '&lang=' . urlencode($code)) ?>"
+                    title="<?= e($t('translation.add') . ': ' . $missingByCode[$code]->name) ?>">
+                    + <?= e(strtoupper($code)) ?>
+                </a>
             <?php endif; ?>
         <?php endforeach; ?>
-        <?php if ($translationLanguages !== []): ?>
-            <a class="admin-btn-ghost" href="<?= e($translationBaseUrl . '/create?translation_of=' . $translationEntity->id) ?>">
-                <?= e($t('translation.add')) ?>
-            </a>
-        <?php endif; ?>
     </div>
 <?php else: ?>
+    <?php
+    $requestedLang = strtolower(trim((string) ($_GET['lang'] ?? '')));
+    $selectedLang = RequestLanguage::DEFAULT;
+    foreach ($translationLanguages as $option) {
+        if ($option->code === $requestedLang) {
+            $selectedLang = $option->code;
+            break;
+        }
+    }
+    ?>
     <?php if ($translationSource !== null): ?>
         <input type="hidden" name="translation_of" value="<?= e($translationSource->id) ?>">
     <?php endif; ?>
@@ -23,7 +56,7 @@
                 <option value=""><?= e($t('translation.none_available')) ?></option>
             <?php endif; ?>
             <?php foreach ($translationLanguages as $option): ?>
-                <option value="<?= e($option->code) ?>" <?= $option->code === RequestLanguage::DEFAULT ? 'selected' : '' ?>>
+                <option value="<?= e($option->code) ?>" <?= $option->code === $selectedLang ? 'selected' : '' ?>>
                     <?= e($option->name) ?>
                 </option>
             <?php endforeach; ?>

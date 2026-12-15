@@ -1,3 +1,4 @@
+<?php if (isset($banner) && $banner !== null && $banner->isVisible && $banner->image !== ''): ?>
 <section class="w-full overflow-hidden leading-none">
     <h1 class="sr-only"><?= e(APP_NAME) ?></h1>
     <img src="<?= e($banner->image) ?>"
@@ -5,6 +6,7 @@
         class="w-full h-auto block object-cover object-center" width="1920" height="720" fetchpriority="high"
         decoding="async">
 </section>
+<?php endif; ?>
 
 <section class="max-w-7xl mx-auto px-4">
     <?php require VIEWS_PATH . '/components/sections/about_section.php'; ?>

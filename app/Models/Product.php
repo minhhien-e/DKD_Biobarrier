@@ -12,7 +12,12 @@ class Product extends BaseEntity
 
     public ?int $categoryId;
     public string $categoryName;
+    /** @var int[] */
+    public array $categoryIds;
+    /** @var string[] */
+    public array $categoryNames;
     public string $shortDescription;
+    public float $price;
     public readonly ProductGroup $group;
     /** @var list<string> */
     public readonly array $badges;
@@ -38,23 +43,37 @@ class Product extends BaseEntity
         array $badges = [],
         array $gallery = [],
         string $categoryName = '',
-        ?ProductGroup $group = null
+        ?ProductGroup $group = null,
+        ?float $price = null,
+        array $categoryIds = [],
+        array $categoryNames = []
     ) {
         parent::__construct($id);
-        $this->categoryId = $categoryId;
+        $this->categoryIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds), static fn(int $v): bool => $v > 0)));
+        if ($this->categoryIds === [] && $categoryId !== null && $categoryId > 0) {
+            $this->categoryIds = [$categoryId];
+        }
+        $this->categoryId = $categoryId ?? ($this->categoryIds[0] ?? null);
+        $this->categoryNames = array_values(array_filter(array_map('trim', $categoryNames), static fn(string $v): bool => $v !== ''));
+        if ($this->categoryNames === [] && trim($categoryName) !== '') {
+            $this->categoryNames = [trim($categoryName)];
+        }
         $this->name = $name;
         $this->setDescriptionHtml($description);
         $this->shortDescription = $shortDescription !== '' ? $shortDescription : self::richTextToPlainText($description);
-        $this->image = $image;
         $this->group = $group ?? new ProductGroup();
+        $this->image = $image !== '' ? $image : $this->group->image;
+        $this->price = $price ?? $this->group->price;
         $this->groupId = $this->group->id;
         $this->slug = $slug;
+        $sourceBadges = $badges !== [] ? $badges : $this->group->badges;
         $this->badges = array_values(array_unique(array_filter(
-            $badges,
+            $sourceBadges,
             static fn(mixed $badge): bool => is_string($badge) && trim($badge) !== ''
         )));
-        $this->gallery = !empty($gallery) ? $gallery : ($image !== '' ? [$image] : []);
-        $this->categoryName = $categoryName;
+        $sourceGallery = $gallery !== [] ? $gallery : $this->group->gallery;
+        $this->gallery = !empty($sourceGallery) ? $sourceGallery : ($this->image !== '' ? [$this->image] : []);
+        $this->categoryName = $this->categoryNames !== [] ? implode(', ', $this->categoryNames) : $categoryName;
     }
 
     public function getCategoryId(): ?int
@@ -64,7 +83,7 @@ class Product extends BaseEntity
 
     public function getFormattedPrice(): string
     {
-        return number_format($this->group->price, 0, ',', '.') . ' đ';
+        return Currency::format($this->price, $this->languageCode);
     }
 
     /** @param list<Review> $reviews */

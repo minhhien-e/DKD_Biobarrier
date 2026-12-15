@@ -1,6 +1,12 @@
 <?php
-/** @var ContentSection $register */
+/** @var ContentSection|null $register */
+if (!isset($register) || $register === null || !$register->isVisible) {
+    return;
+}
 $registerImageUrl = (string) $register->getMeta('imageUrl', '');
+$registerTitle = trim($register->title) !== '' ? $register->title : $t('contact.newsletter.title');
+$registerSubmitText = trim((string) $register->getMeta('submitText', '')) ?: $t('contact.newsletter.submit');
+$registerFormType = trim((string) $register->getMeta('formType', '')) ?: 'newsletter';
 ?>
 <div class="w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
     <div class="w-full h-full">
@@ -12,9 +18,10 @@ $registerImageUrl = (string) $register->getMeta('imageUrl', '');
 
     <div class="bg-brand-gradient flex items-center justify-center px-4 py-9 sm:px-8 sm:py-14">
         <div class="w-full max-w-[460px]">
-            <h2 class="mb-8 text-white uppercase"><?= e($t('contact.newsletter.title')) ?></h2>
+            <h2 class="mb-8 text-white uppercase"><?= e($registerTitle) ?></h2>
 
             <form action="<?= e(public_url('/dang-ky-nhan-tin')) ?>" method="POST" class="flex flex-col gap-4">
+                <input type="hidden" name="type" value="<?= e($registerFormType) ?>">
                 <div class="input-outline">
                     <img src="<?= IMAGES_URL ?>/icons/user.svg" alt="" width="18" height="18" loading="lazy"
                         aria-hidden="true">
@@ -43,7 +50,7 @@ $registerImageUrl = (string) $register->getMeta('imageUrl', '');
 
                 <?php
                 $btn = [
-                    'text' => $t('contact.newsletter.submit'),
+                    'text' => $registerSubmitText,
                     'variant' => 'btn-square',
                     'class' => 'w-full py-3.5 px-5 rounded-[10px] bg-white text-secondary font-bold text-[15px] uppercase transition hover:opacity-90',
                     'type' => 'submit',

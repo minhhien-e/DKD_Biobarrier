@@ -19,6 +19,12 @@ interface ProductServiceInterface
     /** @return Product[] */
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array;
 
+    /**
+     * @param int[] $categoryIds
+     * @return Product[]
+     */
+    public function getProductsByCategoryIds(array $categoryIds, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array;
+
     /** @return Product[] */
     public function getRelatedProducts(Product $product, int $limit = 3): array;
 }

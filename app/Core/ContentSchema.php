@@ -166,6 +166,9 @@ class ContentSchema
                 'label' => Translator::translate('content_editor.newsletter_banner'),
                 'previewUrl' => '/',
                 'fields' => [
+                    ['name' => 'title', 'label' => 'Tiêu đề form (để trống dùng mặc định)', 'type' => 'text'],
+                    ['name' => 'meta.submitText', 'label' => 'Chữ nút gửi (để trống dùng mặc định)', 'type' => 'text'],
+                    ['name' => 'meta.formType', 'label' => 'Mã mục đích / chiến dịch (VD: newsletter, workshop-lipid)', 'type' => 'text'],
                     ['name' => 'image', 'label' => Translator::translate('content_editor.newsletter_image'), 'type' => 'image'],
                     ['name' => 'meta.imageUrl', 'label' => Translator::translate('content_editor.newsletter_image_url'), 'type' => 'text'],
                 ],

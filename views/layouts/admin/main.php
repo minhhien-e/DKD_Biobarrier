@@ -79,6 +79,10 @@ $adminMessages['row'] = $t('admin.row');
                     class="mb-6 px-4 py-3 rounded-lg text-sm font-medium <?= $flash['type'] === 'error' ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200' ?>">
                     <?= e($flash['message']) ?>
                 </div>
+                <div data-flash-toast role="status" aria-live="polite"
+                    class="admin-toast <?= $flash['type'] === 'error' ? 'is-error' : '' ?>">
+                    <?= $flash['type'] === 'error' ? '✕' : '✓' ?> <?= e($flash['message']) ?>
+                </div>
             <?php endif; ?>
 
             <?= $pageContent ?>

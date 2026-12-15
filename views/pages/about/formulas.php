@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $formulas */
+/** @var ContentSection|null $formulas */
+if (!isset($formulas) || $formulas === null || !$formulas->isVisible) {
+    return;
+}
 ?>
 <section class="max-w-7xl mx-auto px-4 py-8 lg:py-12">
     <div class="bg-brand-gradient rounded-2xl px-6 py-12 lg:px-14 lg:py-16 text-white">

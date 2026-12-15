@@ -86,7 +86,7 @@ class AdminNewsController extends AdminBaseController
         $this->adminNewsService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', Translator::translate('admin_pages.news_updated'));
-        $this->redirect('/admin/news');
+        $this->redirect('/admin/news/edit/' . (int) $id);
     }
 
     public function delete(string $id): void

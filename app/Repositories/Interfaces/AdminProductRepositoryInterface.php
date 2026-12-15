@@ -19,4 +19,10 @@ interface AdminProductRepositoryInterface extends ReadableRepositoryInterface, W
     public function batchUpdate(array $items): int;
 
     public function updateGroupActive(int $groupId, bool $isActive): bool;
+
+    /** @param array<int, int> $orders Map of [groupId => sortOrder] */
+    public function reorderGroups(array $orders): int;
+
+    /** @param int[] $categoryIds */
+    public function syncCategories(int $productId, array $categoryIds): void;
 }

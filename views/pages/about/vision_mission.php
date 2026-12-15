@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $visionMission */
+/** @var ContentSection|null $visionMission */
+if (!isset($visionMission) || $visionMission === null || !$visionMission->isVisible) {
+    return;
+}
 ?>
 <?php foreach ($visionMission->getMeta('items', []) as $index => $item): ?>
     <?php

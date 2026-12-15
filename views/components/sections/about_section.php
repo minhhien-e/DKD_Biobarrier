@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $about */
+/** @var ContentSection|null $about */
+if (!isset($about) || $about === null || !$about->isVisible) {
+    return;
+}
 ?>
 <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-8 lg:gap-12 py-12 lg:py-16">
     <div class="lg:col-span-5 w-full rounded img-zoom">

@@ -85,7 +85,7 @@ class AdminCategoryController extends AdminBaseController
         $this->adminCategoryService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', Translator::translate('admin_pages.category_updated'));
-        $this->redirect('/admin/categories');
+        $this->redirect('/admin/categories/edit/' . (int) $id);
     }
 
     public function delete(string $id): void

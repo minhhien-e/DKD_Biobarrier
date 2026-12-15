@@ -88,7 +88,7 @@ class AdminProductController extends AdminBaseController
         $this->adminProductService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', Translator::translate('admin_pages.product_updated'));
-        $this->redirect('/admin/products');
+        $this->redirect('/admin/products/edit/' . (int) $id);
     }
 
     public function delete(string $id): void

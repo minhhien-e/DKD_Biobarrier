@@ -82,7 +82,7 @@ class AdminReviewController extends AdminBaseController
         $this->adminReviewService->saveForm($_POST, $_FILES, (int) $id);
 
         $this->flash('success', Translator::translate('admin_pages.review_updated'));
-        $this->redirect('/admin/reviews');
+        $this->redirect('/admin/reviews/edit/' . (int) $id);
     }
 
     public function delete(string $id): void

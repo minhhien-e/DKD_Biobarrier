@@ -50,7 +50,12 @@ class ProductService implements ProductServiceInterface
 
     public function getProductsByCategoryId(int $categoryId, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array
     {
-        $products = $this->onlyActive($this->productRepository->findByCategoryId($categoryId, null, $language));
+        return $this->getProductsByCategoryIds([$categoryId], $limit, $language);
+    }
+
+    public function getProductsByCategoryIds(array $categoryIds, ?int $limit = null, string $language = RequestLanguage::DEFAULT): array
+    {
+        $products = $this->onlyActive($this->productRepository->findByCategoryIds($categoryIds, null, $language));
         return ($limit !== null && $limit > 0) ? array_slice($products, 0, $limit) : $products;
     }
 

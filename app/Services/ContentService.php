@@ -16,7 +16,6 @@ class ContentService implements ContentServiceInterface
 
     public function getLocalizedSection(string $key, string $language): ?ContentSection
     {
-        return $this->getSection($key, $language)
-            ?? ($language === RequestLanguage::DEFAULT ? null : $this->getSection($key));
+        return $this->getSection($key, $language);
     }
 }

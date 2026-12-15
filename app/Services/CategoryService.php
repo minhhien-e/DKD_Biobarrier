@@ -49,8 +49,29 @@ class CategoryService implements CategoryServiceInterface
             return;
         }
 
-        $category->products = $this->productService->getProductsByCategoryId($category->id, language: $category->languageCode);
-        $category->children = $this->categoryRepository->findChildren($category->id, $category->languageCode);
+        $allCategories = $this->categoryRepository->findAll(language: $category->languageCode);
+        $tree = Category::buildTree($allCategories);
+        $node = $this->findNodeInTree($tree, $category->id);
+
+        $category->children = $node !== null ? $node->children : $this->categoryRepository->findChildren($category->id, $category->languageCode);
+        $subtreeIds = $node !== null ? $node->getSubtreeIds() : [$category->id];
+
+        $category->products = $this->productService->getProductsByCategoryIds($subtreeIds, language: $category->languageCode);
+    }
+
+    /** @param Category[] $nodes */
+    private function findNodeInTree(array $nodes, int $id): ?Category
+    {
+        foreach ($nodes as $node) {
+            if ($node->id === $id) {
+                return $node;
+            }
+            $found = $this->findNodeInTree($node->children, $id);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+        return null;
     }
 
     public function getCategoryTree(): array

@@ -29,12 +29,13 @@ class SchemaProductBuilder implements SchemaBuilder
             'sku' => $entity->group->sku,
         ], static fn($value) => $value !== '' && $value !== []);
 
-        if ($entity->group->price > 0) {
+        if ($entity->price > 0) {
+            $currency = Currency::forLanguage($entity->languageCode);
             $document['offers'] = [
                 '@type' => 'Offer',
                 'url' => $url,
-                'price' => number_format($entity->group->price, 0, '.', ''),
-                'priceCurrency' => 'VND',
+                'price' => number_format($entity->price, $currency['decimals'], '.', ''),
+                'priceCurrency' => $currency['code'],
             ];
         }
 

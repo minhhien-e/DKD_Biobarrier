@@ -1,8 +1,11 @@
 <?php
 /**
  * Footer nhận $companyInfo từ BaseController.
- * @var ContentSection $companyInfo
+ * @var ContentSection|null $companyInfo
  */
+if (!isset($companyInfo) || $companyInfo === null || !$companyInfo->isVisible) {
+    return;
+}
 $contacts = [
     $companyInfo->getMeta('address'),
     $companyInfo->getMeta('hotline'),

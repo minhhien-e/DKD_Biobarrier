@@ -8,10 +8,13 @@ final class LeadSubmissionService
 
     public function submitNewsletter(array $input): void
     {
+        $rawType = $this->optionalText($input['type'] ?? null);
+        $type = $rawType !== null ? mb_substr($rawType, 0, 100, 'UTF-8') : 'newsletter';
+
         $this->leads->create($this->contactFields($input) + [
-            'type' => 'newsletter',
-            'email' => $this->optionalText($input['email'] ?? null),
-            'description' => $this->optionalText($input['description'] ?? null),
+            'type' => $type,
+            'email' => $this->optionalText($input['email'] ?? null) ?? '',
+            'description' => $this->optionalText($input['description'] ?? null) ?? '',
         ]);
     }
 

@@ -43,8 +43,12 @@
                             <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
                             <button type="submit"
                                 title="<?= e($t('admin.toggle_visibility')) ?>"
-                                class="px-3 py-1 rounded-full text-xs font-semibold border-0 cursor-pointer transition <?= $isVisible ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-gray-200 text-gray-700 hover:bg-gray-300' ?>">
-                                <?= $isVisible ? $t('admin.visible') : $t('admin.hidden') ?>
+                                aria-label="<?= e($t('admin.toggle_visibility')) ?>"
+                                role="switch"
+                                aria-checked="<?= $isVisible ? 'true' : 'false' ?>"
+                                class="admin-switch <?= $isVisible ? 'is-on' : 'is-off' ?>">
+                                <span class="admin-switch-track" aria-hidden="true"><span class="admin-switch-thumb"></span></span>
+                                <span class="admin-switch-label"><?= $isVisible ? $t('admin.visible') : $t('admin.hidden') ?></span>
                             </button>
                         </form>
                     </td>

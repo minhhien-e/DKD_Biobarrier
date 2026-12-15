@@ -71,6 +71,16 @@ document.addEventListener('submit', async (event) => {
             return;
         }
 
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const flashToast = doc.querySelector('[data-flash-toast]');
+        if (flashToast) {
+            sessionStorage.setItem('admin_flash_toast', JSON.stringify({
+                text: flashToast.textContent.trim(),
+                isError: flashToast.classList.contains('is-error'),
+            }));
+        }
+
         window.location.assign(response.url);
     } catch (error) {
         showProblemDetails(form, { detail: adminMessage('network') });
@@ -434,31 +444,342 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 // ==========================================
-// 8. Lọc dropdown danh mục theo ngôn ngữ đang chọn
+// 8. Lọc danh mục theo ngôn ngữ & tìm kiếm nhanh trong danh mục chọn nhiều
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
     const langSelect = document.querySelector('select[name="language_code"]');
-    if (!langSelect) return;
+    const normalizeText = (str) => String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .trim();
 
-    const filterCategoryOptions = () => {
-        const lang = langSelect.value;
-        document.querySelectorAll('select').forEach((select) => {
-            const options = select.querySelectorAll('option[data-option-lang]');
-            if (!options.length) return;
+    const syncPickers = () => {
+        const lang = langSelect?.value || '';
 
-            options.forEach((opt) => {
-                const match = !lang || opt.dataset.optionLang === lang;
-                opt.hidden = !match;
-                opt.disabled = !match;
+        if (langSelect) {
+            document.querySelectorAll('select').forEach((select) => {
+                const options = select.querySelectorAll('option[data-option-lang]');
+                if (!options.length) return;
+
+                options.forEach((opt) => {
+                    const match = !lang || opt.dataset.optionLang === lang;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                });
+
+                const current = select.selectedOptions[0];
+                if (current && current.dataset.optionLang && current.dataset.optionLang !== lang) {
+                    select.value = '';
+                }
+            });
+        }
+
+        document.querySelectorAll('[data-category-picker]').forEach((picker) => {
+            const searchInput = picker.querySelector('[data-category-search]');
+            const emptyEl = picker.querySelector('[data-category-empty]');
+            const countEl = picker.querySelector('[data-category-count]');
+            const query = normalizeText(searchInput?.value || '');
+            let visibleCount = 0;
+            let checkedCount = 0;
+
+            picker.querySelectorAll('[data-option-lang]').forEach((item) => {
+                const langMatch = !lang || item.dataset.optionLang === lang;
+                const label = normalizeText(item.dataset.optionLabel || item.textContent || '');
+                const searchMatch = !query || label.includes(query);
+                const cb = item.querySelector('input[type="checkbox"]');
+
+                if (cb) {
+                    cb.disabled = !langMatch;
+                    if (!langMatch) cb.checked = false;
+                    if (cb.checked) checkedCount++;
+                }
+
+                const visible = langMatch && searchMatch;
+                item.hidden = !visible;
+                if (visible) visibleCount++;
             });
 
-            const current = select.selectedOptions[0];
-            if (current && current.dataset.optionLang && current.dataset.optionLang !== lang) {
-                select.value = '';
-            }
+            if (emptyEl) emptyEl.classList.toggle('hidden', visibleCount > 0);
+            if (countEl) countEl.textContent = checkedCount > 0 ? `Đã chọn: ${checkedCount}` : '';
         });
     };
 
-    filterCategoryOptions();
-    langSelect.addEventListener('change', filterCategoryOptions);
+    syncPickers();
+    langSelect?.addEventListener('change', syncPickers);
+
+    document.querySelectorAll('[data-category-picker]').forEach((picker) => {
+        picker.querySelector('[data-category-search]')?.addEventListener('input', syncPickers);
+        picker.addEventListener('change', (e) => {
+            if (e.target.matches('input[type="checkbox"]')) {
+                syncPickers();
+            }
+        });
+    });
+});
+
+
+// ==========================================
+// 9. Thư viện ảnh sản phẩm trực quan (preview & xóa ảnh)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const picker = document.querySelector('[data-gallery-picker]');
+    if (!picker) return;
+
+    const grid = picker.querySelector('[data-gallery-grid]');
+    const hiddenInput = picker.querySelector('[data-gallery-hidden]');
+    const fileInput = picker.querySelector('[data-gallery-input]');
+
+    const syncHidden = () => {
+        if (!hiddenInput || !grid) return;
+        const urls = Array.from(grid.querySelectorAll('[data-gallery-item]'))
+            .map((el) => el.getAttribute('data-gallery-item'))
+            .filter(Boolean);
+        hiddenInput.value = urls.join('\n');
+    };
+
+    grid?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-gallery-remove]');
+        if (!btn) return;
+        btn.closest('[data-gallery-item]')?.remove();
+        syncHidden();
+    });
+
+    fileInput?.addEventListener('change', () => {
+        if (!grid) return;
+        grid.querySelectorAll('[data-gallery-preview-new]').forEach((el) => el.remove());
+
+        Array.from(fileInput.files || []).forEach((file) => {
+            if (!file.type.startsWith('image/')) return;
+            const url = URL.createObjectURL(file);
+            const card = document.createElement('div');
+            card.setAttribute('data-gallery-preview-new', '1');
+            card.className = 'relative aspect-square rounded-lg border-2 border-secondary bg-white overflow-hidden';
+            card.innerHTML = `
+                <img src="${url}" alt="" class="w-full h-full object-cover block">
+                <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-secondary text-white text-[10px] font-bold uppercase">Mới</span>
+            `;
+            grid.appendChild(card);
+        });
+    });
+});
+
+
+// ==========================================
+// 10. Tự động định dạng số tiền theo ngôn ngữ (VI: VNĐ, EN: USD, JA: JPY)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const langSelect = document.querySelector('select[name="language_code"]');
+
+    const formatCurrency = (raw, cfg) => {
+        const value = String(raw || '');
+        if (cfg.decimals === 0) {
+            const digits = value.replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+            if (!digits) return '';
+            return digits.replace(/\B(?=(\d{3})+(?!\d))/g, cfg.thousands_sep);
+        }
+
+        const sep = cfg.decimal_sep;
+        const clean = value.replace(new RegExp(`[^\\d${sep === '.' ? '\\.' : sep}]`, 'g'), '');
+        const sepIndex = clean.indexOf(sep);
+        const rawInt = sepIndex >= 0 ? clean.slice(0, sepIndex) : clean;
+        const rawDec = sepIndex >= 0 ? clean.slice(sepIndex + 1).replace(/\D+/g, '').slice(0, cfg.decimals) : null;
+
+        const intDigits = rawInt.replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+        if (!intDigits && rawDec === null) return '';
+
+        const formattedInt = (intDigits || '0').replace(/\B(?=(\d{3})+(?!\d))/g, cfg.thousands_sep);
+        return rawDec !== null ? `${formattedInt}${sep}${rawDec}` : formattedInt;
+    };
+
+    const normalizeForSubmit = (raw, cfg) => {
+        const stripped = String(raw || '').split(cfg.thousands_sep).join('').trim();
+        if (cfg.decimals === 0) {
+            return stripped.replace(/\D+/g, '') || '0';
+        }
+        const normalized = cfg.decimal_sep !== '.' ? stripped.replace(cfg.decimal_sep, '.') : stripped;
+        const parts = normalized.replace(/[^\d.]/g, '').split('.');
+        if (!parts[0] && !parts[1]) return '0';
+        return parts.length > 1 ? `${parts[0] || '0'}.${parts[1].slice(0, cfg.decimals)}` : parts[0];
+    };
+
+    document.querySelectorAll('[data-currency-input]').forEach((input) => {
+        let map = {};
+        try {
+            map = JSON.parse(input.dataset.currencyMap || '{}');
+        } catch {
+            map = {};
+        }
+
+        const getCfg = () => {
+            const lang = (langSelect?.value || input.dataset.currencyLang || 'vi').toLowerCase();
+            return map[lang] || map.vi || { label: 'VNĐ', decimals: 0, decimal_sep: ',', thousands_sep: '.' };
+        };
+
+        const fieldWrap = input.closest('div')?.parentElement;
+        const unitEl = fieldWrap?.querySelector('[data-currency-unit]');
+        const labelEl = fieldWrap?.querySelector('[data-currency-label]');
+
+        const syncCurrencyMeta = () => {
+            const cfg = getCfg();
+            input.inputMode = cfg.decimals > 0 ? 'decimal' : 'numeric';
+            if (unitEl) unitEl.textContent = cfg.label;
+            if (labelEl) labelEl.textContent = cfg.label;
+            if (input.value) {
+                input.value = formatCurrency(input.value, cfg);
+            }
+        };
+
+        syncCurrencyMeta();
+
+        langSelect?.addEventListener('change', () => {
+            const cfg = getCfg();
+            input.dataset.currencyLang = langSelect.value;
+            input.value = formatCurrency(input.value, cfg);
+            syncCurrencyMeta();
+        });
+
+        input.addEventListener('input', () => {
+            const cfg = getCfg();
+            const pos = input.selectionStart || 0;
+            const sep = cfg.decimal_sep;
+            const before = input.value.slice(0, pos);
+            const meaningfulBefore = cfg.decimals > 0
+                ? before.replace(new RegExp(`[^\\d${sep === '.' ? '\\.' : sep}]`, 'g'), '').length
+                : before.replace(/\D+/g, '').length;
+
+            const formatted = formatCurrency(input.value, cfg);
+            input.value = formatted;
+
+            let seen = 0;
+            let cursor = formatted.length;
+            const matcher = cfg.decimals > 0 ? new RegExp(`[\\d${sep === '.' ? '\\.' : sep}]`) : /\d/;
+            for (let i = 0; i < formatted.length; i++) {
+                if (seen === meaningfulBefore) {
+                    cursor = i;
+                    break;
+                }
+                if (matcher.test(formatted[i])) seen++;
+            }
+            input.setSelectionRange(cursor, cursor);
+        });
+
+        input.form?.addEventListener('submit', () => {
+            input.value = normalizeForSubmit(input.value, getCfg());
+        });
+    });
+});
+
+
+// ==========================================
+// 11. Dropdown lọc danh mục có ô tìm kiếm (Searchable Combobox)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const normalize = (str) => String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .trim();
+
+    const boxes = document.querySelectorAll('[data-searchable-select]');
+    if (!boxes.length) return;
+
+    const closeAll = (except = null) => {
+        boxes.forEach((box) => {
+            if (box === except) return;
+            box.querySelector('[data-combobox-panel]')?.classList.add('hidden');
+            box.querySelector('[data-combobox-trigger]')?.setAttribute('aria-expanded', 'false');
+        });
+    };
+
+    boxes.forEach((box) => {
+        const trigger = box.querySelector('[data-combobox-trigger]');
+        const panel = box.querySelector('[data-combobox-panel]');
+        const search = box.querySelector('[data-combobox-search]');
+        const hiddenInput = box.querySelector('[data-combobox-value]');
+        const labelEl = box.querySelector('[data-combobox-label]');
+        const emptyEl = box.querySelector('[data-combobox-empty]');
+        const options = Array.from(box.querySelectorAll('[data-combobox-option]'));
+
+        const filterOptions = () => {
+            const q = normalize(search?.value || '');
+            let visible = 0;
+            options.forEach((opt) => {
+                const match = !q || normalize(opt.dataset.label || opt.textContent).includes(q);
+                opt.hidden = !match;
+                if (match) visible++;
+            });
+            emptyEl?.classList.toggle('hidden', visible > 0);
+        };
+
+        trigger?.addEventListener('click', () => {
+            const isHidden = panel?.classList.contains('hidden');
+            closeAll(box);
+            if (isHidden) {
+                panel?.classList.remove('hidden');
+                trigger.setAttribute('aria-expanded', 'true');
+                if (search) {
+                    search.value = '';
+                    filterOptions();
+                    search.focus();
+                }
+            } else {
+                panel?.classList.add('hidden');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        search?.addEventListener('input', filterOptions);
+
+        options.forEach((opt) => {
+            opt.addEventListener('click', () => {
+                if (hiddenInput) hiddenInput.value = opt.dataset.value || '';
+                if (labelEl) labelEl.textContent = opt.dataset.label || '';
+                panel?.classList.add('hidden');
+                trigger?.setAttribute('aria-expanded', 'false');
+                box.closest('form')?.requestSubmit();
+            });
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-searchable-select]')) {
+            closeAll();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAll();
+    });
+});
+
+
+// ==========================================
+// 12. Hiển thị & tự ẩn Flash Toast (kể cả sau AJAX form redirect)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const stored = sessionStorage.getItem('admin_flash_toast');
+    if (stored) {
+        sessionStorage.removeItem('admin_flash_toast');
+        try {
+            const { text, isError } = JSON.parse(stored);
+            if (text && !document.querySelector('[data-flash-toast]')) {
+                const toast = document.createElement('div');
+                toast.setAttribute('data-flash-toast', '');
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+                toast.className = 'admin-toast' + (isError ? ' is-error' : '');
+                toast.textContent = text;
+                document.body.appendChild(toast);
+            }
+        } catch {
+            // ignore invalid JSON
+        }
+    }
+
+    document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
+        window.setTimeout(() => toast.classList.add('hidden'), 3500);
+    });
 });

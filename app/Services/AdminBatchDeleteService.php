@@ -54,10 +54,30 @@ class AdminBatchDeleteService
             return 0;
         }
 
-        // Xóa luôn toàn bộ sản phẩm (và cả nhóm sản phẩm) nằm trong các danh mục bị xóa
-        $productIds = $this->fetchColumnIds('products', 'id', 'category_id', $allCategoryIds);
-        if ($productIds !== []) {
-            $this->deleteProductGroups($productIds);
+        // Gỡ liên kết các nhóm danh mục bị xóa khỏi product_group_categories;
+        // chỉ xóa nhóm sản phẩm nếu không còn thuộc bất kỳ nhóm danh mục nào khác.
+        $linkedGroupIds = $groupIds !== []
+            ? $this->fetchColumnIds('product_group_categories', 'product_group_id', 'category_group_id', $groupIds)
+            : [];
+
+        if ($linkedGroupIds !== []) {
+            $catGroupPlaceholders = implode(', ', array_fill(0, count($groupIds), '?'));
+            $this->pdo
+                ->prepare("DELETE FROM `product_group_categories` WHERE `category_group_id` IN ({$catGroupPlaceholders})")
+                ->execute(array_values($groupIds));
+
+            $pgPlaceholders = implode(', ', array_fill(0, count($linkedGroupIds), '?'));
+            $stmt = $this->pdo->prepare("SELECT DISTINCT `product_group_id` FROM `product_group_categories` WHERE `product_group_id` IN ({$pgPlaceholders})");
+            $stmt->execute(array_values($linkedGroupIds));
+            $stillLinked = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+            $orphanGroupIds = array_values(array_diff($linkedGroupIds, $stillLinked));
+            if ($orphanGroupIds !== []) {
+                $orphanProductIds = $this->fetchColumnIds('products', 'id', 'group_id', $orphanGroupIds);
+                if ($orphanProductIds !== []) {
+                    $this->deleteProductGroups($orphanProductIds);
+                }
+            }
         }
 
         $deleted = $this->categoryRepository->deleteMany($allCategoryIds);

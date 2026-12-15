@@ -32,6 +32,7 @@ $router->post('/admin/products/update/{id}', [AdminProductController::class, 'up
 $router->post('/admin/products/schema/{id}', [AdminSeoSchemaController::class, 'updateProduct']);
 $router->post('/admin/products/batch-flags', [AdminProductApiController::class, 'batchUpdateFlags']);
 $router->post('/admin/products/group-active', [AdminProductApiController::class, 'toggleGroupActive']);
+$router->post('/admin/products/reorder', [AdminProductApiController::class, 'reorderGroups']);
 $router->post('/admin/products/delete/{id}', [AdminProductController::class, 'delete']);
 
 // News CRUD

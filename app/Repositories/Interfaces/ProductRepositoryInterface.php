@@ -20,6 +20,12 @@ interface ProductRepositoryInterface extends ReadableRepositoryInterface, Slugga
     /** @return Product[] */
     public function findByCategoryId(int $categoryId, ?int $limit = null, ?string $language = null): array;
 
+    /**
+     * @param int[] $categoryIds
+     * @return Product[]
+     */
+    public function findByCategoryIds(array $categoryIds, ?int $limit = null, ?string $language = null): array;
+
     /** @return Product[] */
     public function findExcludingId(?int $id, int $limit, ?string $language = null): array;
 }

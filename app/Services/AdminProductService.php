@@ -59,25 +59,18 @@ class AdminProductService
         $language = $this->languages->forContent($input, $product?->languageCode);
         $groupId = $this->translations->groupForSave(SeoSchemaType::Product, $input, $product, $language);
         $slug = $this->validatedSlug($name, $input['slug'] ?? '', $id, $language);
-        $price = $groupId === null
-            ? InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', Translator::translate('admin.price'))
-            : 0;
-        $category = $input['category_id'] ?? $product?->categoryId ?? '';
-        $categoryId = $category === '' ? null : filter_var($category, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $category = is_int($categoryId) ? $this->categoryRepository->findById($categoryId) : null;
-        if ($categoryId !== null && $category === null) {
-            throw new ValidationException(Translator::translate('validation.category_invalid'), ['category_id' => Translator::translate('validation.choose_product_category')]);
+        if (isset($input['price']) && is_string($input['price'])) {
+            $input['price'] = Currency::parseInput($input['price'], $language);
         }
-        if ($category !== null && $groupId !== null && $category->languageCode !== $language) {
-            $message = Translator::translate('translation.category_language');
-            throw new ValidationException($message, ['category_id' => $message]);
-        }
+        $price = InputValidator::positiveNumber($input + ['price' => $id === null ? 0 : null], 'price', Translator::translate('admin.price'));
+        $categoryIds = $this->resolveCategoryIds($input, $product, $language, $groupId !== null);
+        $categoryId = $categoryIds[0] ?? null;
         $sku = $groupId === null ? ($input['sku'] ?? $product?->group->sku ?? '') : '';
         if (!is_string($sku) || mb_strlen(trim($sku), 'UTF-8') > 100) {
             throw new ValidationException(Translator::translate('validation.sku'), ['sku' => Translator::translate('validation.sku_length')]);
         }
 
-        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $sku, $language, $groupId): void {
+        $this->uploads->withRollback(function () use ($input, $files, $id, $product, $name, $slug, $price, $categoryId, $categoryIds, $sku, $language, $groupId): void {
             $image = $this->uploads->uploadOrKeep($files['image_file'] ?? null, $input['image'] ?? $product?->image ?? '');
             $gallery = array_key_exists('gallery_text', $input)
                 ? preg_split('/\R/', trim((string) $input['gallery_text']))
@@ -110,11 +103,56 @@ class AdminProductService
                 if ($groupId !== null) {
                     $data['group_id'] = $groupId;
                 }
-                $this->seoEditor->createWithDefaults(SeoSchemaType::Product, fn(): int => $this->save($data));
+                $savedId = null;
+                $this->seoEditor->createWithDefaults(SeoSchemaType::Product, function () use ($data, &$savedId): int {
+                    $savedId = $this->save($data);
+                    return $savedId;
+                });
+                if ($savedId !== null) {
+                    $this->productRepository->syncCategories($savedId, $categoryIds);
+                }
             } else {
                 $this->save($data, $id);
+                $this->productRepository->syncCategories($id, $categoryIds);
             }
         });
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return int[]
+     */
+    private function resolveCategoryIds(array $input, ?Product $product, string $language, bool $isTranslation): array
+    {
+        if (array_key_exists('category_ids', $input)) {
+            $rawList = is_array($input['category_ids']) ? $input['category_ids'] : [$input['category_ids']];
+        } elseif (array_key_exists('category_id', $input)) {
+            $rawList = $input['category_id'] === '' || $input['category_id'] === null ? [] : [$input['category_id']];
+        } else {
+            return $product?->categoryIds ?? [];
+        }
+
+        $categoryIds = [];
+        foreach ($rawList as $raw) {
+            if ($raw === '' || $raw === null) {
+                continue;
+            }
+            $catId = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (!is_int($catId)) {
+                throw new ValidationException(Translator::translate('validation.category_invalid'), ['category_id' => Translator::translate('validation.choose_product_category')]);
+            }
+            $category = $this->categoryRepository->findById($catId);
+            if ($category === null) {
+                throw new ValidationException(Translator::translate('validation.category_invalid'), ['category_id' => Translator::translate('validation.choose_product_category')]);
+            }
+            if ($isTranslation && $category->languageCode !== $language) {
+                $message = Translator::translate('translation.category_language');
+                throw new ValidationException($message, ['category_id' => $message]);
+            }
+            $categoryIds[$catId] = $catId;
+        }
+
+        return array_values($categoryIds);
     }
 
     /**
@@ -159,6 +197,24 @@ class AdminProductService
             return false;
         }
         return $this->productRepository->updateGroupActive($groupId, $isActive);
+    }
+
+    /** @param array<int, mixed> $rawOrders */
+    public function reorderGroups(array $rawOrders): int
+    {
+        $orders = [];
+        foreach ($rawOrders as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $groupId = (int) ($row['group_id'] ?? 0);
+            if ($groupId <= 0) {
+                continue;
+            }
+            $orders[$groupId] = max(0, (int) ($row['sort_order'] ?? 0));
+        }
+
+        return $this->productRepository->reorderGroups($orders);
     }
 
     /**

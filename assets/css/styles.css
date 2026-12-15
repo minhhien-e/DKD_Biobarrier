@@ -380,6 +380,49 @@ body {
     font-weight: 600;
 }
 
+.admin-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.55rem 0.25rem 0.35rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-switch.is-on { color: #067647; background: #ecfdf3; border-color: #abefc6; }
+.admin-switch.is-off { color: #475467; background: #f2f4f7; border-color: #d0d5dd; }
+.admin-switch:hover { box-shadow: 0 2px 6px rgb(16 24 40 / 12%); }
+.admin-switch:focus-visible { outline: 3px solid rgb(0 162 158 / 25%); outline-offset: 2px; }
+.admin-switch-track { position: relative; width: 2.15rem; height: 1.2rem; flex: 0 0 auto; border-radius: 999px; background: #98a2b3; transition: background-color 0.18s ease; }
+.admin-switch.is-on .admin-switch-track { background: var(--color-secondary); }
+.admin-switch-thumb { position: absolute; top: 0.15rem; left: 0.15rem; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(16 24 40 / 25%); transition: transform 0.18s ease; }
+.admin-switch.is-on .admin-switch-thumb { transform: translateX(0.95rem); }
+
+.admin-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-white);
+    box-shadow: 0 1px 0 var(--color-border);
+}
+
+.admin-table tbody tr { transition: background-color 0.15s ease; }
+.admin-table tbody tr:hover { background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
+
+@media (max-width: 640px) {
+    .admin-table th,
+    .admin-table td { padding: 0.75rem 0.6rem; }
+    .admin-table .admin-btn-primary,
+    .admin-table .admin-btn-ghost { display: inline-flex; margin-bottom: 0.35rem; }
+}
+
 /* Lightweight user motion */
 .motion-reveal {
     opacity: 1;

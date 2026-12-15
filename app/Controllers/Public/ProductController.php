@@ -37,10 +37,30 @@ class ProductController extends BaseController
     {
         $this->categoryService->loadCategoryContents($category);
 
+        $products = $category->products;
+        $activeCategoryId = null;
+        $requestedCat = filter_var($_GET['cat'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if (is_int($requestedCat) && $category->children !== []) {
+            foreach ($category->children as $child) {
+                if ($child->id === $requestedCat) {
+                    $activeCategoryId = $child->id;
+                    $allowedIds = $child->getSubtreeIds();
+                    $products = array_values(array_filter(
+                        $category->products,
+                        static fn(Product $product): bool => array_intersect($product->categoryIds, $allowedIds) !== []
+                    ));
+                    break;
+                }
+            }
+        }
+
         $this->render('products.php', [
             'heading' => $category->name,
             'subcategories' => $category->children,
-            'products' => $category->products,
+            'parentCategoryUrl' => entity_url($category),
+            'activeCategoryId' => $activeCategoryId,
+            'products' => $products,
             'reviews' => $this->reviewService->getReviews(4),
         ], schemaEntity: $category, schemaType: SeoSchemaType::Category);
     }

@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $skinCare */
+/** @var ContentSection|null $skinCare */
+if (!isset($skinCare) || $skinCare === null || !$skinCare->isVisible) {
+    return;
+}
 ?>
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-14">

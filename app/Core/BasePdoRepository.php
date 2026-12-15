@@ -25,9 +25,14 @@ abstract class BasePdoRepository
         return $this->findRows($where, $params, $limit);
     }
 
+    protected function orderBySql(): string
+    {
+        return "`{$this->table}`.id ASC";
+    }
+
     protected function findRows(string $where, array $params, ?int $limit = null): array
     {
-        $sql = $this->selectSql() . " {$where} ORDER BY `{$this->table}`.id ASC";
+        $sql = $this->selectSql() . " {$where} ORDER BY " . $this->orderBySql();
         $limited = $limit !== null && $limit > 0;
         $statement = $this->pdo->prepare($sql . ($limited ? ' LIMIT :limit' : ''));
         foreach ($params as $key => $value) {
@@ -78,7 +83,7 @@ abstract class BasePdoRepository
             return $this->findAll();
         }
 
-        $sql = $this->selectSql() . ' WHERE ' . implode(' AND ', $where) . " ORDER BY `{$this->table}`.id ASC";
+        $sql = $this->selectSql() . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . $this->orderBySql();
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
 

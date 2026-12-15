@@ -46,4 +46,23 @@ class AdminProductApiController extends AdminBaseController
             'message' => $isActive ? 'Đã bật hiển thị nhóm sản phẩm.' : 'Đã ẩn nhóm sản phẩm khỏi website.',
         ]);
     }
+
+    public function reorderGroups(): void
+    {
+        $this->verifyCsrf();
+        $payload = $this->readJson();
+        $orders = is_array($payload['orders'] ?? null) ? $payload['orders'] : [];
+
+        $updated = $this->productService->reorderGroups($orders);
+        if ($updated === 0) {
+            $this->respondJson(['ok' => false, 'message' => 'Không có dữ liệu vị trí hợp lệ.'], 422);
+            return;
+        }
+
+        $this->respondJson([
+            'ok' => true,
+            'updated' => $updated,
+            'message' => "Đã cập nhật vị trí cho {$updated} sản phẩm.",
+        ]);
+    }
 }

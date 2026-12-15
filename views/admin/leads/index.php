@@ -36,8 +36,16 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
                     </td>
                     <td><?= (int) $lead['id'] ?></td>
                     <td class="whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded text-xs font-semibold <?= $lead['type'] === 'product_consultation' ? 'bg-secondary text-white' : 'bg-primary/20 text-dark' ?>">
-                            <?= $lead['type'] === 'product_consultation' ? $t('admin.lead_consultation') : $t('admin.lead_newsletter') ?>
+                        <?php
+                        $leadType = (string) ($lead['type'] ?? 'newsletter');
+                        $typeLabel = match ($leadType) {
+                            'product_consultation' => $t('admin.lead_consultation'),
+                            'newsletter' => $t('admin.lead_newsletter'),
+                            default => $leadType,
+                        };
+                        ?>
+                        <span class="px-2 py-0.5 rounded text-xs font-semibold <?= $leadType === 'product_consultation' ? 'bg-secondary text-white' : 'bg-primary/20 text-dark' ?>">
+                            <?= e($typeLabel) ?>
                         </span>
                     </td>
                     <td class="whitespace-nowrap">

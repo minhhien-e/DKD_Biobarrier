@@ -57,6 +57,60 @@
     white-space: nowrap;
 }
 
+.admin-combobox {
+    position: relative;
+    flex: 1 1 13rem;
+    min-width: 12rem;
+}
+
+.admin-combobox-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-combobox-panel {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    right: 0;
+    min-width: 15rem;
+    z-index: 40;
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.admin-combobox-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--color-dark);
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.admin-combobox-option:hover {
+    background-color: var(--color-surface);
+}
+
+.admin-combobox-option.is-selected {
+    background-color: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    color: var(--color-secondary);
+    font-weight: 600;
+}
+
 .admin-product-group + .admin-product-group {
     border-top: 1px solid var(--color-border);
 }
@@ -112,6 +166,21 @@
 .admin-table td {
     padding: 0.75rem 1.25rem;
     vertical-align: middle;
+}
+
+.admin-table-compact th,
+.admin-table-compact td {
+    padding: 0.75rem 0.625rem;
+}
+
+.admin-table-compact th:first-child,
+.admin-table-compact td:first-child {
+    padding-left: 1rem;
+}
+
+.admin-table-compact th:last-child,
+.admin-table-compact td:last-child {
+    padding-right: 1rem;
 }
 
 .admin-table tbody tr {
@@ -505,4 +574,126 @@
     .admin-seo-editor {
         grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     }
+}
+
+/* Product list UX: drag handle, compact sort input, horizontal tag toggle chips */
+.admin-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.75rem;
+    color: var(--color-paragraph);
+    font-size: 0.9rem;
+    letter-spacing: -2px;
+    cursor: grab;
+    user-select: none;
+    border-radius: 0.25rem;
+}
+
+.admin-drag-handle:hover {
+    background-color: var(--color-surface);
+    color: var(--color-dark);
+}
+
+.admin-sort-input {
+    width: 3.25rem;
+    padding: 0.25rem 0.35rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.admin-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-admin-input-border);
+    background-color: var(--color-white);
+    color: var(--color-paragraph);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-tag-chip:hover {
+    border-color: var(--color-secondary);
+    color: var(--color-secondary);
+}
+
+.admin-tag-chip.is-checked {
+    background-color: var(--color-secondary);
+    border-color: var(--color-secondary);
+    color: var(--color-white);
+}
+
+.admin-eye-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-admin-input-border);
+    background-color: var(--color-surface);
+    color: var(--color-paragraph);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-eye-btn:hover {
+    border-color: var(--color-secondary);
+    color: var(--color-secondary);
+}
+
+.admin-eye-btn.is-active {
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    border-color: color-mix(in srgb, var(--color-secondary) 35%, transparent);
+    color: var(--color-secondary);
+}
+
+.admin-row-dragging {
+    opacity: 0.45;
+    background-color: var(--color-surface);
+}
+
+.admin-row-dragover {
+    outline: 2px dashed var(--color-secondary);
+    outline-offset: -2px;
+}
+
+/* Floating Toast notification for Admin async actions */
+.admin-toast {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.125rem;
+    border-radius: 0.625rem;
+    background-color: var(--color-dark);
+    color: var(--color-white);
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    border-left: 4px solid var(--color-primary);
+}
+
+.admin-toast.hidden {
+    display: none;
+}
+
+.admin-toast.is-error {
+    background-color: var(--color-admin-danger);
+    border-left-color: var(--color-admin-danger-bg);
+}
+
+.admin-toast.is-loading {
+    background-color: var(--color-secondary);
 }

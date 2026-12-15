@@ -1,5 +1,8 @@
 <?php
-/** @var ContentSection $patents */
+/** @var ContentSection|null $patents */
+if (!isset($patents) || $patents === null || !$patents->isVisible) {
+    return;
+}
 ?>
 <section class="max-w-7xl mx-auto px-4">
     <div class="py-10 lg:py-14">

@@ -1,6 +1,12 @@
 <?php
-/** @var ContentSection $journey */
+/** @var ContentSection|null $journey */
+if (!isset($journey) || $journey === null || !$journey->isVisible) {
+    return;
+}
 $milestones = $journey->getMeta('milestones', []);
+if ($milestones === []) {
+    return;
+}
 $active = $milestones[0];
 ?>
 <section class="bg-brand-gradient text-white py-14 lg:py-20" data-timeline

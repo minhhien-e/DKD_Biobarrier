@@ -96,6 +96,6 @@ class AdminNewsCategoryController extends AdminBaseController
         $this->adminCategoryService->saveForm($_POST, $_FILES, $id, newsCategory: true);
 
         $this->flash('success', $id === null ? Translator::translate('admin_pages.news_category_added') : Translator::translate('admin_pages.news_category_updated'));
-        $this->redirect(self::PATH);
+        $this->redirect($id === null ? self::PATH : self::PATH . '/edit/' . $id);
     }
 }
