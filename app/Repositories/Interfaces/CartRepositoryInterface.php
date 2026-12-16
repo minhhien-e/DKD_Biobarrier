@@ -2,6 +2,8 @@
 
 interface CartRepositoryInterface
 {
+    public function lockCart(string $token): void;
+
     public function getStockQuantity(int $productGroupId, ?int $variantGroupId = null): int;
 
     public function findDefaultVariantGroupId(int $productGroupId): ?int;

@@ -124,17 +124,23 @@ $refTotal = $order->getFormattedReferenceTotal($selectedLang);
                         $toEnum = OrderStatus::fromString((string) $h['to_status']);
                         $fromEnum = !empty($h['from_status']) ? OrderStatus::fromString((string) $h['from_status']) : null;
                         ?>
-                        <li class="text-xs border-l-2 border-secondary pl-3">
+                        <li class="text-xs border-l-2 border-secondary pl-3 normal-case">
                             <div class="flex items-center justify-between gap-2">
                                 <strong class="text-dark">
-                                    <?= $fromEnum !== null ? e($fromEnum->label()) . ' → ' : '' ?><?= e($toEnum->label()) ?>
+                                    <?php if ($fromEnum !== null && $fromEnum === $toEnum): ?>
+                                        Cập nhật thông tin
+                                    <?php elseif ($fromEnum !== null): ?>
+                                        <?= e($fromEnum->label()) ?> → <?= e($toEnum->label()) ?>
+                                    <?php else: ?>
+                                        <?= e($toEnum->label()) ?>
+                                    <?php endif; ?>
                                 </strong>
-                                <span class="text-[11px] text-paragraph"><?= e((string) $h['created_at']) ?></span>
+                                <span class="text-[11px] text-paragraph shrink-0"><?= e((string) $h['created_at']) ?></span>
                             </div>
                             <?php if (!empty($h['note'])): ?>
-                                <p class="m-0 mt-0.5 text-paragraph"><?= e((string) $h['note']) ?></p>
+                                <p class="m-0 mt-1 text-xs leading-relaxed text-paragraph normal-case"><?= e((string) $h['note']) ?></p>
                             <?php endif; ?>
-                            <span class="text-[10px] text-paragraph">Bởi: <?= e((string) $h['changed_by']) ?></span>
+                            <span class="text-[11px] text-paragraph normal-case">Bởi: <?= e((string) $h['changed_by']) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ol>
@@ -199,8 +205,25 @@ $refTotal = $order->getFormattedReferenceTotal($selectedLang);
                 <?php endif; ?>
             </tbody>
             <tfoot>
+                <?php if ($order->shippingFee > 0 || isset($order->voucher['voucher_id'])): ?>
+                    <tr><td colspan="4">Tạm tính / phí vận chuyển</td><td><?= e(CurrencyConverter::formatVnd($order->subtotal)) ?> / <?= e(CurrencyConverter::formatVnd($order->shippingFee)) ?></td></tr>
+                <?php endif; ?>
+                <?php foreach ($order->voucherSnapshots ?: (isset($order->voucher['voucher_id']) ? [$order->voucher] : []) as $v): ?>
+                    <?php
+                        $vId = (int) ($v['voucher_id'] ?? $v['promotion_id'] ?? 0);
+                        $vCode = (string) ($v['voucher_code'] ?? $v['coupon_code'] ?? '');
+                        $vName = (string) ($v['voucher_name'] ?? $v['promotion_name'] ?? '');
+                        $vDiscount = (float) ($v['voucher_discount_amount'] ?? $v['total_discount_vnd'] ?? 0);
+                    ?>
+                    <tr><td colspan="4">Voucher #<?= $vId ?> · <?= e($vCode) ?> · <?= e($vName) ?>
+                        (<?= e($v['voucher_value']) ?> <?= $v['voucher_type'] === 'percent' ? '%' : 'VND' ?>),
+                        đơn tối thiểu <?= e(CurrencyConverter::formatVnd($v['voucher_min_order_amount'])) ?>,
+                        giảm tối đa <?= $v['voucher_max_discount_amount'] === null ? 'không giới hạn' : e(CurrencyConverter::formatVnd($v['voucher_max_discount_amount'])) ?>
+                        <?php if ($v['voucher_shipping_discount_amount'] > 0): ?> · Trong đó giảm phí vận chuyển <?= e(CurrencyConverter::formatVnd($v['voucher_shipping_discount_amount'])) ?><?php endif; ?>
+                    </td><td>−<?= e(CurrencyConverter::formatVnd($vDiscount)) ?></td></tr>
+                <?php endforeach; ?>
                 <tr class="border-t border-border bg-surface/50">
-                    <td colspan="4" class="text-right font-bold text-dark">Tổng gốc (VNĐ)</td>
+                    <td colspan="4" class="text-right font-bold text-dark">Tổng thanh toán (VNĐ)</td>
                     <td class="text-right font-bold text-lg text-secondary whitespace-nowrap">
                         <?= e($order->getFormattedVndTotal()) ?>
                     </td>
@@ -219,3 +242,18 @@ $refTotal = $order->getFormattedReferenceTotal($selectedLang);
         </table>
     </div>
 </div>
+
+<?php if ($payment): ?>
+<section class="card p-4">
+    <h2>Thanh toán COD · <?= e($payment['status']) ?></h2>
+    <p><?= e(CurrencyConverter::formatVnd($payment['amount'])) ?> <?= e($payment['transaction_code'] ?? '') ?></p>
+    <?php $actions = ['pending'=>['failed'=>'Thất bại','expired'=>'Hết hạn'], 'failed'=>['pending'=>'Thử lại','expired'=>'Hết hạn'], 'paid'=>['refunded'=>'Ghi nhận hoàn tiền']][$payment['status']] ?? []; ?>
+    <?php if ($actions): ?>
+    <form method="post" action="<?= e(APP_URL.'/admin/orders/payment/'.$order->id) ?>">
+        <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <label>Mã giao dịch <input name="reference" maxlength="100"></label>
+        <?php foreach ($actions as $value => $label): ?><button name="status" value="<?= e($value) ?>"><?= e($label) ?></button> <?php endforeach; ?>
+    </form>
+    <?php endif; ?>
+</section>
+<?php endif; ?>

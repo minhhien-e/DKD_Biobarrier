@@ -2,6 +2,8 @@
 
 interface OrderRepositoryInterface
 {
+    public function lockOrder(int $id): void;
+
     /**
      * @param array<string, mixed> $orderData
      * @param array<int, array<string, mixed>> $itemRows

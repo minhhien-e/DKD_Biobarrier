@@ -27,6 +27,7 @@ $brandImage = $companyInfo?->image ?? '';
                 <?php foreach ($menuItems as $item): ?>
                     <?php require VIEWS_PATH . '/components/ui/menu_item.php'; ?>
                 <?php endforeach; ?>
+                <li><a href="<?= e(public_url('/voucher')) ?>">Kho voucher</a></li>
             </ul>
         </nav>
 

@@ -70,10 +70,22 @@ class AdminOrderController extends AdminBaseController
             'pageHeading' => 'Chi tiết đơn hàng #' . $order->orderCode,
             'activeMenu' => 'orders',
             'order' => $order,
+            'payment' => $this->orderService->payment((int)$id),
             'selectedLang' => $lang,
             'languages' => $this->languages->all(),
             'returnQuery' => $returnQuery,
         ]);
+    }
+
+    public function payment(string $id): void
+    {
+        $this->verifyCsrf();
+        try {
+            $this->orderService->changePayment((int)$id, (string)($_POST['status'] ?? ''), trim($_POST['reference'] ?? ''));
+        } catch (AppException $e) {
+            $this->flash('error', $e->getMessage());
+        }
+        $this->redirect('/admin/orders/'.(int)$id);
     }
 
     public function updateStatus(string $id): void

@@ -310,6 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (qtyEl2) qtyEl2.textContent = String(totalQty);
             if (subEl) subEl.textContent = String(summary?.formattedSubtotal || '');
             if (totEl) totEl.textContent = String(summary?.formattedSubtotal || '');
+            document.dispatchEvent(new CustomEvent('checkout:items', {detail: items}));
             if (!checkoutList) return;
 
             checkoutList.innerHTML = items.map((item) => {

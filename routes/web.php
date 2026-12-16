@@ -13,6 +13,9 @@ $router->get('/robots.txt', [CrawlController::class, 'robots']);
 $router->post('/dang-ky-nhan-tin', [LeadController::class, 'storeNewsletter']);
 $router->post('/tu-van-san-pham', [LeadController::class, 'storeConsultation']);
 // Thanh toán & Đơn hàng phía User
+$router->get('/voucher', [VoucherController::class, 'index']);
+$router->post('/voucher/luu', [VoucherController::class, 'save']);
+$router->post('/api/promotion/preview', [VoucherController::class, 'preview']);
 $router->get('/thanh-toan', [CheckoutController::class, 'index']);
 $router->post('/thanh-toan/dat-hang', [CheckoutController::class, 'store']);
 $router->get('/don-hang', [OrderController::class, 'index']);

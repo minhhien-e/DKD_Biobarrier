@@ -2,6 +2,13 @@
 
 class OrderRepository implements OrderRepositoryInterface
 {
+    public function lockOrder(int $id): void
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM orders WHERE id=? FOR UPDATE');
+        $stmt->execute([$id]);
+        $stmt->fetchAll();
+    }
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -14,11 +21,24 @@ class OrderRepository implements OrderRepositoryInterface
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO `orders`
-                (`order_code`, `idempotency_key`, `customer_name`, `customer_phone_country`, `customer_phone`, `customer_email`, `shipping_admin_address`, `shipping_address`, `note`, `language_code`, `total_amount`, `status`, `stock_restored`)
+                (`order_code`, `idempotency_key`, `customer_name`, `customer_phone_country`, `customer_phone`, `customer_email`, `shipping_admin_address`, `shipping_address`, `note`, `language_code`, `total_amount`, `status`, `stock_restored`, subtotal, shipping_fee, voucher_snapshots, voucher_id, voucher_code, voucher_name, voucher_type, voucher_value, voucher_discount_amount, voucher_shipping_discount_amount, voucher_discount_target, voucher_min_order_amount, voucher_max_discount_amount)
              VALUES
-                (:order_code, :idempotency_key, :customer_name, :customer_phone_country, :customer_phone, :customer_email, :shipping_admin_address, :shipping_address, :note, :language_code, :total_amount, :status, 0)'
+                (:order_code, :idempotency_key, :customer_name, :customer_phone_country, :customer_phone, :customer_email, :shipping_admin_address, :shipping_address, :note, :language_code, :total_amount, :status, 0, :subtotal, :shipping_fee, :voucher_snapshots, :voucher_id, :voucher_code, :voucher_name, :voucher_type, :voucher_value, :voucher_discount_amount, :voucher_shipping_discount_amount, :voucher_discount_target, :voucher_min_order_amount, :voucher_max_discount_amount)'
         );
         $stmt->execute([
+            ':subtotal' => $orderData['subtotal'] ?? $orderData['total_amount'],
+            ':shipping_fee' => $orderData['shipping_fee'] ?? 0,
+            ':voucher_snapshots' => isset($orderData['voucher_snapshots']) ? json_encode($orderData['voucher_snapshots'], JSON_THROW_ON_ERROR) : null,
+            ':voucher_id' => $orderData['voucher_id'] ?? null,
+            ':voucher_code' => $orderData['voucher_code'] ?? null,
+            ':voucher_name' => $orderData['voucher_name'] ?? null,
+            ':voucher_type' => $orderData['voucher_type'] ?? null,
+            ':voucher_value' => $orderData['voucher_value'] ?? null,
+            ':voucher_shipping_discount_amount' => $orderData['voucher_shipping_discount_amount'] ?? 0,
+            ':voucher_discount_target' => $orderData['voucher_discount_target'] ?? null,
+            ':voucher_discount_amount' => $orderData['voucher_discount_amount'] ?? 0,
+            ':voucher_min_order_amount' => $orderData['voucher_min_order_amount'] ?? null,
+            ':voucher_max_discount_amount' => $orderData['voucher_max_discount_amount'] ?? null,
             ':order_code' => (string) $orderData['order_code'],
             ':idempotency_key' => $orderData['idempotency_key'] ?? null,
             ':customer_name' => (string) $orderData['customer_name'],
@@ -40,9 +60,9 @@ class OrderRepository implements OrderRepositoryInterface
         if ($itemRows !== []) {
             $itemStmt = $this->pdo->prepare(
                 'INSERT INTO `order_items`
-                    (`order_id`, `line_number`, `product_group_id`, `variant_group_id`, `language_code`, `product_name`, `product_sku`, `product_image`, `variant_attributes`, `translations`, `unit_price`, `discount_percent`, `final_unit_price`, `currency_code`, `quantity`, `line_total`)
+                    (`order_id`, `line_number`, `product_group_id`, `variant_group_id`, `language_code`, `product_name`, `product_sku`, `product_image`, `variant_attributes`, `translations`, `unit_price`, `discount_percent`, `final_unit_price`, `currency_code`, `quantity`, `line_total`, `voucher_discount_amount`)
                  VALUES
-                    (:order_id, :line_number, :product_group_id, :variant_group_id, :language_code, :product_name, :product_sku, :product_image, :variant_attributes, :translations, :unit_price, :discount_percent, :final_unit_price, \'VND\', :quantity, :line_total)'
+                    (:order_id, :line_number, :product_group_id, :variant_group_id, :language_code, :product_name, :product_sku, :product_image, :variant_attributes, :translations, :unit_price, :discount_percent, :final_unit_price, \'VND\', :quantity, :line_total, :voucher_discount_amount)'
             );
 
             foreach ($itemRows as $row) {
@@ -61,6 +81,7 @@ class OrderRepository implements OrderRepositoryInterface
                     ':discount_percent' => min(100, max(0, (int) ($row['discount_percent'] ?? 0))),
                     ':final_unit_price' => round((float) $row['final_unit_price']),
                     ':quantity' => max(1, (int) $row['quantity']),
+                    ':voucher_discount_amount' => $row['voucher_discount_amount'] ?? 0,
                     ':line_total' => round((float) $row['line_total']),
                 ]);
             }
@@ -392,6 +413,10 @@ class OrderRepository implements OrderRepositoryInterface
             stockRestored: (int) ($row['stock_restored'] ?? 0) === 1,
             createdAt: (string) ($row['created_at'] ?? ''),
             items: $items,
+            subtotal: (float)($row['subtotal'] ?? $row['total_amount']),
+            shippingFee: (float)($row['shipping_fee'] ?? 0),
+            voucherSnapshots: json_decode($row['voucher_snapshots'] ?? 'null', true, flags: JSON_THROW_ON_ERROR) ?? [],
+            voucher: array_intersect_key($row, array_flip(['voucher_id', 'voucher_code', 'voucher_discount_target', 'voucher_shipping_discount_amount', 'voucher_name', 'voucher_type', 'voucher_value', 'voucher_discount_amount', 'voucher_min_order_amount', 'voucher_max_discount_amount'])),
             statusHistories: $histories
         );
     }
@@ -417,6 +442,7 @@ class OrderRepository implements OrderRepositoryInterface
             discountPercent: (int) ($row['discount_percent'] ?? 0),
             finalUnitPrice: (float) $row['final_unit_price'],
             quantity: (int) $row['quantity'],
+            voucherDiscountAmount: isset($row['voucher_discount_amount']) ? (float)$row['voucher_discount_amount'] : null,
             lineTotal: (float) $row['line_total']
         );
     }

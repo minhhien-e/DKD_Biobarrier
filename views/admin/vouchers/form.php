@@ -1,0 +1,269 @@
+<?php
+$promo = $promotion ?? [];
+$cp = $coupon ?? [];
+$v = $voucher ?? [];
+$vConfig = $v['config_decoded'] ?? [];
+$selectedType = (string) ($v['type'] ?? array_key_first($voucherTypes ?? ['percentage' => []]));
+
+// Extract saved conditions for form prefill
+$condByType = [];
+foreach (($conditions ?? []) as $c) {
+    $condByType[$c['type']] = $c['config_decoded'] ?? [];
+}
+$minOrderAmount = (int) ($condByType['min_order_amount']['min_amount'] ?? 0);
+$minQuantity = (int) ($condByType['quantity']['min_quantity'] ?? 0);
+$customerLimit = (int) ($condByType['usage_limit']['max_per_customer'] ?? 0);
+$selectedCategories = array_map('intval', (array) ($condByType['category']['category_group_ids'] ?? ($vConfig['category_group_ids'] ?? [])));
+$selectedProducts = array_map('intval', (array) ($condByType['product']['product_group_ids'] ?? ($vConfig['product_group_ids'] ?? [])));
+$scopeTabs = ['category' => 'Danh mục', 'product_group' => 'Sản phẩm'];
+$selectedScopes = ['category' => $selectedCategories, 'product_group' => $selectedProducts];
+?>
+<div class="mb-4">
+    <a href="<?= e(APP_URL . '/admin/vouchers') ?>" class="admin-btn-ghost text-xs px-3 py-1.5 no-underline">← Quay lại danh sách</a>
+</div>
+
+<div class="admin-card p-6 max-w-3xl">
+    <form method="POST" action="<?= e(APP_URL . '/admin/vouchers') ?>" class="flex flex-col gap-5">
+        <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+        <input type="hidden" name="id" value="<?= (int) ($promo['id'] ?? 0) ?>">
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="admin-label" for="promo-code">Mã Coupon *</label>
+                <input id="promo-code" required name="code" value="<?= e($cp['code'] ?? '') ?>"
+                    placeholder="VD: SALE20" class="admin-input uppercase font-mono">
+            </div>
+            <div>
+                <label class="admin-label" for="promo-name">Tên chương trình *</label>
+                <input id="promo-name" required name="name" value="<?= e($promo['name'] ?? '') ?>"
+                    placeholder="VD: Giảm 20% đơn từ 500k" class="admin-input">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="admin-label" for="promo-type">Loại Voucher *</label>
+                <select id="promo-type" name="voucher_type" class="admin-input">
+                    <?php foreach (($voucherTypes ?? []) as $typeKey => $spec): ?>
+                        <option value="<?= e($typeKey) ?>" <?= $selectedType === $typeKey ? 'selected' : '' ?>>
+                            <?= e($spec['label'] ?? $typeKey) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="admin-label" for="promo-status">Trạng thái</label>
+                <select id="promo-status" name="status" class="admin-input">
+                    <?php foreach (['active' => 'Hoạt động', 'draft' => 'Nháp', 'paused' => 'Tạm dừng', 'expired' => 'Hết hạn'] as $stKey => $stLabel): ?>
+                        <option value="<?= e($stKey) ?>" <?= ($promo['status'] ?? 'active') === $stKey ? 'selected' : '' ?>><?= e($stLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <!-- Dynamic Voucher Strategy Config Fields (driven by config/promotion_types.php) -->
+        <div class="rounded-xl border border-border bg-bg-soft/40 p-4 flex flex-col gap-3">
+            <?php foreach (($voucherTypes ?? []) as $typeKey => $spec): ?>
+                <?php $isCurrent = $selectedType === $typeKey; ?>
+                <div data-voucher-fields="<?= e($typeKey) ?>" data-supports-max="<?= !empty($spec['supports_max_discount']) ? '1' : '0' ?>"
+                    class="flex flex-col gap-3 <?= $isCurrent ? '' : 'hidden' ?>">
+                    <?php if (!empty($spec['description'])): ?>
+                        <p class="m-0 text-xs text-paragraph"><?= e($spec['description']) ?></p>
+                    <?php endif; ?>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <?php foreach (($spec['fields'] ?? []) as $field): ?>
+                            <?php
+                                $fName = (string) $field['name'];
+                                $fVal = $isCurrent && array_key_exists($fName, $vConfig) ? $vConfig[$fName] : ($field['default'] ?? '');
+                                $inputId = 'vc-' . $typeKey . '-' . $fName;
+                            ?>
+                            <div>
+                                <label class="admin-label" for="<?= e($inputId) ?>"><?= e($field['label']) ?></label>
+                                <?php if (($field['input_type'] ?? 'number') === 'select'): ?>
+                                    <select id="<?= e($inputId) ?>" name="voucher_config[<?= e($typeKey) ?>][<?= e($fName) ?>]" class="admin-input" <?= $isCurrent ? '' : 'disabled' ?>>
+                                        <?php foreach (($field['options'] ?? []) as $optVal => $optLabel): ?>
+                                            <option value="<?= e($optVal) ?>" <?= (string) $fVal === (string) $optVal ? 'selected' : '' ?>><?= e($optLabel) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php elseif (($field['input_type'] ?? '') === 'product_select'): ?>
+                                    <select id="<?= e($inputId) ?>" name="voucher_config[<?= e($typeKey) ?>][<?= e($fName) ?>]" class="admin-input" <?= $isCurrent ? '' : 'disabled' ?>>
+                                        <option value="0"><?= e($field['placeholder'] ?? 'Tự động chọn sản phẩm giá thấp nhất') ?></option>
+                                        <?php foreach (($scopeOptions['product_group'] ?? []) as $pgId => $pgLabel): ?>
+                                            <option value="<?= (int) $pgId ?>" <?= (int) $fVal === (int) $pgId ? 'selected' : '' ?>><?= e($pgLabel) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php else: ?>
+                                    <input
+                                        id="<?= e($inputId) ?>"
+                                        type="<?= e($field['input_type'] ?? 'number') ?>"
+                                        name="voucher_config[<?= e($typeKey) ?>][<?= e($fName) ?>]"
+                                        value="<?= e((string) $fVal) ?>"
+                                        <?php if (isset($field['min'])): ?>min="<?= e((string) $field['min']) ?>"<?php endif; ?>
+                                        <?php if (isset($field['max'])): ?>max="<?= e((string) $field['max']) ?>"<?php endif; ?>
+                                        <?php if (isset($field['step'])): ?>step="<?= e((string) $field['step']) ?>"<?php endif; ?>
+                                        <?php if (!empty($field['placeholder'])): ?>placeholder="<?= e($field['placeholder']) ?>"<?php endif; ?>
+                                        <?php if (!empty($field['required'])): ?>required<?php endif; ?>
+                                        <?= $isCurrent ? '' : 'disabled' ?>
+                                        class="admin-input"
+                                    >
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <div id="promo-max-discount-wrap" class="max-w-xs">
+                <label class="admin-label" for="promo-max-discount">Giảm tối đa (VNĐ)</label>
+                <input id="promo-max-discount" type="number" min="0" step="1" name="max_discount_amount"
+                    value="<?= e((string) ($v['max_discount_amount'] ?? '')) ?>" placeholder="Không giới hạn" class="admin-input">
+            </div>
+        </div>
+
+        <!-- Conditions -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="admin-label" for="promo-min-order">Đơn tối thiểu (VNĐ)</label>
+                <input id="promo-min-order" type="number" min="0" step="1" name="min_order_amount"
+                    value="<?= $minOrderAmount > 0 ? $minOrderAmount : '' ?>" placeholder="0" class="admin-input">
+            </div>
+            <div>
+                <label class="admin-label" for="promo-min-qty">Số lượng SP tối thiểu</label>
+                <input id="promo-min-qty" type="number" min="0" step="1" name="min_quantity"
+                    value="<?= $minQuantity > 0 ? $minQuantity : '' ?>" placeholder="Không yêu cầu" class="admin-input">
+            </div>
+            <div>
+                <label class="admin-label" for="promo-operator">Kết hợp điều kiện</label>
+                <select id="promo-operator" name="condition_operator" class="admin-input">
+                    <option value="AND" <?= ($promo['condition_operator'] ?? 'AND') !== 'OR' ? 'selected' : '' ?>>Tất cả (AND)</option>
+                    <option value="OR" <?= ($promo['condition_operator'] ?? '') === 'OR' ? 'selected' : '' ?>>Bất kỳ (OR)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="admin-label" for="promo-max-uses">Tổng số lượt</label>
+                <input id="promo-max-uses" type="number" min="1" step="1" name="max_uses"
+                    value="<?= e((string) ($cp['max_uses'] ?? '')) ?>" placeholder="Không giới hạn" class="admin-input">
+            </div>
+            <div>
+                <label class="admin-label" for="promo-cust-limit">Lượt mỗi khách</label>
+                <input id="promo-cust-limit" type="number" min="0" step="1" name="customer_limit"
+                    value="<?= $customerLimit > 0 ? $customerLimit : '' ?>" placeholder="Không giới hạn" class="admin-input">
+            </div>
+        </div>
+
+        <!-- Scopes (Category / Product Group) -->
+        <div class="rounded-xl border border-border bg-bg-soft/40 p-4 flex flex-col gap-3" id="voucher-targets">
+            <div class="flex flex-col gap-0.5">
+                <span class="admin-label mb-0">Phạm vi áp dụng (để trống = toàn bộ sản phẩm)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border pb-2" role="tablist">
+                <?php $firstTab = true; foreach ($scopeTabs as $key => $title): ?>
+                    <?php $cnt = count($selectedScopes[$key] ?? []); ?>
+                    <button type="button" role="tab" data-scope-tab="<?= e($key) ?>"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border <?= $firstTab ? 'bg-secondary text-white border-secondary' : 'bg-white text-dark border-border hover:border-secondary/50' ?>">
+                        <span><?= e($title) ?></span>
+                        <span data-scope-count="<?= e($key) ?>" class="px-1.5 py-0.5 rounded-full text-[11px] leading-none <?= $firstTab ? 'bg-white/20 text-white' : 'bg-bg-soft text-secondary' ?> <?= $cnt === 0 ? 'hidden' : '' ?>"><?= $cnt ?></span>
+                    </button>
+                <?php $firstTab = false; endforeach; ?>
+            </div>
+            <?php $firstPanel = true; foreach ($scopeTabs as $key => $title): ?>
+                <div data-scope-panel="<?= e($key) ?>" class="flex flex-col gap-2 <?= $firstPanel ? '' : 'hidden' ?>">
+                    <div class="flex items-center gap-2">
+                        <input type="search" class="admin-input flex-1" data-target-search="<?= e($key) ?>" placeholder="Tìm <?= e(mb_strtolower($title)) ?>...">
+                        <button type="button" data-scope-clear="<?= e($key) ?>" class="admin-btn-ghost text-xs px-3 py-2 shrink-0">Bỏ chọn</button>
+                    </div>
+                    <div class="max-h-52 overflow-y-auto rounded-lg border border-border bg-white divide-y divide-border/60" data-scope-list="<?= e($key) ?>">
+                        <?php foreach (($scopeOptions[$key] ?? []) as $targetId => $label): ?>
+                            <?php $checked = in_array((int) $targetId, $selectedScopes[$key] ?? [], true); ?>
+                            <label class="flex items-center gap-2.5 px-3.5 py-2 text-sm text-dark hover:bg-bg-soft/60 cursor-pointer <?= $checked ? 'bg-bg-soft/40' : '' ?>" data-scope-item>
+                                <input type="checkbox" name="scopes[<?= e($key) ?>][]" value="<?= (int) $targetId ?>" <?= $checked ? 'checked' : '' ?> class="w-4 h-4 accent-secondary shrink-0" data-scope-checkbox="<?= e($key) ?>">
+                                <span class="truncate"><?= e($label) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php $firstPanel = false; endforeach; ?>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="admin-label" for="promo-start">Thời gian bắt đầu</label>
+                <input id="promo-start" type="datetime-local" name="starts_at"
+                    value="<?= e(str_replace(' ', 'T', substr((string) ($promo['starts_at'] ?? ''), 0, 16))) ?>" class="admin-input">
+            </div>
+            <div>
+                <label class="admin-label" for="promo-end">Thời gian kết thúc</label>
+                <input id="promo-end" type="datetime-local" name="ends_at"
+                    value="<?= e(str_replace(' ', 'T', substr((string) ($promo['ends_at'] ?? ''), 0, 16))) ?>" class="admin-input">
+            </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark cursor-pointer">
+            <input type="checkbox" name="is_public" <?= ($promo['is_public'] ?? true) ? 'checked' : '' ?> class="w-4 h-4 accent-secondary">
+            Hiển thị công khai trên trang Kho khuyến mãi
+        </label>
+
+        <div class="pt-3 border-t border-border flex items-center gap-3">
+            <button type="submit" class="admin-btn-primary px-6 py-2.5">Lưu Khuyến mãi</button>
+            <a href="<?= e(APP_URL . '/admin/vouchers') ?>" class="admin-btn-ghost px-5 py-2.5 no-underline">Hủy</a>
+        </div>
+    </form>
+</div>
+
+<script>
+(() => {
+    const typeSelect = document.getElementById('promo-type');
+    const blocks = document.querySelectorAll('[data-voucher-fields]');
+    const maxWrap = document.getElementById('promo-max-discount-wrap');
+    const syncType = () => {
+        const current = typeSelect.value;
+        blocks.forEach((block) => {
+            const active = block.dataset.voucherFields === current;
+            block.classList.toggle('hidden', !active);
+            block.querySelectorAll('input, select').forEach((el) => { el.disabled = !active; });
+            if (active && maxWrap) {
+                maxWrap.classList.toggle('hidden', block.dataset.supportsMax !== '1');
+            }
+        });
+    };
+    typeSelect?.addEventListener('change', syncType);
+    syncType();
+
+    const targets = document.getElementById('voucher-targets');
+    const tabs = targets.querySelectorAll('[data-scope-tab]');
+    const panels = targets.querySelectorAll('[data-scope-panel]');
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+        const key = tab.dataset.scopeTab;
+        tabs.forEach((t) => {
+            const active = t.dataset.scopeTab === key;
+            t.classList.toggle('bg-secondary', active);
+            t.classList.toggle('text-white', active);
+            t.classList.toggle('border-secondary', active);
+            t.classList.toggle('bg-white', !active);
+            t.classList.toggle('text-dark', !active);
+            t.classList.toggle('border-border', !active);
+        });
+        panels.forEach((p) => p.classList.toggle('hidden', p.dataset.scopePanel !== key));
+    }));
+    const updateCount = (key) => {
+        const cnt = targets.querySelectorAll(`[data-scope-checkbox="${key}"]:checked`).length;
+        const badge = targets.querySelector(`[data-scope-count="${key}"]`);
+        if (badge) { badge.textContent = String(cnt); badge.classList.toggle('hidden', cnt === 0); }
+    };
+    targets.querySelectorAll('[data-scope-checkbox]').forEach((cb) => cb.addEventListener('change', () => updateCount(cb.dataset.scopeCheckbox)));
+    targets.querySelectorAll('[data-scope-clear]').forEach((btn) => btn.addEventListener('click', () => {
+        const key = btn.dataset.scopeClear;
+        targets.querySelectorAll(`[data-scope-checkbox="${key}"]:checked`).forEach((cb) => { cb.checked = false; });
+        updateCount(key);
+    }));
+    targets.querySelectorAll('[data-target-search]').forEach((search) => search.addEventListener('input', () => {
+        const q = search.value.toLocaleLowerCase().trim();
+        targets.querySelectorAll(`[data-scope-list="${search.dataset.targetSearch}"] [data-scope-item]`).forEach((row) => {
+            row.classList.toggle('hidden', !row.textContent.toLocaleLowerCase().includes(q));
+        });
+    }));
+})();
+</script>

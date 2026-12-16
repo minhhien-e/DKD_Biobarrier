@@ -96,6 +96,20 @@ $dialCodes = [
             </div>
 
             <div class="pt-4 border-t border-border flex flex-col gap-1">
+                <?php foreach ($completedOrder->voucherSnapshots as $snapshot): ?>
+                    <?php
+                        $snapCode = (string) ($snapshot['voucher_code'] ?? $snapshot['coupon_code'] ?? '');
+                        $snapDiscount = (float) ($snapshot['voucher_discount_amount'] ?? $snapshot['total_discount_vnd'] ?? 0);
+                    ?>
+                    <p class="text-sm text-paragraph">Voucher <?= e($snapCode) ?> · −<?= e(CurrencyConverter::formatVnd($snapDiscount)) ?></p>
+                <?php endforeach; ?>
+                <?php if ($completedOrder->shippingFee > 0): ?>
+                    <p class="text-sm text-paragraph">Phí vận chuyển: <?= e(CurrencyConverter::formatVnd($completedOrder->shippingFee)) ?>
+                        <?php if (!empty($completedOrder->voucher['voucher_shipping_discount_amount'])): ?>
+                            · Giảm phí vận chuyển: −<?= e(CurrencyConverter::formatVnd($completedOrder->voucher['voucher_shipping_discount_amount'])) ?>
+                        <?php endif; ?>
+                    </p>
+                <?php endif; ?>
                 <div class="flex items-center justify-between">
                     <span class="text-base font-semibold text-dark">Tổng thanh toán (VNĐ)</span>
                     <strong class="text-xl font-bold text-secondary"><?= e($completedOrder->getFormattedVndTotal()) ?></strong>
@@ -193,6 +207,10 @@ $dialCodes = [
                 </div>
 
                 <div>
+                    <?php require VIEWS_PATH.'/components/ui/voucher_picker.php'; ?>
+                </div>
+
+                <div>
                     <label for="checkout-note" class="block text-sm font-semibold text-dark mb-1.5">Ghi chú đơn hàng</label>
                     <textarea id="checkout-note" name="note" rows="2"
                         placeholder="Ghi chú thêm về thời gian giao hàng, hướng dẫn..."
@@ -276,13 +294,15 @@ $dialCodes = [
                         <span>Tạm tính (<span data-checkout-total-qty-2><?= $totalQuantity ?></span> sản phẩm)</span>
                         <span data-checkout-subtotal><?= e(Currency::format($subtotal, $lang)) ?></span>
                     </div>
+                    <div class="flex justify-between text-sm"><span>Phí vận chuyển</span><span><?= e(CurrencyConverter::formatFromVnd(SHIPPING_FEE_VND, $lang)) ?></span></div>
+                    <div data-voucher-summary hidden aria-live="polite"></div>
                     <div class="flex items-center justify-between pt-2 border-t border-border">
-                        <span class="text-base font-bold text-dark">Tổng cộng</span>
-                        <strong data-checkout-total class="text-xl font-bold text-secondary"><?= e(CurrencyConverter::formatFromVnd($subtotal, $lang)) ?></strong>
+                        <span class="text-base font-bold text-dark">Tổng dự kiến</span>
+                        <strong data-checkout-total class="text-xl font-bold text-secondary"><?= e(CurrencyConverter::formatFromVnd($subtotal + SHIPPING_FEE_VND, $lang)) ?></strong>
                     </div>
                     <?php if (!CurrencyConverter::isBaseLanguage($lang)): ?>
                         <p class="m-0 text-[11px] text-paragraph text-right">
-                            Giá quy đổi chỉ mang tính tham khảo · Giá gốc đối soát: <strong><?= e(CurrencyConverter::formatVnd($subtotal)) ?></strong>
+                            Giá quy đổi chỉ mang tính tham khảo · Tạm tính tiền hàng: <strong><?= e(CurrencyConverter::formatVnd($subtotal)) ?></strong>
                         </p>
                     <?php endif; ?>
                 </div>

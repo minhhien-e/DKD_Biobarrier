@@ -28,7 +28,11 @@ class Order extends BaseEntity
         public bool $stockRestored = false,
         public string $createdAt = '',
         array $items = [],
-        array $statusHistories = []
+        array $statusHistories = [],
+        public float $subtotal = 0,
+        public float $shippingFee = 0,
+        public array $voucher = [],
+        public array $voucherSnapshots = []
     ) {
         parent::__construct($id);
         $this->items = $items;
@@ -66,7 +70,7 @@ class Order extends BaseEntity
 
     public function getTotalAmount(): float
     {
-        if ($this->totalAmount > 0) {
+        if ($this->totalAmount > 0 || isset($this->voucher['voucher_id'])) {
             return $this->totalAmount;
         }
         $total = 0.0;

@@ -7,7 +7,11 @@ class OrderService implements OrderServiceInterface
         private OrderRepositoryInterface $orderRepository,
         private CartRepositoryInterface $cartRepository,
         private ProductRepositoryInterface $productRepository,
-        private ProductVariantRepositoryInterface $variantRepository
+        private ProductVariantRepositoryInterface $variantRepository,
+        private PromotionEngine $promotionEngine,
+        private PromotionRedemptionService $promotionRedemption,
+        private PromotionRepositoryInterface $promotionRepository,
+        private PaymentRepository $payments
     ) {
     }
 
@@ -33,18 +37,7 @@ class OrderService implements OrderServiceInterface
 
         $this->validateCustomerInput($customerInput);
 
-        $cartItems = $this->cartRepository->findByCartToken($token, $checkoutLanguage);
-        if ($cartItems === []) {
-            throw new ValidationException('Giỏ hàng đang trống.');
-        }
-
-        $lines = array_map(static fn(CartItem $ci): array => [
-            'product_group_id' => $ci->productGroupId,
-            'variant_group_id' => $ci->variantGroupId,
-            'quantity' => max(1, $ci->quantity),
-        ], $cartItems);
-
-        return $this->persistOrder($lines, $customerInput, $checkoutLanguage, $key, clearCartToken: $token);
+        return $this->persistOrder([], $customerInput, $checkoutLanguage, $key, clearCartToken: $token, walletToken: $token);
     }
 
     /** @param array<string, mixed> $customerInput */
@@ -54,7 +47,8 @@ class OrderService implements OrderServiceInterface
         int $quantity,
         array $customerInput,
         string $checkoutLanguage = RequestLanguage::DEFAULT,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        string $walletToken = ''
     ): Order {
         $key = $this->normalizeIdempotencyKey($idempotencyKey ?? ($customerInput['idempotency_key'] ?? null));
         if ($key !== null) {
@@ -78,7 +72,7 @@ class OrderService implements OrderServiceInterface
             'product_group_id' => $productGroupId,
             'variant_group_id' => $resolvedVgId,
             'quantity' => max(1, $quantity),
-        ]], $customerInput, $checkoutLanguage, $key, clearCartToken: null);
+        ]], $customerInput, $checkoutLanguage, $key, clearCartToken: null, walletToken: $walletToken);
     }
 
     public function getOrder(int $id): Order
@@ -135,6 +129,7 @@ class OrderService implements OrderServiceInterface
         }
 
         PdoTransaction::run($this->pdo, function () use ($id, $target, $note, $changedBy): void {
+            $this->orderRepository->lockOrder($id);
             $order = $this->orderRepository->findById($id);
             if ($order === null) {
                 throw new NotFoundException('Order', $id);
@@ -151,6 +146,20 @@ class OrderService implements OrderServiceInterface
             }
 
             $this->orderRepository->updateStatus($id, $target);
+
+            $payment = $this->payments->find($id);
+            if ($target === OrderStatus::Completed) {
+                if ($payment && $payment['status'] === 'failed') {
+                    throw new ValidationException('Cần thử lại thanh toán trước khi hoàn tất đơn.');
+                }
+                $this->payments->change($id, 'paid');
+                $this->promotionRedemption->commit($id);
+            } elseif ($target === OrderStatus::Cancelled) {
+                if ($payment && $payment['status'] !== 'expired') {
+                    $this->payments->change($id, 'cancelled');
+                }
+                $this->promotionRedemption->release($id);
+            }
 
             // Hủy đơn: hoàn tồn kho đúng 1 lần duy nhất
             if ($target === OrderStatus::Cancelled && $this->orderRepository->markStockRestored($id)) {
@@ -171,6 +180,36 @@ class OrderService implements OrderServiceInterface
         return $this->getOrder($id);
     }
 
+    public function payment(int $id): ?array
+    {
+        return $this->payments->find($id);
+    }
+
+    public function changePayment(int $id, string $next, ?string $reference): void
+    {
+        PdoTransaction::run($this->pdo, function () use ($id, $next, $reference): void {
+            $this->orderRepository->lockOrder($id);
+            $payment = $this->payments->find($id) ?? throw new NotFoundException('Payment', $id);
+            $current = $payment['status'];
+            if ($current === $next) {
+                return;
+            }
+            $allowed = match ($current) {
+                'pending' => ['failed','expired'],
+                'failed' => ['pending','expired'],
+                'paid' => ['refunded'],
+                default => [],
+            };
+            if (!in_array($next, $allowed, true) || strlen($reference ?? '') > 100) {
+                throw new ValidationException('Thay đổi thanh toán không hợp lệ.');
+            }
+            $this->payments->change($id, $next, $reference ?: null);
+            if ($next === 'expired') {
+                $this->transitionStatus($id, OrderStatus::Cancelled->value, 'Hết hạn thanh toán.');
+            }
+        });
+    }
+
     public function updateShippingAddress(int $id, string $adminAddress, string $detailAddress, string $changedBy = 'customer'): Order
     {
         $admin = trim($adminAddress);
@@ -180,6 +219,7 @@ class OrderService implements OrderServiceInterface
         }
 
         PdoTransaction::run($this->pdo, function () use ($id, $admin, $detail, $changedBy): void {
+            $this->orderRepository->lockOrder($id);
             $order = $this->orderRepository->findById($id);
             if ($order === null) {
                 throw new NotFoundException('Order', $id);
@@ -189,12 +229,19 @@ class OrderService implements OrderServiceInterface
                 throw new ValidationException('Không thể đổi địa chỉ khi đơn hàng đang giao, đã hoàn thành hoặc đã hủy.');
             }
 
+            $oldFullAddress = $order->getFullAddress();
+            $newAdminParts = array_reverse(array_values(array_filter(
+                array_map('trim', explode(',', $admin)),
+                static fn(string $v): bool => $v !== ''
+            )));
+            $newFullAddress = implode(', ', array_filter([$detail, ...$newAdminParts], static fn(string $v): bool => $v !== ''));
+
             $this->orderRepository->updateShippingAddress($id, $admin, $detail);
             $this->orderRepository->addStatusHistory(
                 $id,
                 $order->status->value,
                 $order->status->value,
-                "Cập nhật địa chỉ: {$detail}, {$admin}",
+                "Đổi địa chỉ: \"{$oldFullAddress}\" → \"{$newFullAddress}\"",
                 $changedBy
             );
         });
@@ -211,9 +258,26 @@ class OrderService implements OrderServiceInterface
         array $customerInput,
         string $checkoutLanguage,
         ?string $idempotencyKey,
-        ?string $clearCartToken
+        ?string $clearCartToken,
+        string $walletToken
     ): Order {
-        $orderId = PdoTransaction::run($this->pdo, function () use ($lines, $customerInput, $checkoutLanguage, $idempotencyKey, $clearCartToken): int {
+        $orderId = PdoTransaction::run($this->pdo, function () use ($lines, $customerInput, $checkoutLanguage, $idempotencyKey, $clearCartToken, $walletToken): int {
+            if ($clearCartToken !== null) {
+                $this->cartRepository->lockCart($clearCartToken);
+                if ($idempotencyKey !== null && ($existing = $this->orderRepository->findByIdempotencyKey($idempotencyKey))) {
+                    return $existing->id;
+                }
+                $cartItems = $this->cartRepository->findByCartToken($clearCartToken, $checkoutLanguage);
+                if ($cartItems === []) {
+                    throw new ValidationException('Giỏ hàng đang trống.');
+                }
+
+                $lines = array_map(static fn(CartItem $ci): array => [
+                    'product_group_id' => $ci->productGroupId,
+                    'variant_group_id' => $ci->variantGroupId,
+                    'quantity' => max(1, $ci->quantity),
+                ], $cartItems);
+            }
             $totalAmountVnd = 0.0;
             $orderItemRows = [];
 
@@ -228,11 +292,14 @@ class OrderService implements OrderServiceInterface
                     throw new ValidationException('Sản phẩm không tồn tại hoặc đã bị xóa.');
                 }
 
+                $checkoutProduct = null;
                 $defaultProduct = null;
                 foreach ($productTranslations as $p) {
+                    if ($p->languageCode === $checkoutLanguage) {
+                        $checkoutProduct = $p;
+                    }
                     if ($p->languageCode === RequestLanguage::DEFAULT) {
                         $defaultProduct = $p;
-                        break;
                     }
                 }
                 $defaultProduct ??= $productTranslations[0];
@@ -281,6 +348,7 @@ class OrderService implements OrderServiceInterface
                 $defaultVariant = $variantsByLang[RequestLanguage::DEFAULT] ?? (reset($variantsByLang) ?: null);
                 $orderItemRows[] = [
                     'line_number' => $lineNumber,
+                    'product_id' => (int)($checkoutProduct ?? $defaultProduct)->id,
                     'product_group_id' => $pgId,
                     'variant_group_id' => $vgId,
                     'product_name' => $defaultProduct->name,
@@ -303,8 +371,77 @@ class OrderService implements OrderServiceInterface
             };
             $phoneCountry = trim((string) ($customerInput['customer_phone_country'] ?? '')) ?: $defaultDialCode;
 
+            $snapshot = [];
+            $codes = [];
+            foreach (['voucher_code','shipping_voucher_code'] as $field) {
+                $raw = $customerInput[$field] ?? '';
+                if (!is_string($raw) || strlen($raw) > 64) {
+                    throw new ValidationException('Mã voucher không hợp lệ.');
+                }
+                if (trim($raw) !== '') {
+                    $codes[$field] = strtoupper(trim($raw));
+                }
+            }
+            if (count($codes) !== count(array_unique($codes))) {
+                throw new ValidationException('Không thể dùng cùng một mã voucher hai lần trong một đơn.');
+            }
+            $appliedResults = [];
+            $customerKey = '';
+            $totalDiscountVnd = 0;
+            $shippingDiscountVnd = 0;
+            if ($codes) {
+                $cleanPhone = preg_replace('/[\s().-]/', '', trim((string) $customerInput['customer_phone']));
+                $customerKey = str_starts_with($cleanPhone, '+') ? $cleanPhone : ($phoneCountry . ltrim($cleanPhone, '0'));
+
+                $pgIds = array_map(static fn(array $r): int => (int) $r['product_group_id'], $orderItemRows);
+                $catMap = $this->promotionRepository->getCategoryGroupMap($pgIds);
+                $contextItems = [];
+                foreach ($orderItemRows as $idx => $row) {
+                    $contextItems[] = new OrderContextItem(
+                        productGroupId: (int) $row['product_group_id'],
+                        variantGroupId: (int) $row['variant_group_id'],
+                        sku: (string) ($row['product_sku'] ?? ''),
+                        name: (string) ($row['product_name'] ?? ''),
+                        unitPriceVnd: (int) round((float) ($row['final_unit_price'] ?? $row['unit_price'] ?? 0)),
+                        quantity: (int) $row['quantity'],
+                        categoryGroupIds: $catMap[(int) $row['product_group_id']] ?? [],
+                        index: (int) $idx
+                    );
+                }
+                $orderContext = new OrderContext(
+                    items: $contextItems,
+                    shippingFeeVnd: SHIPPING_FEE_VND,
+                    customerKey: $customerKey
+                );
+
+                asort($codes, SORT_STRING);
+                foreach ($codes as $field => $code) {
+                    $result = $this->promotionEngine->apply($code, $orderContext, true);
+                    if (!$result->applied || $result->discountResult === null) {
+                        throw new ValidationException($result->rejectionReason !== '' ? $result->rejectionReason : 'Mã khuyến mãi không hợp lệ.');
+                    }
+                    $appliedResults[] = $result;
+                    $totalDiscountVnd += $result->discountResult->totalDiscountVnd();
+                    $shippingDiscountVnd += $result->discountResult->shippingDiscountAmountVnd;
+                    foreach ($result->discountResult->itemAllocations as $itemIdx => $allocVnd) {
+                        if (isset($orderItemRows[$itemIdx])) {
+                            $orderItemRows[$itemIdx]['voucher_discount_amount'] = (int) ($orderItemRows[$itemIdx]['voucher_discount_amount'] ?? 0) + $allocVnd;
+                        }
+                    }
+                }
+
+                $primary = $appliedResults[0];
+                $snapshot = [
+                    'voucher_code' => $primary->couponCode,
+                    'voucher_name' => $primary->promotion?->name ?? '',
+                    'voucher_type' => $primary->promotion?->voucher->type ?? '',
+                    'voucher_discount_amount' => $totalDiscountVnd,
+                    'voucher_shipping_discount_amount' => $shippingDiscountVnd,
+                    'voucher_snapshots' => array_map(static fn(PromotionResult $r): array => $r->toSnapshotArray(), $appliedResults),
+                ];
+            }
             $orderCode = 'DKD' . date('Ymd') . strtoupper(bin2hex(random_bytes(3)));
-            $createdId = $this->orderRepository->createOrder([
+            $createdId = $this->orderRepository->createOrder($snapshot + [
                 'order_code' => $orderCode,
                 'idempotency_key' => $idempotencyKey,
                 'customer_name' => trim((string) $customerInput['customer_name']),
@@ -315,10 +452,16 @@ class OrderService implements OrderServiceInterface
                 'shipping_address' => trim((string) $customerInput['shipping_address']),
                 'note' => trim((string) ($customerInput['note'] ?? '')),
                 'language_code' => $checkoutLanguage,
-                'total_amount' => $totalAmountVnd,
+                'subtotal' => $totalAmountVnd,
+                'shipping_fee' => SHIPPING_FEE_VND,
+                'total_amount' => max(0, $totalAmountVnd + SHIPPING_FEE_VND - $totalDiscountVnd),
                 'status' => OrderStatus::Pending,
             ], $orderItemRows);
 
+            foreach ($appliedResults as $appliedResult) {
+                $this->promotionRedemption->recordRedemption($createdId, $appliedResult, $customerKey);
+            }
+            $this->payments->createCod($createdId);
             $this->orderRepository->addStatusHistory($createdId, null, OrderStatus::Pending->value, 'Tạo đơn hàng mới.', 'customer');
 
             if ($clearCartToken !== null) {

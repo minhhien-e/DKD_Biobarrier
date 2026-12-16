@@ -2,9 +2,6 @@
 
 class CartController
 {
-    private const COOKIE_NAME = 'dkd_cart_token';
-    private const COOKIE_TTL = 2592000; // 30 days
-
     public function __construct(
         private CartServiceInterface $cartService,
         private ProductVariantServiceInterface $variantService
@@ -13,7 +10,7 @@ class CartController
 
     public function index(): void
     {
-        $token = $this->readCartToken();
+        $token = GuestCartToken::readCartToken();
         if ($token === '') {
             $this->respondJson($this->formatSummary(['items' => [], 'totalQuantity' => 0, 'subtotal' => 0.0], $this->resolveLanguage()));
             return;
@@ -36,7 +33,7 @@ class CartController
             return;
         }
 
-        $token = $this->ensureCartToken();
+        $token = GuestCartToken::ensureCartToken();
         $language = $this->resolveLanguage();
 
         try {
@@ -65,7 +62,7 @@ class CartController
             return;
         }
 
-        $token = $this->readCartToken();
+        $token = GuestCartToken::readCartToken();
         $language = $this->resolveLanguage();
         $newVariantGroupId = isset($payload['new_variant_group_id']) && (int) $payload['new_variant_group_id'] > 0
             ? (int) $payload['new_variant_group_id']
@@ -96,7 +93,7 @@ class CartController
             return;
         }
 
-        $token = $this->readCartToken();
+        $token = GuestCartToken::readCartToken();
         $language = $this->resolveLanguage();
         if ($token !== '') {
             $this->cartService->removeProduct($token, $groupId, $variantGroupId);
@@ -106,31 +103,6 @@ class CartController
         }
 
         $this->respondJson($this->formatSummary($summary, $language));
-    }
-
-    private function readCartToken(): string
-    {
-        $token = $_COOKIE[self::COOKIE_NAME] ?? '';
-        return is_string($token) && preg_match('/^[a-f0-9]{32,64}$/', $token) ? $token : '';
-    }
-
-    private function ensureCartToken(): string
-    {
-        $token = $this->readCartToken();
-        if ($token !== '') {
-            return $token;
-        }
-
-        $token = bin2hex(random_bytes(32));
-        setcookie(self::COOKIE_NAME, $token, [
-            'expires' => time() + self::COOKIE_TTL,
-            'path' => '/',
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-        $_COOKIE[self::COOKIE_NAME] = $token;
-
-        return $token;
     }
 
     private function resolveLanguage(): string
@@ -178,6 +150,7 @@ class CartController
             }
 
             return [
+                'product_id' => $item->product?->id,
                 'product_group_id' => $pgId,
                 'variant_group_id' => $item->variantGroupId,
                 'volume' => $item->variant?->getDisplayLabel() ?? '',

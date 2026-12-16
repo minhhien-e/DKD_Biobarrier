@@ -2,6 +2,13 @@
 
 class CartRepository implements CartRepositoryInterface
 {
+    public function lockCart(string $token): void
+    {
+        $stmt = $this->pdo->prepare('SELECT id FROM cart_items WHERE cart_token=? FOR UPDATE');
+        $stmt->execute([$token]);
+        $stmt->fetchAll();
+    }
+
     public function __construct(private PDO $pdo)
     {
     }

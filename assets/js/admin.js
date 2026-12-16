@@ -31,6 +31,9 @@ function showProblemDetails(form, problem) {
     form.querySelectorAll('[data-field-error], [data-form-error]').forEach((element) => element.remove());
 
     const formError = document.createElement('div');
+    form.querySelectorAll('[aria-invalid="true"]').forEach(input => input.removeAttribute('aria-invalid'));
+    formError.setAttribute('role', 'alert');
+    formError.tabIndex = -1;
     formError.dataset.formError = 'true';
     formError.className = 'admin-form-error';
     formError.textContent = problem.detail || adminMessage('invalid_data');
@@ -47,11 +50,14 @@ function showProblemDetails(form, problem) {
         error.textContent = message;
         input.closest('div')?.appendChild(error);
     });
+    if (form.hasAttribute('data-async-save')) {
+        (form.querySelector('[aria-invalid="true"]') || formError).focus();
+    }
 }
 
 document.addEventListener('submit', async (event) => {
     if (event.defaultPrevented) return;
-    const form = event.target.closest('form[enctype="multipart/form-data"]');
+    const form = event.target.closest('form[enctype="multipart/form-data"], form[data-async-save]');
     if (!form) return;
 
     event.preventDefault();

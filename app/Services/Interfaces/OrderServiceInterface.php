@@ -17,7 +17,8 @@ interface OrderServiceInterface
         int $quantity,
         array $customerInput,
         string $checkoutLanguage = RequestLanguage::DEFAULT,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        string $walletToken = ''
     ): Order;
 
     public function getOrder(int $id): Order;
@@ -41,6 +42,9 @@ interface OrderServiceInterface
         int $page = 1,
         int $perPage = 15
     ): array;
+
+    public function payment(int $id): ?array;
+    public function changePayment(int $id, string $next, ?string $reference): void;
 
     public function transitionStatus(int $id, string $nextStatus, string $note = '', string $changedBy = 'admin'): Order;
 

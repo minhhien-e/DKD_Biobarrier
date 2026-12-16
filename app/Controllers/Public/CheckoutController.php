@@ -9,6 +9,8 @@ class CheckoutController extends BaseController
         private OrderServiceInterface $orderService,
         private ProductServiceInterface $productService,
         private ProductVariantServiceInterface $variantService,
+        private PromotionRepositoryInterface $promotions,
+        private PromotionDisplayHelper $promotionDisplay,
         ?SeoSchemaService $seoSchemaService = null,
         ?BreadcrumbService $breadcrumbService = null
     ) {
@@ -96,6 +98,16 @@ class CheckoutController extends BaseController
         unset($_SESSION['_checkout_error'], $_SESSION['_checkout_old']);
 
         $this->render('checkout.php', [
+            'voucherOptions' => $completedOrder === null && $summary['items']
+                ? $this->promotions->listPublicPromotions(
+                    GuestCartToken::readCartToken() !== '' ? hash('sha256', GuestCartToken::readCartToken()) : '',
+                    true
+                )
+                : [],
+            'voucherProductNames' => $completedOrder === null && $summary['items']
+                ? ($this->promotions->loadScopeOptions()['product_group'] ?? [])
+                : [],
+            'promotionDisplay' => $this->promotionDisplay,
             'summary' => $summary,
             'variantsByProductGroup' => $variantsByProductGroup,
             'buyNow' => $buyNow,
@@ -114,15 +126,22 @@ class CheckoutController extends BaseController
         }
 
         $language = RequestLanguage::current();
+        $input = $_POST;
+        if (isset($input['voucher_choice'])) {
+            $input['voucher_code'] = $input['voucher_choice'];
+        }
+        if (isset($input['shipping_voucher_choice'])) {
+            $input['shipping_voucher_code'] = $input['shipping_voucher_choice'];
+        }
         $isBuyNow = !empty($_POST['buy_now']);
         try {
             if ($isBuyNow) {
                 $pgId = (int) ($_POST['product_group_id'] ?? 0);
                 $vgId = (int) ($_POST['variant_group_id'] ?? 0) ?: null;
                 $qty = max(1, (int) ($_POST['quantity'] ?? 1));
-                $order = $this->orderService->createDirectOrder($pgId, $vgId, $qty, $_POST, $language);
+                $order = $this->orderService->createDirectOrder($pgId, $vgId, $qty, $input, $language, walletToken: GuestCartToken::readCartToken());
             } else {
-                $order = $this->orderService->createFromCart((string) ($_COOKIE['dkd_cart_token'] ?? ''), $_POST, $language);
+                $order = $this->orderService->createFromCart(GuestCartToken::readCartToken(), $input, $language);
             }
             header('Location: ' . public_url('/thanh-toan', $language) . '?order=' . rawurlencode($order->orderCode));
             exit;
@@ -130,6 +149,8 @@ class CheckoutController extends BaseController
             $_SESSION['_checkout_error'] = $e->getMessage();
             $_SESSION['_checkout_old'] = [
                 'customer_name' => (string) ($_POST['customer_name'] ?? ''),
+                'shipping_voucher_code' => is_string($input['shipping_voucher_code'] ?? null) ? $input['shipping_voucher_code'] : '',
+                'voucher_code' => is_string($input['voucher_code'] ?? null) ? $input['voucher_code'] : '',
                 'customer_phone_country' => (string) ($_POST['customer_phone_country'] ?? ''),
                 'customer_phone' => (string) ($_POST['customer_phone'] ?? ''),
                 'customer_email' => (string) ($_POST['customer_email'] ?? ''),

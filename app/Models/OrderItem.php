@@ -26,7 +26,8 @@ class OrderItem extends BaseEntity
         public int $discountPercent = 0,
         public float $finalUnitPrice = 0,
         public int $quantity = 1,
-        public float $lineTotal = 0
+        public float $lineTotal = 0,
+        public ?float $voucherDiscountAmount = null
     ) {
         parent::__construct($id);
         $this->variantAttributes = self::cleanMap($variantAttributes);

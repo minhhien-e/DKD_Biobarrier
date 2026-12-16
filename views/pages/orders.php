@@ -99,7 +99,7 @@ $backQuery = is_string($backQuery) && $backQuery !== '' ? ('?' . $backQuery) : '
                             <span class="text-xs text-paragraph"><?= e($order->createdAt) ?></span>
                         </div>
                         <div class="flex items-center gap-4 shrink-0">
-                            <span class="text-xs text-paragraph hidden sm:inline"><?= count($order->items) ?> dòng · <?= $order->getTotalQuantity() ?> SP</span>
+                            <span class="text-xs text-paragraph hidden sm:inline"><?= $order->getTotalQuantity() ?> sản phẩm</span>
                             <strong class="text-sm sm:text-base font-bold text-secondary"><?= e($order->getFormattedVndTotal()) ?></strong>
                             <span class="text-xs text-paragraph transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
                         </div>
@@ -149,13 +149,53 @@ $backQuery = is_string($backQuery) && $backQuery !== '' ? ('?' . $backQuery) : '
                             <?php endforeach; ?>
                         </div>
 
-                        <div class="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                                <span class="text-xs text-paragraph block">Tổng thanh toán (VNĐ)</span>
-                                <strong class="text-lg font-bold text-secondary"><?= e($order->getFormattedVndTotal()) ?></strong>
-                                <?php if ($refTotal !== null): ?>
-                                    <span class="text-xs text-paragraph ml-2">(≈ <?= e($refTotal) ?> tham khảo)</span>
+                        <?php
+                            $voucher = $order->voucher ?? [];
+                            $voucherCode = (string) ($voucher['voucher_code'] ?? '');
+                            $voucherDiscount = (float) ($voucher['voucher_discount_amount'] ?? 0);
+                            $voucherType = (string) ($voucher['voucher_type'] ?? '');
+                            $voucherValue = (float) ($voucher['voucher_value'] ?? 0);
+                            $voucherBadge = $voucherType === 'percent'
+                                ? ('-' . rtrim(rtrim(number_format($voucherValue, 2, '.', ''), '0'), '.') . '%')
+                                : ($voucherValue > 0 ? ('-' . CurrencyConverter::formatVnd($voucherValue)) : '');
+                        ?>
+                        <div class="pt-3 border-t border-border flex flex-wrap items-end justify-between gap-4">
+                            <div class="flex flex-col gap-1.5">
+                                <?php if ($voucherCode !== '' && $voucherDiscount > 0): ?>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs text-paragraph">
+                                        <span>Tạm tính: <strong class="text-dark"><?= e(CurrencyConverter::formatVnd((float) ($order->subtotal > 0 ? $order->subtotal : ($order->getTotalAmount() + $voucherDiscount)))) ?></strong></span>
+                                        <span aria-hidden="true">·</span>
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <span>Voucher</span>
+                                            <span class="font-mono font-bold text-secondary bg-surface px-1.5 py-0.5 rounded"><?= e($voucherCode) ?></span>
+                                            <?php if ($voucherBadge !== ''): ?>
+                                                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded"><?= e($voucherBadge) ?></span>
+                                            <?php endif; ?>
+                                            <strong class="text-emerald-700">-<?= e(CurrencyConverter::formatVnd($voucherDiscount)) ?></strong>
+                                        </span>
+                                    </div>
                                 <?php endif; ?>
+                                <div>
+                    <?php foreach ($order->voucherSnapshots as $snapshot): ?>
+                        <?php
+                            $snapCode = (string) ($snapshot['voucher_code'] ?? $snapshot['coupon_code'] ?? '');
+                            $snapDiscount = (float) ($snapshot['voucher_discount_amount'] ?? $snapshot['total_discount_vnd'] ?? 0);
+                        ?>
+                        <p class="text-sm text-paragraph">Voucher <?= e($snapCode) ?> · −<?= e(CurrencyConverter::formatVnd($snapDiscount)) ?></p>
+                    <?php endforeach; ?>
+                <?php if ($order->shippingFee > 0): ?>
+                    <p class="text-sm text-paragraph">Phí vận chuyển: <?= e(CurrencyConverter::formatVnd($order->shippingFee)) ?>
+                        <?php if (!empty($order->voucher['voucher_shipping_discount_amount'])): ?>
+                            · Giảm phí vận chuyển: −<?= e(CurrencyConverter::formatVnd($order->voucher['voucher_shipping_discount_amount'])) ?>
+                        <?php endif; ?>
+                    </p>
+                <?php endif; ?>
+                                <span class="text-xs text-paragraph block">Tổng thanh toán (VNĐ)</span>
+                                    <strong class="text-lg font-bold text-secondary"><?= e($order->getFormattedVndTotal()) ?></strong>
+                                    <?php if ($refTotal !== null): ?>
+                                        <span class="text-xs text-paragraph ml-2">(≈ <?= e($refTotal) ?> tham khảo)</span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">

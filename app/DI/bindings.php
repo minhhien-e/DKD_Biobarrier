@@ -20,6 +20,10 @@ spl_autoload_register(function (string $class): void {
         APP_PATH . '/Repositories/',
         APP_PATH . '/Repositories/Interfaces/',
         APP_PATH . '/Helpers/',
+        APP_PATH . '/Promotion/',
+        APP_PATH . '/Promotion/Models/',
+        APP_PATH . '/Promotion/Conditions/',
+        APP_PATH . '/Promotion/Strategies/',
     ];
 
     foreach ($directories as $dir) {
@@ -112,6 +116,35 @@ $container->singleton(SeoSchemaService::class, function (Container $container): 
 
     return new SeoSchemaService($container->make(SeoSchemaRepository::class), $builders);
 });
+
+// Promotion Engine (Strategy Pattern + Condition Evaluator)
+$container->singleton(PromotionRepositoryInterface::class, PdoPromotionRepository::class);
+$container->singleton(ProrationAllocator::class, ProrationAllocator::class);
+$container->singleton(ConditionResolver::class, function (): ConditionResolver {
+    return new ConditionResolver([
+        new MinimumOrderAmountCondition(),
+        new ProductCondition(),
+        new CategoryCondition(),
+        new CustomerCondition(),
+        new UsageLimitCondition(),
+        new TimeCondition(),
+        new QuantityCondition(),
+    ]);
+});
+$container->singleton(ConditionEvaluator::class, ConditionEvaluator::class);
+$container->singleton(VoucherStrategyResolver::class, function (Container $c): VoucherStrategyResolver {
+    $allocator = $c->make(ProrationAllocator::class);
+    return new VoucherStrategyResolver([
+        new PercentageDiscountStrategy($allocator),
+        new FixedAmountDiscountStrategy($allocator),
+        new FreeShippingStrategy(),
+        new BuyXGetYStrategy(),
+        new ProductDiscountStrategy($allocator),
+    ]);
+});
+$container->singleton(PromotionEngine::class, PromotionEngine::class);
+$container->singleton(PromotionRedemptionService::class, PromotionRedemptionService::class);
+$container->singleton(PromotionDisplayHelper::class, PromotionDisplayHelper::class);
 
 RequestLanguage::configure($container->make(LanguageService::class));
 Translator::configure($container->make(Translator::class));

@@ -64,6 +64,9 @@ define('UPLOAD_MAX_BYTES', max(1, (int) (getenv('UPLOAD_MAX_BYTES') ?: 5 * 1024 
 // ========================================
 
 define('APP_NAME', 'DKD Biobarrier');
+$shippingConfig = require CONFIG_PATH . '/shipping.php';
+$shippingOverride = getenv('SHIPPING_FEE_VND');
+define('SHIPPING_FEE_VND', max(0, (int)($shippingOverride !== false && $shippingOverride !== '' ? $shippingOverride : $shippingConfig['fee_vnd'])));
 define('HOME_PAGE_KEY', 'home');
 define('APP_TIMEZONE', 'Asia/Ho_Chi_Minh');
 

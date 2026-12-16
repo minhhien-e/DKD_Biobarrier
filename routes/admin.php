@@ -35,6 +35,11 @@ $router->post('/admin/products/group-active', [AdminProductApiController::class,
 $router->post('/admin/products/reorder', [AdminProductApiController::class, 'reorderGroups']);
 $router->post('/admin/products/delete/{id}', [AdminProductController::class, 'delete']);
 
+$router->get('/admin/vouchers', [AdminVoucherController::class, 'index']);
+$router->get('/admin/vouchers/{id}', [AdminVoucherController::class, 'edit']);
+$router->post('/admin/vouchers', [AdminVoucherController::class, 'save']);
+$router->post('/admin/orders/payment/{id}', [AdminOrderController::class, 'payment']);
+
 // Orders
 $router->get('/admin/orders', [AdminOrderController::class, 'index']);
 $router->get('/admin/orders/{id}', [AdminOrderController::class, 'show']);
