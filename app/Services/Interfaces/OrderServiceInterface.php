@@ -40,13 +40,16 @@ interface OrderServiceInterface
         ?string $dateFrom = null,
         ?string $dateTo = null,
         int $page = 1,
-        int $perPage = 15
+        int $perPage = 15,
+        ?int $customerId = null
     ): array;
 
     public function payment(int $id): ?array;
     public function changePayment(int $id, string $next, ?string $reference): void;
 
     public function transitionStatus(int $id, string $nextStatus, string $note = '', string $changedBy = 'admin'): Order;
+
+    public function confirmCustomerReceived(int $id, string $note = ''): Order;
 
     public function updateShippingAddress(int $id, string $adminAddress, string $detailAddress, string $changedBy = 'customer'): Order;
 }

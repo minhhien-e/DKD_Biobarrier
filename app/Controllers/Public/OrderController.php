@@ -6,6 +6,7 @@ class OrderController extends BaseController
         LayoutServiceInterface $layoutService,
         SeoMetaServiceInterface $seoMetaService,
         private OrderServiceInterface $orderService,
+        private CustomerSession $customerSession,
         ?SeoSchemaService $seoSchemaService = null,
         ?BreadcrumbService $breadcrumbService = null
     ) {
@@ -14,39 +15,41 @@ class OrderController extends BaseController
 
     public function index(): void
     {
+        header('Location: ' . public_url('/tra-cuu-don-hang', RequestLanguage::current()), true, 302);
+        exit;
+    }
+
+    public function lookup(): void
+    {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
 
         $language = RequestLanguage::current();
-        $q = trim((string) ($_GET['q'] ?? ($_GET['code'] ?? '')));
-        $status = trim((string) ($_GET['status'] ?? ''));
-        $dateFrom = trim((string) ($_GET['date_from'] ?? ''));
-        $dateTo = trim((string) ($_GET['date_to'] ?? ''));
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $code = strtoupper(trim((string) ($_GET['code'] ?? '')));
+        $order = null;
+        $notFound = false;
 
-        $pagination = $this->orderService->searchOrdersPaginated(
-            $q,
-            $status !== '' ? $status : null,
-            $dateFrom !== '' ? $dateFrom : null,
-            $dateTo !== '' ? $dateTo : null,
-            $page,
-            10
-        );
+        if ($code !== '') {
+            try {
+                $order = $this->orderService->getOrderByCode($code);
+            } catch (NotFoundException) {
+                $notFound = true;
+            }
+        }
 
         $flash = $_SESSION['_user_order_flash'] ?? null;
         unset($_SESSION['_user_order_flash']);
 
-        $this->render('orders.php', [
-            'orders' => $pagination['items'],
-            'pagination' => $pagination,
-            'searchTerm' => $q,
-            'selectedStatus' => $status,
-            'dateFrom' => $dateFrom,
-            'dateTo' => $dateTo,
-            'currentLanguage' => $language,
+        $this->render('order_lookup.php', [
+            'pageTitle' => 'Tra cứu đơn hàng - ' . APP_NAME,
+            'code' => $code,
+            'order' => $order,
+            'notFound' => $notFound,
+            'lang' => $language,
+            'isLoggedIn' => $this->customerSession->currentCustomer() !== null,
             'orderFlash' => is_array($flash) ? $flash : null,
-        ], pageKey: 'don-hang');
+        ], pageKey: 'tra-cuu-don-hang');
     }
 
     public function cancel(): void
@@ -77,7 +80,7 @@ class OrderController extends BaseController
             $_SESSION['_user_order_flash'] = ['type' => 'error', 'message' => $e->getMessage()];
         }
 
-        $target = public_url('/don-hang', $language) . ($backQuery !== '' && str_starts_with($backQuery, '?') ? $backQuery : '');
+        $target = public_url('/tai-khoan', $language) . ($backQuery !== '' && str_starts_with($backQuery, '?') ? $backQuery : '');
         header('Location: ' . $target);
         exit;
     }
@@ -110,8 +113,47 @@ class OrderController extends BaseController
             $_SESSION['_user_order_flash'] = ['type' => 'error', 'message' => $e->getMessage()];
         }
 
-        $target = public_url('/don-hang', $language) . ($backQuery !== '' && str_starts_with($backQuery, '?') ? $backQuery : '');
+        $target = public_url('/tai-khoan', $language) . ($backQuery !== '' && str_starts_with($backQuery, '?') ? $backQuery : '');
         header('Location: ' . $target);
+        exit;
+    }
+
+    public function confirmReceived(): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        $language = RequestLanguage::current();
+        $orderCode = trim((string) ($_POST['order_code'] ?? ''));
+
+        try {
+            $customer = $this->customerSession->currentCustomer();
+            if ($customer === null) {
+                throw new ValidationException('Vui lòng đăng nhập để xác nhận nhận hàng.');
+            }
+            if (!$this->customerSession->acceptsCsrf($_POST['_csrf'] ?? null)) {
+                throw new ValidationException('Phiên làm việc đã hết hạn, vui lòng tải lại trang.');
+            }
+
+            $order = $this->orderService->getOrderByCode($orderCode);
+            $ownsOrder = ($order->customerId !== null && $order->customerId === $customer->id)
+                || ($order->customerEmail !== '' && strcasecmp($order->customerEmail, $customer->email) === 0);
+            if (!$ownsOrder) {
+                throw new ValidationException('Bạn không có quyền xác nhận đơn hàng này.');
+            }
+
+            $updated = $this->orderService->confirmCustomerReceived((int) $order->id);
+            if ($updated->status === OrderStatus::Completed) {
+                $_SESSION['_user_order_flash'] = ['type' => 'success', 'message' => 'Đã xác nhận nhận hàng! Đơn hàng #' . $order->orderCode . ' đã hoàn thành.'];
+            } else {
+                $_SESSION['_user_order_flash'] = ['type' => 'success', 'message' => 'Đã xác nhận nhận hàng cho đơn #' . $order->orderCode . '. Đơn sẽ hoàn thành khi shop xác nhận đã giao.'];
+            }
+        } catch (AppException|InvalidArgumentException $e) {
+            $_SESSION['_user_order_flash'] = ['type' => 'error', 'message' => $e->getMessage()];
+        }
+
+        header('Location: ' . public_url('/tai-khoan', $language) . '?tab=orders');
         exit;
     }
 

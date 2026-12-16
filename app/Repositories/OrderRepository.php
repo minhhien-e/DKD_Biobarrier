@@ -21,9 +21,9 @@ class OrderRepository implements OrderRepositoryInterface
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO `orders`
-                (`order_code`, `idempotency_key`, `customer_name`, `customer_phone_country`, `customer_phone`, `customer_email`, `shipping_admin_address`, `shipping_address`, `note`, `language_code`, `total_amount`, `status`, `stock_restored`, subtotal, shipping_fee, voucher_snapshots, voucher_id, voucher_code, voucher_name, voucher_type, voucher_value, voucher_discount_amount, voucher_shipping_discount_amount, voucher_discount_target, voucher_min_order_amount, voucher_max_discount_amount)
+                (`order_code`, `idempotency_key`, `customer_id`, `customer_name`, `customer_phone_country`, `customer_phone`, `customer_email`, `shipping_admin_address`, `shipping_address`, `note`, `language_code`, `total_amount`, `status`, `stock_restored`, subtotal, shipping_fee, voucher_snapshots, voucher_id, voucher_code, voucher_name, voucher_type, voucher_value, voucher_discount_amount, voucher_shipping_discount_amount, voucher_discount_target, voucher_min_order_amount, voucher_max_discount_amount)
              VALUES
-                (:order_code, :idempotency_key, :customer_name, :customer_phone_country, :customer_phone, :customer_email, :shipping_admin_address, :shipping_address, :note, :language_code, :total_amount, :status, 0, :subtotal, :shipping_fee, :voucher_snapshots, :voucher_id, :voucher_code, :voucher_name, :voucher_type, :voucher_value, :voucher_discount_amount, :voucher_shipping_discount_amount, :voucher_discount_target, :voucher_min_order_amount, :voucher_max_discount_amount)'
+                (:order_code, :idempotency_key, :customer_id, :customer_name, :customer_phone_country, :customer_phone, :customer_email, :shipping_admin_address, :shipping_address, :note, :language_code, :total_amount, :status, 0, :subtotal, :shipping_fee, :voucher_snapshots, :voucher_id, :voucher_code, :voucher_name, :voucher_type, :voucher_value, :voucher_discount_amount, :voucher_shipping_discount_amount, :voucher_discount_target, :voucher_min_order_amount, :voucher_max_discount_amount)'
         );
         $stmt->execute([
             ':subtotal' => $orderData['subtotal'] ?? $orderData['total_amount'],
@@ -41,6 +41,7 @@ class OrderRepository implements OrderRepositoryInterface
             ':voucher_max_discount_amount' => $orderData['voucher_max_discount_amount'] ?? null,
             ':order_code' => (string) $orderData['order_code'],
             ':idempotency_key' => $orderData['idempotency_key'] ?? null,
+            ':customer_id' => isset($orderData['customer_id']) && (int) $orderData['customer_id'] > 0 ? (int) $orderData['customer_id'] : null,
             ':customer_name' => (string) $orderData['customer_name'],
             ':customer_phone_country' => (string) ($orderData['customer_phone_country'] ?? '+84'),
             ':customer_phone' => (string) $orderData['customer_phone'],
@@ -202,10 +203,16 @@ class OrderRepository implements OrderRepositoryInterface
         ?string $dateFrom = null,
         ?string $dateTo = null,
         int $page = 1,
-        int $perPage = 15
+        int $perPage = 15,
+        ?int $customerId = null
     ): array {
         $conditions = [];
         $params = [];
+
+        if ($customerId !== null && $customerId > 0) {
+            $conditions[] = 'o.`customer_id` = ?';
+            $params[] = $customerId;
+        }
 
         if ($status !== null && OrderStatus::tryFrom($status) !== null) {
             $conditions[] = 'o.`status` = ?';
@@ -229,9 +236,10 @@ class OrderRepository implements OrderRepositoryInterface
                 . SqlLike::match('o.`order_code`')
                 . ' OR ' . SqlLike::match('o.`customer_name`')
                 . ' OR ' . SqlLike::match('o.`customer_phone`')
+                . ' OR ' . SqlLike::match('o.`customer_email`')
                 . ' OR EXISTS (SELECT 1 FROM `order_items` oi WHERE oi.`order_id` = o.`id` AND (' . SqlLike::match('oi.`product_name`') . ' OR ' . SqlLike::match('oi.`product_sku`') . '))'
                 . ')';
-            array_push($params, $pattern, $pattern, $pattern, $pattern, $pattern);
+            array_push($params, $pattern, $pattern, $pattern, $pattern, $pattern, $pattern);
         }
 
         $whereSql = $conditions !== [] ? (' WHERE ' . implode(' AND ', $conditions)) : '';
@@ -376,6 +384,22 @@ class OrderRepository implements OrderRepositoryInterface
         return $grouped;
     }
 
+    public function markAdminDelivered(int $orderId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE `orders` SET `admin_delivered_at` = COALESCE(`admin_delivered_at`, CURRENT_TIMESTAMP) WHERE `id` = :id'
+        );
+        $stmt->execute([':id' => $orderId]);
+    }
+
+    public function markCustomerReceived(int $orderId): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE `orders` SET `customer_received_at` = COALESCE(`customer_received_at`, CURRENT_TIMESTAMP) WHERE `id` = :id'
+        );
+        $stmt->execute([':id' => $orderId]);
+    }
+
     /** @return array<int, array{id: int, from_status: ?string, to_status: string, note: string, changed_by: string, created_at: string}> */
     private function findHistoriesByOrderId(int $orderId): array
     {
@@ -417,7 +441,10 @@ class OrderRepository implements OrderRepositoryInterface
             shippingFee: (float)($row['shipping_fee'] ?? 0),
             voucherSnapshots: json_decode($row['voucher_snapshots'] ?? 'null', true, flags: JSON_THROW_ON_ERROR) ?? [],
             voucher: array_intersect_key($row, array_flip(['voucher_id', 'voucher_code', 'voucher_discount_target', 'voucher_shipping_discount_amount', 'voucher_name', 'voucher_type', 'voucher_value', 'voucher_discount_amount', 'voucher_min_order_amount', 'voucher_max_discount_amount'])),
-            statusHistories: $histories
+            statusHistories: $histories,
+            customerId: isset($row['customer_id']) && $row['customer_id'] !== null ? (int) $row['customer_id'] : null,
+            adminDeliveredAt: isset($row['admin_delivered_at']) && $row['admin_delivered_at'] !== null ? (string) $row['admin_delivered_at'] : null,
+            customerReceivedAt: isset($row['customer_received_at']) && $row['customer_received_at'] !== null ? (string) $row['customer_received_at'] : null
         );
     }
 

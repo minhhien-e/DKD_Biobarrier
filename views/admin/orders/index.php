@@ -68,66 +68,54 @@ $pageUrl = static function (int $targetPage) use ($searchTerm, $selectedStatus, 
 </form>
 
 <div class="admin-card overflow-x-auto">
-    <table class="admin-table admin-table-compact">
+    <table class="admin-table">
         <thead>
             <tr>
                 <th class="whitespace-nowrap">Mã đơn</th>
                 <th>Khách hàng</th>
-                <th class="whitespace-nowrap text-center">SL / Dòng</th>
-                <th class="whitespace-nowrap">Tổng gốc (VNĐ)</th>
+                <th class="whitespace-nowrap text-right">Tổng tiền</th>
                 <th class="whitespace-nowrap">Trạng thái</th>
-                <th class="whitespace-nowrap">Ngày đặt</th>
-                <th class="text-right whitespace-nowrap">Thao tác</th>
+                <th class="text-right whitespace-nowrap"></th>
             </tr>
         </thead>
         <tbody>
             <?php if ($orders === []): ?>
                 <tr>
-                    <td colspan="7" class="text-center py-8 text-paragraph">Chưa có đơn hàng nào phù hợp.</td>
+                    <td colspan="5" class="text-center py-10 text-paragraph">Chưa có đơn hàng nào phù hợp.</td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($orders as $order): ?>
                     <?php
                     $detailUrl = APP_URL . '/admin/orders/' . (int) $order->id
                         . ($filterQuery !== '' ? ('?return=' . urlencode($filterQuery)) : '');
-                    $refTotal = $order->getFormattedReferenceTotal($order->languageCode);
+                    $shortDate = $order->createdAt ? date('d/m/Y, H:i', strtotime($order->createdAt)) : '';
+                    $initial = mb_strtoupper(mb_substr(trim($order->customerName) ?: 'K', 0, 1, 'UTF-8'), 'UTF-8');
                     ?>
-                    <tr>
+                    <tr class="hover:bg-surface/50 transition">
                         <td class="whitespace-nowrap">
-                            <a href="<?= e($detailUrl) ?>" class="font-bold text-secondary no-underline hover:underline">
+                            <a href="<?= e($detailUrl) ?>" class="font-bold text-dark no-underline hover:text-secondary block">
                                 #<?= e($order->orderCode) ?>
                             </a>
-                            <span class="ml-1.5 px-1.5 py-0.5 rounded bg-surface text-[10px] font-bold text-dark uppercase">
-                                <?= e($order->languageCode) ?>
-                            </span>
+                            <span class="text-xs text-paragraph"><?= e($shortDate) ?></span>
                         </td>
                         <td class="whitespace-nowrap">
-                            <strong class="text-dark block"><?= e($order->customerName) ?></strong>
-                            <span class="text-xs text-secondary"><?= e($order->getFullPhone()) ?></span>
-                            <?php if ($order->customerEmail !== ''): ?>
-                                <span class="block text-xs text-paragraph"><?= e($order->customerEmail) ?></span>
-                            <?php endif; ?>
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-full bg-bg-soft text-secondary font-bold text-xs flex items-center justify-center shrink-0">
+                                    <?= e($initial) ?>
+                                </span>
+                                <span class="font-medium text-dark"><?= e($order->customerName) ?></span>
+                            </div>
                         </td>
-                        <td class="text-center whitespace-nowrap text-xs text-dark">
-                            <strong><?= $order->getTotalQuantity() ?></strong>
-                            <span class="text-paragraph">(<?= count($order->items) ?> dòng)</span>
-                        </td>
-                        <td class="whitespace-nowrap">
-                            <strong class="text-secondary block"><?= e($order->getFormattedVndTotal()) ?></strong>
-                            <?php if ($refTotal !== null): ?>
-                                <span class="text-[11px] text-paragraph">≈ <?= e($refTotal) ?> (tham khảo)</span>
-                            <?php endif; ?>
+                        <td class="whitespace-nowrap text-right font-bold text-dark">
+                            <?= e($order->getFormattedVndTotal()) ?>
                         </td>
                         <td class="whitespace-nowrap">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border <?= e($order->status->badgeClass()) ?>">
                                 <?= e($order->status->label()) ?>
                             </span>
                         </td>
-                        <td class="text-xs text-paragraph whitespace-nowrap">
-                            <?= e($order->createdAt) ?>
-                        </td>
                         <td class="text-right whitespace-nowrap">
-                            <a href="<?= e($detailUrl) ?>" class="admin-btn-edit no-underline">Chi tiết</a>
+                            <a href="<?= e($detailUrl) ?>" class="admin-btn-ghost text-xs px-3 py-1.5 no-underline">Chi tiết →</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

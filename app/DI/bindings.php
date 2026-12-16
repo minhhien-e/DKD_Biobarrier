@@ -3,6 +3,15 @@
 // Autoloader cho toàn bộ class/interface trong thư mục app/
 spl_autoload_register(function (string $class): void {
     $directories = [
+        APP_PATH . '/Auth/Http/',
+        APP_PATH . '/Auth/Services/',
+        APP_PATH . '/Auth/Repositories/',
+        APP_PATH . '/Auth/Models/',
+        APP_PATH . '/Auth/Exceptions/',
+        APP_PATH . '/Cart/Http/',
+        APP_PATH . '/Cart/Services/',
+        APP_PATH . '/Cart/Repositories/',
+        APP_PATH . '/Cart/Models/',
         APP_PATH . '/Core/',
         APP_PATH . '/Core/Traits/',
         APP_PATH . '/Breadcrumb/',
@@ -64,6 +73,10 @@ $container->singleton(PDO::class, function (): PDO {
 });
 
 // Repositories
+$container->singleton(CustomerRepository::class, CustomerRepository::class);
+$container->singleton(CustomerAuthService::class, CustomerAuthService::class);
+$container->singleton(CustomerSession::class, CustomerSession::class);
+$container->singleton(CustomerRateLimiter::class, CustomerRateLimiter::class);
 $container->singleton(ContentRepositoryInterface::class, ContentRepository::class);
 $container->singleton(CategoryRepositoryInterface::class, CategoryRepository::class);
 $container->singleton(ProductRepositoryInterface::class, ProductRepository::class);
@@ -81,6 +94,10 @@ $container->singleton(AdminCategoryRepositoryInterface::class, CategoryRepositor
 $container->singleton(AdminNewsRepositoryInterface::class, NewsRepository::class);
 $container->singleton(AdminReviewRepositoryInterface::class, ReviewRepository::class);
 $container->singleton(CartRepositoryInterface::class, CartRepository::class);
+$container->singleton(CartItemRepository::class, CartItemRepository::class);
+$container->singleton(CartContextResolver::class, CartContextResolver::class);
+$container->singleton(CartMergeService::class, CartMergeService::class);
+$container->singleton(CustomerAuthenticationWorkflow::class, CustomerAuthenticationWorkflow::class);
 $container->singleton(ProductVariantRepositoryInterface::class, ProductVariantRepository::class);
 $container->singleton(OrderRepositoryInterface::class, OrderRepository::class);
 

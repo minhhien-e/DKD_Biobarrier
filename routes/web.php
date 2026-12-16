@@ -4,6 +4,16 @@
 $router = $container->make(Router::class);
 
 $router->get('/', [HomeController::class, 'index']);
+$router->get('/dang-ky', [AuthController::class, 'register']);
+$router->post('/dang-ky', [AuthController::class, 'register']);
+$router->get('/dang-nhap', [AuthController::class, 'login']);
+$router->post('/dang-nhap', [AuthController::class, 'login']);
+$router->get('/tai-khoan', [AuthController::class, 'account']);
+$router->post('/tai-khoan/cap-nhat', [AuthController::class, 'updateProfile']);
+$router->post('/tai-khoan/dia-chi', [AuthController::class, 'saveAddress']);
+$router->post('/tai-khoan/dia-chi/mac-dinh/{id}', [AuthController::class, 'setDefaultAddress']);
+$router->post('/tai-khoan/dia-chi/xoa/{id}', [AuthController::class, 'deleteAddress']);
+$router->post('/dang-xuat', [AuthController::class, 'logout']);
 $router->get('/gioi-thieu', [AboutController::class, 'index']);
 $router->get('/san-pham', [ProductController::class, 'index']);
 $router->get('/sitemap.xml', [CrawlController::class, 'sitemap']);
@@ -19,8 +29,10 @@ $router->post('/api/promotion/preview', [VoucherController::class, 'preview']);
 $router->get('/thanh-toan', [CheckoutController::class, 'index']);
 $router->post('/thanh-toan/dat-hang', [CheckoutController::class, 'store']);
 $router->get('/don-hang', [OrderController::class, 'index']);
+$router->get('/tra-cuu-don-hang', [OrderController::class, 'lookup']);
 $router->post('/don-hang/huy', [OrderController::class, 'cancel']);
 $router->post('/don-hang/cap-nhat-dia-chi', [OrderController::class, 'updateAddress']);
+$router->post('/don-hang/xac-nhan-nhan-hang', [OrderController::class, 'confirmReceived']);
 
 // API giỏ hàng phía User
 $router->get('/api/cart', [CartController::class, 'index']);

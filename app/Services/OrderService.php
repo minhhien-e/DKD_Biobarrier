@@ -116,9 +116,10 @@ class OrderService implements OrderServiceInterface
         ?string $dateFrom = null,
         ?string $dateTo = null,
         int $page = 1,
-        int $perPage = 15
+        int $perPage = 15,
+        ?int $customerId = null
     ): array {
-        return $this->orderRepository->searchPaginated($term, $status, $dateFrom, $dateTo, $page, $perPage);
+        return $this->orderRepository->searchPaginated($term, $status, $dateFrom, $dateTo, $page, $perPage, $customerId);
     }
 
     public function transitionStatus(int $id, string $nextStatus, string $note = '', string $changedBy = 'admin'): Order
@@ -143,6 +144,18 @@ class OrderService implements OrderServiceInterface
                 throw new ValidationException(
                     sprintf('Không thể chuyển trạng thái từ "%s" sang "%s".', $order->status->label(), $target->label())
                 );
+            }
+
+            // Quy tắc xác nhận 2 chiều: Admin đánh dấu đã giao; chỉ hoàn thành khi khách cũng đã xác nhận nhận hàng
+            if ($target === OrderStatus::Completed && $changedBy === 'admin') {
+                $this->orderRepository->markAdminDelivered($id);
+                if (!$order->isCustomerReceived()) {
+                    $historyNote = trim($note) !== ''
+                        ? trim($note)
+                        : 'Shop đã xác nhận giao hàng. Đang chờ khách xác nhận đã nhận.';
+                    $this->orderRepository->addStatusHistory($id, $order->status->value, $order->status->value, $historyNote, $changedBy);
+                    return;
+                }
             }
 
             $this->orderRepository->updateStatus($id, $target);
@@ -173,8 +186,54 @@ class OrderService implements OrderServiceInterface
             $historyNote = trim($note);
             if ($target === OrderStatus::Cancelled && $historyNote === '') {
                 $historyNote = 'Hủy đơn hàng và hoàn tồn kho.';
+            } elseif ($target === OrderStatus::Completed && $historyNote === '') {
+                $historyNote = 'Shop đã xác nhận giao hàng. Đơn hàng hoàn thành (cả 2 bên đã xác nhận).';
             }
             $this->orderRepository->addStatusHistory($id, $order->status->value, $target->value, $historyNote, $changedBy);
+        });
+
+        return $this->getOrder($id);
+    }
+
+    public function confirmCustomerReceived(int $id, string $note = ''): Order
+    {
+        PdoTransaction::run($this->pdo, function () use ($id, $note): void {
+            $this->orderRepository->lockOrder($id);
+            $order = $this->orderRepository->findById($id);
+            if ($order === null) {
+                throw new NotFoundException('Order', $id);
+            }
+
+            if ($order->status === OrderStatus::Completed || $order->isCustomerReceived()) {
+                return;
+            }
+
+            if ($order->status !== OrderStatus::Shipping) {
+                throw new ValidationException('Chỉ có thể xác nhận đã nhận hàng khi đơn đang trong quá trình giao.');
+            }
+
+            $this->orderRepository->markCustomerReceived($id);
+
+            if ($order->isAdminDelivered()) {
+                $payment = $this->payments->find($id);
+                if ($payment && $payment['status'] === 'failed') {
+                    throw new ValidationException('Cần thử lại thanh toán trước khi hoàn tất đơn.');
+                }
+                $this->orderRepository->updateStatus($id, OrderStatus::Completed);
+                $this->payments->change($id, 'paid');
+                $this->promotionRedemption->commit($id);
+
+                $historyNote = trim($note) !== ''
+                    ? trim($note)
+                    : 'Khách đã xác nhận nhận hàng. Đơn hàng hoàn thành (cả 2 bên đã xác nhận).';
+                $this->orderRepository->addStatusHistory($id, $order->status->value, OrderStatus::Completed->value, $historyNote, 'customer');
+                return;
+            }
+
+            $historyNote = trim($note) !== ''
+                ? trim($note)
+                : 'Khách đã xác nhận nhận hàng. Đang chờ shop xác nhận đã giao.';
+            $this->orderRepository->addStatusHistory($id, $order->status->value, $order->status->value, $historyNote, 'customer');
         });
 
         return $this->getOrder($id);
@@ -195,8 +254,8 @@ class OrderService implements OrderServiceInterface
                 return;
             }
             $allowed = match ($current) {
-                'pending' => ['failed','expired'],
-                'failed' => ['pending','expired'],
+                'pending' => ['paid', 'failed', 'expired'],
+                'failed' => ['pending', 'expired'],
                 'paid' => ['refunded'],
                 default => [],
             };
@@ -624,6 +683,7 @@ class OrderService implements OrderServiceInterface
         return $this->orderRepository->createOrder($voucherSnapshot + [
             'order_code' => $orderCode,
             'idempotency_key' => $idempotencyKey,
+            'customer_id' => isset($customerInput['customer_id']) && (int) $customerInput['customer_id'] > 0 ? (int) $customerInput['customer_id'] : null,
             'customer_name' => trim((string) $customerInput['customer_name']),
             'customer_phone_country' => mb_substr($phoneCountry, 0, 10, 'UTF-8'),
             'customer_phone' => trim((string) $customerInput['customer_phone']),

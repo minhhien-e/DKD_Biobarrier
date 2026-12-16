@@ -4,7 +4,7 @@ class CartItem extends BaseEntity
 {
     public function __construct(
         ?int $id = null,
-        public string $cartToken = '',
+        public int $cartId = 0,
         public int $productGroupId = 0,
         public ?int $variantGroupId = null,
         public int $quantity = 1,

@@ -43,7 +43,9 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
     {
         return 'SELECT products.*,
                        COALESCE((SELECT pvg.sku FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), \'\') AS sku,
-                       COALESCE((SELECT pvg.price FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), 0) AS price,
+                       COALESCE((SELECT COALESCE(pvg.price, product_groups.default_price) FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1 ORDER BY pvg.sort_order ASC, pvg.id ASC LIMIT 1), product_groups.default_price, 0) AS price,
+                       product_groups.default_price,
+                       product_groups.default_discount_percent,
                        product_groups.is_active,
                        product_groups.sort_order,
                        COALESCE((SELECT SUM(pvg.stock_quantity) FROM product_variant_groups pvg WHERE pvg.product_group_id = product_groups.id AND pvg.is_active = 1), 0) AS stock_quantity,
@@ -160,6 +162,8 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
         $shared = array_intersect_key($data, [
             'is_active' => true,
             'sort_order' => true,
+            'default_price' => true,
+            'default_discount_percent' => true,
             'image' => true,
             'gallery' => true,
             'tags' => true,
@@ -326,8 +330,10 @@ class ProductRepository extends BasePdoRepository implements ProductRepositoryIn
                 image: $groupImage,
                 gallery: $gallery,
                 badges: $tags,
-                categoryGroupIds: $categoryGroupIds
-                ,stockQuantity: (int) ($row['stock_quantity'] ?? 0)
+                categoryGroupIds: $categoryGroupIds,
+                stockQuantity: (int) ($row['stock_quantity'] ?? 0),
+                defaultPrice: (float) ($row['default_price'] ?? 0),
+                defaultDiscountPercent: min(100, max(0, (int) ($row['default_discount_percent'] ?? 0)))
             ),
             price: (float) ($row['price'] ?? 0),
             categoryIds: $categoryIds,

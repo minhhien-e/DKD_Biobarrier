@@ -1,14 +1,7 @@
 <?php
 
-class CartRepository implements CartRepositoryInterface
+final class CartItemRepository
 {
-    public function lockCart(string $token): void
-    {
-        $stmt = $this->pdo->prepare('SELECT id FROM cart_items WHERE cart_token=? FOR UPDATE');
-        $stmt->execute([$token]);
-        $stmt->fetchAll();
-    }
-
     public function __construct(private PDO $pdo)
     {
     }
@@ -40,6 +33,20 @@ class CartRepository implements CartRepositoryInterface
         return max(0, (int) ($stmt->fetchColumn() ?: 0));
     }
 
+    public function linesForMerge(int $cartId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT product_group_id,variant_group_id,quantity FROM cart_items WHERE cart_id=? ORDER BY id FOR UPDATE');
+        $stmt->execute([$cartId]);
+        return $stmt->fetchAll();
+    }
+
+    public function lineQuantity(int $cartId, int $group, ?int $variant): int
+    {
+        $stmt = $this->pdo->prepare('SELECT quantity FROM cart_items WHERE cart_id=? AND product_group_id=? AND variant_group_id <=> ?');
+        $stmt->execute([$cartId, $group, $variant]);
+        return (int)$stmt->fetchColumn();
+    }
+
     public function findDefaultVariantGroupId(int $productGroupId): ?int
     {
         $stmt = $this->pdo->prepare(
@@ -55,9 +62,9 @@ class CartRepository implements CartRepositoryInterface
     }
 
     /** @return CartItem[] */
-    public function findByCartToken(string $cartToken, string $language = RequestLanguage::DEFAULT): array
+    public function findByCartId(int $cartId, string $language = RequestLanguage::DEFAULT, bool $includeUnavailable = true): array
     {
-        $sql = 'SELECT ci.id AS cart_item_id, ci.cart_token, ci.product_group_id, ci.variant_group_id, ci.quantity,
+        $sql = 'SELECT ci.id AS cart_item_id, ci.cart_id, ci.product_group_id, ci.variant_group_id, ci.quantity,
                        p.id AS product_id, p.name, p.slug, p.language_code,
                        COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, \'\') AS sku,
@@ -66,11 +73,11 @@ class CartRepository implements CartRepositoryInterface
                        pvg.sku AS variant_sku, pvg.price AS variant_price, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
                        pvg.attribute_ids, pvg.image AS variant_image, pv.id AS variant_id, pv.attributes
                 FROM `cart_items` ci
-                JOIN `product_groups` g ON g.id = ci.product_group_id AND g.is_active = 1
-                JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
+                LEFT JOIN `product_groups` g ON g.id = ci.product_group_id
+                LEFT JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
                 LEFT JOIN `product_variant_groups` pvg ON pvg.id = ci.variant_group_id AND pvg.is_active = 1
                 LEFT JOIN `product_variants` pv ON pv.variant_group_id = pvg.id AND pv.language_code = p.language_code
-                WHERE ci.cart_token = :token
+                WHERE ci.cart_id = :token ' . ($includeUnavailable ? '' : 'AND g.is_active = 1 AND p.id IS NOT NULL') . '
                 ORDER BY ci.id ASC, (p.language_code = :preferred_language) DESC';
 
         $stmt = $this->pdo->prepare($sql);
@@ -78,7 +85,7 @@ class CartRepository implements CartRepositoryInterface
             ':language' => $language,
             ':default_language' => RequestLanguage::DEFAULT,
             ':preferred_language' => $language,
-            ':token' => $cartToken,
+            ':token' => $cartId,
         ]);
 
         $rows = [];
@@ -92,10 +99,10 @@ class CartRepository implements CartRepositoryInterface
         return array_map(fn(array $row): CartItem => $this->hydrate($row), (new AttributeRepository($this->pdo))->localizeRows(array_values($rows)));
     }
 
-    public function findItem(string $cartToken, int $productGroupId, ?int $variantGroupId = null, string $language = RequestLanguage::DEFAULT): ?CartItem
+    public function findItem(int $cartId, int $productGroupId, ?int $variantGroupId = null, string $language = RequestLanguage::DEFAULT): ?CartItem
     {
         $variantCondition = $variantGroupId !== null ? 'ci.variant_group_id = :variant_group_id' : 'ci.variant_group_id IS NULL';
-        $sql = "SELECT ci.id AS cart_item_id, ci.cart_token, ci.product_group_id, ci.variant_group_id, ci.quantity,
+        $sql = "SELECT ci.id AS cart_item_id, ci.cart_id, ci.product_group_id, ci.variant_group_id, ci.quantity,
                        p.id AS product_id, p.name, p.slug, p.language_code,
                        COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, '') AS sku,
@@ -108,7 +115,7 @@ class CartRepository implements CartRepositoryInterface
                 JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
                 LEFT JOIN `product_variant_groups` pvg ON pvg.id = ci.variant_group_id AND pvg.is_active = 1
                 LEFT JOIN `product_variants` pv ON pv.variant_group_id = pvg.id AND pv.language_code = p.language_code
-                WHERE ci.cart_token = :token AND ci.product_group_id = :group_id AND {$variantCondition}
+                WHERE ci.cart_id = :token AND ci.product_group_id = :group_id AND {$variantCondition}
                 ORDER BY (p.language_code = :preferred_language) DESC
                 LIMIT 1";
 
@@ -116,7 +123,7 @@ class CartRepository implements CartRepositoryInterface
             ':language' => $language,
             ':default_language' => RequestLanguage::DEFAULT,
             ':preferred_language' => $language,
-            ':token' => $cartToken,
+            ':token' => $cartId,
             ':group_id' => $productGroupId,
         ];
         if ($variantGroupId !== null) {
@@ -130,56 +137,56 @@ class CartRepository implements CartRepositoryInterface
         return $row ? $this->hydrate((new AttributeRepository($this->pdo))->localizeRows([$row])[0]) : null;
     }
 
-    public function upsertItem(string $cartToken, int $productGroupId, ?int $variantGroupId, int $quantity): void
+    public function upsertItem(int $cartId, int $productGroupId, ?int $variantGroupId, int $quantity): void
     {
-        $sql = 'INSERT INTO `cart_items` (`cart_token`, `product_group_id`, `variant_group_id`, `quantity`)
+        $sql = 'INSERT INTO `cart_items` (`cart_id`, `product_group_id`, `variant_group_id`, `quantity`)
                 VALUES (:token, :group_id, :variant_group_id, :quantity)
                 ON DUPLICATE KEY UPDATE `quantity` = `quantity` + VALUES(`quantity`)';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
-            ':token' => $cartToken,
+            ':token' => $cartId,
             ':group_id' => $productGroupId,
             ':variant_group_id' => $variantGroupId,
             ':quantity' => max(1, $quantity),
         ]);
     }
 
-    public function updateQuantity(string $cartToken, int $productGroupId, ?int $variantGroupId, int $quantity): bool
+    public function updateQuantity(int $cartId, int $productGroupId, ?int $variantGroupId, int $quantity): bool
     {
         $variantCondition = $variantGroupId !== null ? '`variant_group_id` = :variant_group_id' : '`variant_group_id` IS NULL';
         $params = [
             ':quantity' => max(1, $quantity),
-            ':token' => $cartToken,
+            ':token' => $cartId,
             ':group_id' => $productGroupId,
         ];
         if ($variantGroupId !== null) {
             $params[':variant_group_id'] = $variantGroupId;
         }
 
-        $stmt = $this->pdo->prepare("UPDATE `cart_items` SET `quantity` = :quantity WHERE `cart_token` = :token AND `product_group_id` = :group_id AND {$variantCondition}");
+        $stmt = $this->pdo->prepare("UPDATE `cart_items` SET `quantity` = :quantity WHERE `cart_id` = :token AND `product_group_id` = :group_id AND {$variantCondition}");
         return $stmt->execute($params);
     }
 
-    public function removeItem(string $cartToken, int $productGroupId, ?int $variantGroupId = null): bool
+    public function removeItem(int $cartId, int $productGroupId, ?int $variantGroupId = null): bool
     {
         $variantCondition = $variantGroupId !== null ? '`variant_group_id` = :variant_group_id' : '`variant_group_id` IS NULL';
         $params = [
-            ':token' => $cartToken,
+            ':token' => $cartId,
             ':group_id' => $productGroupId,
         ];
         if ($variantGroupId !== null) {
             $params[':variant_group_id'] = $variantGroupId;
         }
 
-        $stmt = $this->pdo->prepare("DELETE FROM `cart_items` WHERE `cart_token` = :token AND `product_group_id` = :group_id AND {$variantCondition}");
+        $stmt = $this->pdo->prepare("DELETE FROM `cart_items` WHERE `cart_id` = :token AND `product_group_id` = :group_id AND {$variantCondition}");
         return $stmt->execute($params);
     }
 
-    public function clearCart(string $cartToken): bool
+    public function clearCart(int $cartId): bool
     {
-        $stmt = $this->pdo->prepare('DELETE FROM `cart_items` WHERE `cart_token` = :token');
-        return $stmt->execute([':token' => $cartToken]);
+        $stmt = $this->pdo->prepare('DELETE FROM `cart_items` WHERE `cart_id` = :token');
+        return $stmt->execute([':token' => $cartId]);
     }
 
     /** @param array<string, mixed> $row */
@@ -193,7 +200,7 @@ class CartRepository implements CartRepositoryInterface
         $languageCode = (string) ($row['language_code'] ?? RequestLanguage::DEFAULT);
         $product = new Product(
             id: (int) $row['product_id'],
-            name: (string) $row['name'],
+            name: (string) ($row['name'] ?? ('Sản phẩm #' . $row['product_group_id'])),
             image: $image,
             slug: (string) $row['slug'],
             group: new ProductGroup(
@@ -236,7 +243,7 @@ class CartRepository implements CartRepositoryInterface
 
         return new CartItem(
             id: (int) $row['cart_item_id'],
-            cartToken: (string) $row['cart_token'],
+            cartId: (int) $row['cart_id'],
             productGroupId: (int) $row['product_group_id'],
             variantGroupId: $variantGroupId,
             quantity: (int) $row['quantity'],

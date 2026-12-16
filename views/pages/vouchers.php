@@ -39,7 +39,9 @@ $productNames = $productNames ?? [];
     </div>
 
     <?php if ($savedOnly): ?>
-        <p class="m-0 mb-4 text-xs text-paragraph">Ví voucher được lưu theo trình duyệt trên thiết bị này.</p>
+        <p class="m-0 mb-4 text-xs text-paragraph">
+            <?= !empty($isLoggedIn) ? 'Ví voucher được đồng bộ theo tài khoản của bạn.' : 'Vui lòng đăng nhập để lưu và sử dụng ví voucher.' ?>
+        </p>
     <?php endif; ?>
     <?php if (!empty($notice)): ?>
         <p role="status" class="m-0 mb-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-800">
@@ -88,6 +90,11 @@ $productNames = $productNames ?? [];
                                     Dùng ngay →
                                 </a>
                             </div>
+                        <?php elseif (empty($isLoggedIn)): ?>
+                            <a href="<?= e(public_url('/dang-nhap') . '?' . http_build_query(['return' => public_url('/voucher')])) ?>"
+                                class="px-3.5 py-1.5 rounded-lg bg-bg-soft text-secondary border border-secondary/30 text-xs font-bold no-underline hover:bg-secondary hover:text-white transition">
+                                Đăng nhập để lưu
+                            </a>
                         <?php else: ?>
                             <form method="post" action="<?= e(public_url('/voucher/luu')) ?>" class="m-0">
                                 <input type="hidden" name="csrf" value="<?= e($csrf) ?>">

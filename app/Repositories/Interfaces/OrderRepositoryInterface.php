@@ -31,7 +31,8 @@ interface OrderRepositoryInterface
         ?string $dateFrom = null,
         ?string $dateTo = null,
         int $page = 1,
-        int $perPage = 15
+        int $perPage = 15,
+        ?int $customerId = null
     ): array;
 
     public function updateStatus(int $id, OrderStatus $status): bool;
@@ -43,6 +44,10 @@ interface OrderRepositoryInterface
     public function restoreVariantStock(int $variantGroupId, int $quantity): void;
 
     public function markStockRestored(int $orderId): bool;
+
+    public function markAdminDelivered(int $orderId): void;
+
+    public function markCustomerReceived(int $orderId): void;
 
     public function addStatusHistory(int $orderId, ?string $fromStatus, string $toStatus, string $note = '', string $changedBy = 'system'): void;
 }

@@ -37,6 +37,7 @@ $dialCodes = [
                     <h2 class="m-0 text-lg font-bold text-emerald-900">Đặt hàng thành công!</h2>
                     <p class="m-0 mt-1 text-sm text-emerald-800">
                         Mã đơn hàng: <strong class="font-bold">#<?= e($completedOrder->orderCode) ?></strong>
+                        · <a href="<?= e(public_url('/tra-cuu-don-hang') . '?code=' . rawurlencode($completedOrder->orderCode)) ?>" class="underline font-semibold text-emerald-900">Tra cứu đơn hàng</a>
                     </p>
                 </div>
             </div>
@@ -157,6 +158,67 @@ $dialCodes = [
                     <input type="hidden" name="quantity" value="<?= (int) $buyNow['quantity'] ?>">
                 <?php endif; ?>
                 <h2 class="m-0 text-lg font-bold text-dark pb-3 border-b border-border">Thông tin nhận hàng</h2>
+
+                <?php if (!empty($savedAddresses)): ?>
+                    <div class="rounded-xl border border-border bg-bg-soft/40 p-3.5 flex flex-col gap-2.5" data-checkout-saved-addresses>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-dark uppercase tracking-wide">Địa chỉ đã lưu</span>
+                            <a href="<?= e(public_url('/tai-khoan')) ?>" class="text-xs font-semibold text-secondary no-underline hover:underline">Quản lý sổ địa chỉ</a>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <?php foreach ($savedAddresses as $idx => $addr): ?>
+                                <?php
+                                    $aParts = array_reverse(array_values(array_filter(array_map('trim', explode(',', (string) ($addr['admin_address'] ?? ''))))));
+                                    $fullAddr = implode(', ', array_filter([trim((string) ($addr['detail_address'] ?? '')), ...$aParts]));
+                                ?>
+                                <button type="button"
+                                    data-pick-saved-addr
+                                    data-addr-json="<?= e(json_encode($addr, JSON_UNESCAPED_UNICODE)) ?>"
+                                    class="text-left p-2.5 rounded-xl border transition cursor-pointer bg-white <?= $idx === 0 ? 'border-secondary ring-1 ring-secondary/20' : 'border-border hover:border-secondary/60' ?>">
+                                    <div class="flex items-center justify-between gap-1.5">
+                                        <strong class="text-xs text-dark truncate"><?= e($addr['recipient_name']) ?></strong>
+                                        <?php if (!empty($addr['is_default'])): ?>
+                                            <span class="px-1.5 py-0.5 rounded bg-secondary/10 text-secondary text-[10px] font-bold shrink-0">Mặc định</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <span class="block text-[11px] text-paragraph mt-0.5"><?= e(trim(($addr['phone_country'] ?? '+84') . ' ' . ($addr['phone'] ?? ''))) ?></span>
+                                    <span class="block text-[11px] text-dark truncate mt-0.5"><?= e($fullAddr) ?></span>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <script>
+                    (() => {
+                        const box = document.querySelector('[data-checkout-saved-addresses]');
+                        if (!box) return;
+                        const btns = Array.from(box.querySelectorAll('[data-pick-saved-addr]'));
+                        btns.forEach((btn) => {
+                            btn.addEventListener('click', () => {
+                                const data = JSON.parse(btn.dataset.addrJson || '{}');
+                                btns.forEach((b) => {
+                                    const active = b === btn;
+                                    b.classList.toggle('border-secondary', active);
+                                    b.classList.toggle('ring-1', active);
+                                    b.classList.toggle('ring-secondary/20', active);
+                                    b.classList.toggle('border-border', !active);
+                                });
+                                const nameEl = document.getElementById('checkout-name');
+                                const dialEl = document.querySelector('[name="customer_phone_country"]');
+                                const phoneEl = document.getElementById('checkout-phone');
+                                const detailEl = document.getElementById('checkout-address');
+                                const picker = document.querySelector('[data-address-picker]');
+                                if (nameEl) nameEl.value = data.recipient_name || '';
+                                if (dialEl && data.phone_country) dialEl.value = data.phone_country;
+                                if (phoneEl) phoneEl.value = data.phone || '';
+                                if (detailEl) detailEl.value = data.detail_address || '';
+                                if (picker && typeof picker.setAdminAddress === 'function') {
+                                    picker.setAdminAddress(data.admin_address || '');
+                                }
+                            });
+                        });
+                    })();
+                    </script>
+                <?php endif; ?>
 
                 <div>
                     <label for="checkout-name" class="block text-sm font-semibold text-dark mb-1.5">Họ và tên <span class="text-red-600">*</span></label>

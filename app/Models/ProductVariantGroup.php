@@ -12,7 +12,9 @@ final readonly class ProductVariantGroup
         public bool $isActive = true,
         public int $sortOrder = 0,
         public ?array $attributeIds = null,
-        public string $image = ''
+        public string $image = '',
+        public ?float $ownPrice = null,
+        public ?int $ownDiscountPercent = null
     ) {
     }
 }

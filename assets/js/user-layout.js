@@ -39,6 +39,11 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const renderCart = (summary) => {
+        const notice = document.querySelector('[data-cart-warnings]');
+        if (notice && summary?.warnings?.length) {
+            notice.textContent = summary.warnings.join(' ');
+            notice.hidden = false;
+        }
         const items = Array.isArray(summary?.items) ? summary.items : [];
         const total = Number(summary?.totalQuantity || 0);
         if (count) count.textContent = String(total);

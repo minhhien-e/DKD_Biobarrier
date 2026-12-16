@@ -16,8 +16,10 @@ final readonly class ProductGroup
         public string $image = '',
         public array $gallery = [],
         public array $badges = [],
-        public array $categoryGroupIds = []
-        ,public int $stockQuantity = 0
+        public array $categoryGroupIds = [],
+        public int $stockQuantity = 0,
+        public float $defaultPrice = 0,
+        public int $defaultDiscountPercent = 0
     ) {
     }
 }

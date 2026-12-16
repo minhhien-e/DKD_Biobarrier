@@ -32,7 +32,10 @@ class Order extends BaseEntity
         public float $subtotal = 0,
         public float $shippingFee = 0,
         public array $voucher = [],
-        public array $voucherSnapshots = []
+        public array $voucherSnapshots = [],
+        public ?int $customerId = null,
+        public ?string $adminDeliveredAt = null,
+        public ?string $customerReceivedAt = null
     ) {
         parent::__construct($id);
         $this->items = $items;
@@ -52,6 +55,21 @@ class Order extends BaseEntity
     public function canEditAddress(): bool
     {
         return in_array($this->status, [OrderStatus::Pending, OrderStatus::Confirmed], true);
+    }
+
+    public function isAdminDelivered(): bool
+    {
+        return $this->adminDeliveredAt !== null && $this->adminDeliveredAt !== '';
+    }
+
+    public function isCustomerReceived(): bool
+    {
+        return $this->customerReceivedAt !== null && $this->customerReceivedAt !== '';
+    }
+
+    public function canCustomerConfirmReceived(): bool
+    {
+        return $this->status === OrderStatus::Shipping && !$this->isCustomerReceived();
     }
 
     public function getFullPhone(): string

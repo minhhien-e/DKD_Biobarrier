@@ -45,15 +45,23 @@ class ProductVariantService implements ProductVariantServiceInterface
             throw new ValidationException('Tồn kho phải là số nguyên không âm.', ['stock_quantity' => 'Tồn kho phải là số nguyên không âm.']);
         }
 
-        $discount = filter_var($input['discount_percent'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100]]);
-        if ($discount === false) {
-            throw new ValidationException('Phần trăm giảm giá phải từ 0 đến 100.', ['discount_percent' => 'Phần trăm giảm giá phải từ 0 đến 100.']);
+        $rawDiscount = $input['discount_percent'] ?? null;
+        if ($rawDiscount === null || $rawDiscount === '') {
+            $discount = null;
+        } else {
+            $discount = filter_var($rawDiscount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100]]);
+            if ($discount === false) {
+                throw new ValidationException('Phần trăm giảm giá phải từ 0 đến 100.', ['discount_percent' => 'Phần trăm giảm giá phải từ 0 đến 100.']);
+            }
         }
 
-        $rawPrice = isset($input['price']) && is_string($input['price'])
-            ? CurrencyConverter::parseVndInput($input['price'])
-            : ($input['price'] ?? 0);
-        $price = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
+        $rawPriceInput = $input['price'] ?? null;
+        if ($rawPriceInput === null || (is_string($rawPriceInput) && trim($rawPriceInput) === '')) {
+            $price = null;
+        } else {
+            $rawPrice = is_string($rawPriceInput) ? CurrencyConverter::parseVndInput($rawPriceInput) : $rawPriceInput;
+            $price = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
+        }
 
         return $this->variantRepository->createGroup([
             'product_group_id' => $productGroupId,
@@ -82,8 +90,13 @@ class ProductVariantService implements ProductVariantServiceInterface
             $data['sku'] = $sku;
         }
         if (array_key_exists('price', $input)) {
-            $rawPrice = is_string($input['price']) ? CurrencyConverter::parseVndInput($input['price']) : $input['price'];
-            $data['price'] = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
+            $rawPriceInput = $input['price'];
+            if ($rawPriceInput === null || (is_string($rawPriceInput) && trim($rawPriceInput) === '')) {
+                $data['price'] = null;
+            } else {
+                $rawPrice = is_string($rawPriceInput) ? CurrencyConverter::parseVndInput($rawPriceInput) : $rawPriceInput;
+                $data['price'] = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
+            }
         }
         if (array_key_exists('stock_quantity', $input)) {
             $stock = filter_var($input['stock_quantity'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
@@ -93,11 +106,16 @@ class ProductVariantService implements ProductVariantServiceInterface
             $data['stock_quantity'] = $stock;
         }
         if (array_key_exists('discount_percent', $input)) {
-            $discount = filter_var($input['discount_percent'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100]]);
-            if ($discount === false) {
-                throw new ValidationException('Phần trăm giảm giá phải từ 0 đến 100.', ['discount_percent' => 'Phần trăm giảm giá phải từ 0 đến 100.']);
+            $rawDiscount = $input['discount_percent'];
+            if ($rawDiscount === null || $rawDiscount === '') {
+                $data['discount_percent'] = null;
+            } else {
+                $discount = filter_var($rawDiscount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100]]);
+                if ($discount === false) {
+                    throw new ValidationException('Phần trăm giảm giá phải từ 0 đến 100.', ['discount_percent' => 'Phần trăm giảm giá phải từ 0 đến 100.']);
+                }
+                $data['discount_percent'] = $discount;
             }
-            $data['discount_percent'] = $discount;
         }
         if (array_key_exists('is_active', $input)) {
             $data['is_active'] = !empty($input['is_active']);

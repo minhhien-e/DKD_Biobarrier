@@ -119,6 +119,14 @@ class AdminProductService
             }
 
             $tags = $this->normalizeTags($input['tags'] ?? []);
+            $rawDefaultPrice = $input['default_price'] ?? null;
+            $defaultPrice = ($rawDefaultPrice !== null && trim((string) $rawDefaultPrice) !== '')
+                ? max(0.0, round((float) (is_string($rawDefaultPrice) ? CurrencyConverter::parseVndInput($rawDefaultPrice) : $rawDefaultPrice)))
+                : ($product?->group->defaultPrice ?? 0.0);
+            $rawDefaultDiscount = $input['default_discount_percent'] ?? null;
+            $defaultDiscount = ($rawDefaultDiscount !== null && trim((string) $rawDefaultDiscount) !== '')
+                ? min(100, max(0, (int) $rawDefaultDiscount))
+                : ($product?->group->defaultDiscountPercent ?? 0);
 
             $data = [
                 'category_id' => $categoryId,
@@ -128,6 +136,8 @@ class AdminProductService
                 'description' => trim((string) ($input['description'] ?? '')),
                 'short_description' => trim((string) ($input['short_description'] ?? '')),
                 'image' => $image,
+                'default_price' => $defaultPrice,
+                'default_discount_percent' => $defaultDiscount,
                 'is_active' => array_key_exists('is_active', $input) ? (!empty($input['is_active']) ? 1 : 0) : ($product?->group->isActive === false ? 0 : 1),
                 'tags' => json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'gallery' => json_encode($gallery, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -182,8 +192,10 @@ class AdminProductService
             }
             $sku = trim((string) ($row['sku'] ?? ''));
             $stock = $row['stock_quantity'] ?? 0;
-            $discountPercent = $row['discount_percent'] ?? 0;
-            $price = $row['price'] ?? 0;
+            $rawDiscount = $row['discount_percent'] ?? '';
+            $discountPercent = ($rawDiscount === '' || $rawDiscount === null) ? null : $rawDiscount;
+            $rawPrice = $row['price'] ?? '';
+            $price = (is_string($rawPrice) ? trim($rawPrice) === '' : $rawPrice === null) ? null : $rawPrice;
 
             $ids = AttributeRepository::selectedIds($row['attribute_ids'] ?? [], $catalog);
             if ($ids !== []) {

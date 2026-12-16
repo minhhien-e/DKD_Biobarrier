@@ -1,6 +1,6 @@
 <?php
 
-final class GuestCartToken
+final class GuestCartCookie
 {
     private const COOKIE_NAME = 'dkd_cart_token';
     private const COOKIE_TTL = 2592000; // 30 days
@@ -23,10 +23,20 @@ final class GuestCartToken
             'expires' => time() + self::COOKIE_TTL,
             'path' => '/',
             'httponly' => true,
+            'secure' => session_get_cookie_params()['secure'],
             'samesite' => 'Lax',
         ]);
         $_COOKIE[self::COOKIE_NAME] = $token;
 
         return $token;
+    }
+
+    public static function forget(): void
+    {
+        setcookie(self::COOKIE_NAME, '', [
+            'expires' => time() - 3600, 'path' => '/', 'httponly' => true,
+            'secure' => session_get_cookie_params()['secure'], 'samesite' => 'Lax',
+        ]);
+        unset($_COOKIE[self::COOKIE_NAME]);
     }
 }

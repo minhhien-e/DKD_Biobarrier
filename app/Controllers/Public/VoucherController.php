@@ -8,6 +8,7 @@ class VoucherController extends BaseController
         private PromotionRepositoryInterface $promotions,
         private PromotionDisplayHelper $promotionDisplay,
         private PromotionEngine $promotionEngine,
+        private CustomerSession $customerSession,
         SeoSchemaService $schemas,
         BreadcrumbService $breadcrumbs
     ) {
@@ -23,8 +24,8 @@ class VoucherController extends BaseController
         $notice = $_SESSION['voucher_notice'] ?? '';
         unset($_SESSION['voucher_notice']);
 
-        $token = GuestCartToken::readCartToken();
-        $ownerHash = $token !== '' ? hash('sha256', $token) : '';
+        $customer = $this->customerSession->currentCustomer();
+        $ownerHash = $customer !== null ? hash('sha256', 'customer:' . $customer->id) : '';
         $scopes = $this->promotions->loadScopeOptions();
 
         $this->render('vouchers.php', [
@@ -33,6 +34,7 @@ class VoucherController extends BaseController
             'options' => $this->promotions->listPublicPromotions($ownerHash),
             'productNames' => $scopes['product_group'] ?? [],
             'promotionDisplay' => $this->promotionDisplay,
+            'isLoggedIn' => $customer !== null,
             'savedOnly' => ($_GET['tab'] ?? '') === 'saved',
             'csrf' => $_SESSION['voucher_csrf'],
         ]);
@@ -43,14 +45,19 @@ class VoucherController extends BaseController
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+        $customer = $this->customerSession->currentCustomer();
+        if ($customer === null) {
+            $_SESSION['voucher_notice'] = 'Vui lòng đăng nhập để lưu voucher vào ví.';
+            header('Location: ' . public_url('/dang-nhap') . '?' . http_build_query(['return' => public_url('/voucher')]), true, 303);
+            return;
+        }
         if (!isset($_SESSION['voucher_csrf']) || !is_string($_POST['csrf'] ?? null)
             || !hash_equals($_SESSION['voucher_csrf'], $_POST['csrf'])) {
             http_response_code(403);
             return;
         }
         $id = (int) ($_POST['id'] ?? 0);
-        $token = GuestCartToken::ensureCartToken();
-        $ownerHash = hash('sha256', $token);
+        $ownerHash = hash('sha256', 'customer:' . $customer->id);
         $this->promotions->saveToWallet($ownerHash, $id);
         $_SESSION['voucher_notice'] = 'Đã lưu voucher vào ví của bạn.';
         header('Location: ' . public_url('/voucher') . '#voucher-' . $id, true, 303);

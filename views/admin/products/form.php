@@ -82,6 +82,31 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
         $currency = Currency::forLanguage($formLang);
         ?>
 
+        <div class="rounded-xl border border-border bg-bg-soft/30 p-4 flex flex-col gap-3">
+            <div>
+                <span class="admin-label mb-0">Giá &amp; giảm giá mặc định (nhóm sản phẩm)</span>
+                <p class="m-0 text-xs text-paragraph">Áp dụng cho mọi biến thể để trống giá / % giảm. Nếu biến thể nhập giá trị riêng thì sẽ ghi đè giá mặc định này.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-dark mb-1" for="product-default-price">Giá gốc mặc định (VNĐ)</label>
+                    <input id="product-default-price" type="text" inputmode="numeric"
+                        name="default_price"
+                        data-currency-input
+                        data-currency-lang="vi"
+                        value="<?= e(($sharedProduct?->defaultPrice ?? 0) > 0 ? CurrencyConverter::formatVndInput($sharedProduct->defaultPrice) : '') ?>"
+                        placeholder="VD: 350.000" class="admin-input text-sm py-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-dark mb-1" for="product-default-discount">Giảm giá mặc định (%)</label>
+                    <input id="product-default-discount" type="number" min="0" max="100" step="1"
+                        name="default_discount_percent"
+                        value="<?= (int) ($sharedProduct?->defaultDiscountPercent ?? 0) ?>"
+                        placeholder="0" class="admin-input text-sm py-2">
+                </div>
+            </div>
+        </div>
+
         <a href="<?= e(APP_URL) ?>/admin/products/attributes"><?= e($t('attributes.manage')) ?></a>
         <div data-variants-editor class="rounded-xl border border-border bg-surface/40 p-4 flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
@@ -108,18 +133,18 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                                     value="<?= e($vg->sku) ?>" placeholder="SKU biến thể" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-4">
-                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá gốc (VNĐ)</label>
+                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá riêng (VNĐ)</label>
                                 <input type="text" inputmode="numeric"
                                     name="variants[<?= $idx ?>][price]"
                                     data-currency-input
                                     data-currency-lang="vi"
-                                    value="<?= e($vg->price > 0 ? CurrencyConverter::formatVndInput($vg->price) : '') ?>"
-                                    placeholder="Giá gốc (VNĐ)" class="admin-input text-xs py-1.5">
+                                    value="<?= e($vg->ownPrice !== null && $vg->ownPrice > 0 ? CurrencyConverter::formatVndInput($vg->ownPrice) : '') ?>"
+                                    placeholder="Để trống = theo nhóm" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm (%)</label>
+                                <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm riêng (%)</label>
                                 <input type="number" min="0" max="100" step="1" name="variants[<?= $idx ?>][discount_percent]"
-                                    value="<?= (int) $vg->discountPercent ?>" placeholder="0" class="admin-input text-xs py-1.5">
+                                    value="<?= $vg->ownDiscountPercent !== null ? (int) $vg->ownDiscountPercent : '' ?>" placeholder="Theo nhóm" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-2">
                                 <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Tồn kho (nhóm)</label>
@@ -144,16 +169,16 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                             <input type="text" name="variants[__INDEX__][sku]" maxlength="100" placeholder="SKU biến thể" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-4">
-                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá gốc (VNĐ)</label>
+                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giá riêng (VNĐ)</label>
                             <input type="text" inputmode="numeric"
                                 name="variants[__INDEX__][price]"
                                 data-currency-input
                                 data-currency-lang="vi"
-                                placeholder="Giá gốc (VNĐ)" class="admin-input text-xs py-1.5">
+                                placeholder="Để trống = theo nhóm" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-2">
-                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm (%)</label>
-                            <input type="number" min="0" max="100" step="1" name="variants[__INDEX__][discount_percent]" value="0" placeholder="0" class="admin-input text-xs py-1.5">
+                            <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Giảm riêng (%)</label>
+                            <input type="number" min="0" max="100" step="1" name="variants[__INDEX__][discount_percent]" value="" placeholder="Theo nhóm" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-[11px] font-semibold uppercase text-paragraph mb-1">Tồn kho (nhóm)</label>

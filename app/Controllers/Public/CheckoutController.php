@@ -11,6 +11,8 @@ class CheckoutController extends BaseController
         private ProductVariantServiceInterface $variantService,
         private PromotionRepositoryInterface $promotions,
         private PromotionDisplayHelper $promotionDisplay,
+        private CustomerSession $customerSession,
+        private CustomerRepository $customers,
         ?SeoSchemaService $seoSchemaService = null,
         ?BreadcrumbService $breadcrumbService = null
     ) {
@@ -83,7 +85,9 @@ class CheckoutController extends BaseController
         }
 
         if ($buyNow === null) {
-            $summary = $this->cartService->getSummary($token, $language);
+            $summary = $this->cartService->withCurrentCart(
+                fn(int $cartId): array => $this->cartService->getSummaryByCartId($cartId, $language)
+            );
             $variantsByProductGroup = [];
             foreach ($summary['items'] as $cartItem) {
                 $pgId = $cartItem->productGroupId;
@@ -97,12 +101,27 @@ class CheckoutController extends BaseController
         $oldInput = $_SESSION['_checkout_old'] ?? [];
         unset($_SESSION['_checkout_error'], $_SESSION['_checkout_old']);
 
+        $loggedInCustomer = $this->customerSession->currentCustomer();
+        $walletOwnerHash = $loggedInCustomer !== null ? hash('sha256', 'customer:' . $loggedInCustomer->id) : '';
+        $savedAddresses = $loggedInCustomer !== null ? $this->customers->listAddresses($loggedInCustomer->id) : [];
+
+        // Auto-prefill checkout fields from default saved address / customer profile when not returning from validation error
+        if (empty($oldInput) && $loggedInCustomer !== null) {
+            $defaultAddr = $savedAddresses[0] ?? null;
+            $oldInput = [
+                'customer_name' => (string) ($defaultAddr['recipient_name'] ?? $loggedInCustomer->fullName),
+                'customer_phone_country' => (string) ($defaultAddr['phone_country'] ?? '+84'),
+                'customer_phone' => (string) ($defaultAddr['phone'] ?? $loggedInCustomer->phone),
+                'customer_email' => $loggedInCustomer->email,
+                'shipping_admin_address' => (string) ($defaultAddr['admin_address'] ?? ''),
+                'shipping_address' => (string) ($defaultAddr['detail_address'] ?? ''),
+            ];
+        }
+
         $this->render('checkout.php', [
-            'voucherOptions' => $completedOrder === null && $summary['items']
-                ? $this->promotions->listPublicPromotions(
-                    GuestCartToken::readCartToken() !== '' ? hash('sha256', GuestCartToken::readCartToken()) : '',
-                    true
-                )
+            'savedAddresses' => $savedAddresses,
+            'voucherOptions' => $completedOrder === null && $summary['items'] && $walletOwnerHash !== ''
+                ? $this->promotions->listPublicPromotions($walletOwnerHash, true)
                 : [],
             'voucherProductNames' => $completedOrder === null && $summary['items']
                 ? ($this->promotions->loadScopeOptions()['product_group'] ?? [])
@@ -134,14 +153,17 @@ class CheckoutController extends BaseController
             $input['shipping_voucher_code'] = $input['shipping_voucher_choice'];
         }
         $isBuyNow = !empty($_POST['buy_now']);
+        $customer = $this->customerSession->currentCustomer();
+        $input['customer_id'] = $customer !== null ? $customer->id : null;
         try {
             if ($isBuyNow) {
                 $pgId = (int) ($_POST['product_group_id'] ?? 0);
                 $vgId = (int) ($_POST['variant_group_id'] ?? 0) ?: null;
                 $qty = max(1, (int) ($_POST['quantity'] ?? 1));
-                $order = $this->orderService->createDirectOrder($pgId, $vgId, $qty, $input, $language, walletToken: GuestCartToken::readCartToken());
+                $order = $this->orderService->createDirectOrder($pgId, $vgId, $qty, $input, $language, walletToken: GuestCartCookie::readCartToken());
             } else {
-                $order = $this->orderService->createFromCart(GuestCartToken::readCartToken(), $input, $language);
+                $cartKey = $customer !== null ? ('customer:' . $customer->id) : GuestCartCookie::readCartToken();
+                $order = $this->orderService->createFromCart($cartKey, $input, $language);
             }
             header('Location: ' . public_url('/thanh-toan', $language) . '?order=' . rawurlencode($order->orderCode));
             exit;
