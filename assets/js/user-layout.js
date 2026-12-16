@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const empty = document.querySelector('[data-cart-empty]');
     const subtotalWrap = document.querySelector('[data-cart-subtotal-wrap]');
     const subtotalEl = document.querySelector('[data-cart-subtotal]');
+    const clearBtn = document.querySelector('[data-cart-clear]');
 
     const escapeHtml = (str) => String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -43,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (count) count.textContent = String(total);
         if (countLabel) countLabel.textContent = String(total);
         if (empty) empty.hidden = items.length > 0;
+        if (clearBtn) clearBtn.hidden = items.length === 0;
         if (subtotalWrap) subtotalWrap.hidden = items.length === 0;
         if (subtotalEl) subtotalEl.textContent = String(summary?.formattedSubtotal || '');
         if (!list) return;
@@ -277,6 +279,40 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         toggle.addEventListener('click', () => setOpen(panel.hidden));
+        let clearConfirmTimer = null;
+        panel.addEventListener('click', async (event) => {
+            const btn = event.target.closest('[data-cart-clear]');
+            if (!btn) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const labelEl = btn.querySelector('[data-cart-clear-label]');
+            const resetBtn = () => {
+                btn.dataset.confirming = '0';
+                if (labelEl) labelEl.textContent = 'Xóa tất cả';
+                btn.style.background = '#fef2f2';
+                btn.style.color = '#dc2626';
+                btn.style.borderColor = '#fecaca';
+            };
+            if (btn.dataset.confirming !== '1') {
+                btn.dataset.confirming = '1';
+                if (labelEl) labelEl.textContent = 'Xác nhận xóa?';
+                btn.style.background = '#dc2626';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#dc2626';
+                if (clearConfirmTimer) window.clearTimeout(clearConfirmTimer);
+                clearConfirmTimer = window.setTimeout(resetBtn, 3000);
+                return;
+            }
+            if (clearConfirmTimer) window.clearTimeout(clearConfirmTimer);
+            resetBtn();
+            try {
+                const data = await cartRequest('/api/cart/clear', {});
+                renderCart(data);
+                if (document.querySelector('[data-checkout-summary]')) {
+                    window.location.reload();
+                }
+            } catch (e) {}
+        });
         close?.addEventListener('click', () => setOpen(false));
         document.addEventListener('click', (event) => {
             if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) {
@@ -838,8 +874,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const wardSel = picker.querySelector('[data-addr-ward]');
         if (!hiddenInput || !countrySel || !provinceSel || !wardSel) return;
 
+        const provinceWrap = provinceSel.closest('div');
+        const wardWrap = wardSel.closest('div');
+
+        const toggleVietnamFields = () => {
+            const isVn = countrySel.value === 'Việt Nam';
+            if (provinceWrap) provinceWrap.hidden = !isVn;
+            if (wardWrap) wardWrap.hidden = !isVn;
+            provinceSel.required = isVn;
+            wardSel.required = isVn;
+            if (!isVn) {
+                provinceSel.value = '';
+                wardSel.value = '';
+            }
+        };
+
         const syncHidden = () => {
-            const parts = [countrySel.value, provinceSel.value, wardSel.value].filter(Boolean);
+            const isVn = countrySel.value === 'Việt Nam';
+            const parts = isVn
+                ? [countrySel.value, provinceSel.value, wardSel.value].filter(Boolean)
+                : [];
             hiddenInput.value = parts.join(', ');
         };
 
@@ -868,6 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
             fillSelect(countrySel, Object.keys(ADDRESS_DATA), 'Chọn quốc gia', country);
             populateProvinces(country, province);
             populateWards(country, province, ward);
+            toggleVietnamFields();
             syncHidden();
         };
 
@@ -876,6 +931,7 @@ document.addEventListener('DOMContentLoaded', () => {
         countrySel.addEventListener('change', () => {
             populateProvinces(countrySel.value);
             populateWards(countrySel.value, '');
+            toggleVietnamFields();
             syncHidden();
         });
 

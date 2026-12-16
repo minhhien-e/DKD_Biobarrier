@@ -325,15 +325,32 @@ final class PdoPromotionRepository implements PromotionRepositoryInterface
 
     public function loadScopeOptions(): array
     {
+        $productRows = $this->pdo->query(
+            "SELECT g.id,
+                    COALESCE(MAX(CASE WHEN p.language_code='vi' THEN p.name END), MIN(p.name), 'Sản phẩm') AS name,
+                    COALESCE(NULLIF(g.image, ''), MAX(p.image), '') AS image
+             FROM product_groups g
+             LEFT JOIN products p ON p.group_id = g.id
+             GROUP BY g.id, g.image
+             ORDER BY name ASC"
+        )->fetchAll();
+
+        $productGroups = [];
+        $productImages = [];
+        foreach ($productRows as $row) {
+            $gid = (int) $row['id'];
+            $productGroups[$gid] = (string) $row['name'];
+            $img = trim((string) ($row['image'] ?? ''));
+            $productImages[$gid] = $img !== '' ? seo_absolute_url($img) : '';
+        }
+
         return [
             'category' => $this->pdo->query(
-                "SELECT g.id, CONCAT(COALESCE(MAX(CASE WHEN c.language_code='vi' THEN c.name END), MIN(c.name), 'Danh mục'), ' #', g.id)
+                "SELECT g.id, COALESCE(MAX(CASE WHEN c.language_code='vi' THEN c.name END), MIN(c.name), 'Danh mục')
                  FROM category_groups g LEFT JOIN categories c ON c.group_id = g.id GROUP BY g.id ORDER BY 2"
             )->fetchAll(PDO::FETCH_KEY_PAIR),
-            'product_group' => $this->pdo->query(
-                "SELECT g.id, CONCAT(COALESCE(MAX(CASE WHEN p.language_code='vi' THEN p.name END), MIN(p.name), 'Sản phẩm'), ' #', g.id)
-                 FROM product_groups g LEFT JOIN products p ON p.group_id = g.id GROUP BY g.id ORDER BY 2"
-            )->fetchAll(PDO::FETCH_KEY_PAIR),
+            'product_group' => $productGroups,
+            'product_group_images' => $productImages,
         ];
     }
 

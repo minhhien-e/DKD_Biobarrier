@@ -80,8 +80,15 @@ $brandImage = $companyInfo?->image ?? '';
             </form>
 
             <aside id="site-cart" class="site-cart" data-site-cart hidden>
-                <div class="site-cart-header">
+                <div class="site-cart-header flex items-center justify-between gap-3">
                     <div><strong>Giỏ hàng</strong><small><span data-cart-count-label>0</span> sản phẩm</small></div>
+                    <button type="button" data-cart-clear hidden
+                        style="font-size:12px;line-height:1;text-decoration:none;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:6px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;">
+                        <svg style="width:14px;height:14px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/>
+                        </svg>
+                        <span data-cart-clear-label>Xóa tất cả</span>
+                    </button>
                 </div>
                 <div data-cart-items class="site-cart-items"></div>
                 <div data-cart-empty class="site-cart-empty" hidden><span class="site-cart-empty-icon">🛍</span><strong>Giỏ hàng đang trống</strong><small>Hãy chọn sản phẩm bạn yêu thích.</small></div>

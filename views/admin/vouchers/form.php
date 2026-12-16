@@ -94,12 +94,60 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
                                         <?php endforeach; ?>
                                     </select>
                                 <?php elseif (($field['input_type'] ?? '') === 'product_select'): ?>
-                                    <select id="<?= e($inputId) ?>" name="voucher_config[<?= e($typeKey) ?>][<?= e($fName) ?>]" class="admin-input" <?= $isCurrent ? '' : 'disabled' ?>>
-                                        <option value="0"><?= e($field['placeholder'] ?? 'Tự động chọn sản phẩm giá thấp nhất') ?></option>
-                                        <?php foreach (($scopeOptions['product_group'] ?? []) as $pgId => $pgLabel): ?>
-                                            <option value="<?= (int) $pgId ?>" <?= (int) $fVal === (int) $pgId ? 'selected' : '' ?>><?= e($pgLabel) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
+                                    <?php
+                                        $pgImages = $scopeOptions['product_group_images'] ?? [];
+                                        $selectedPgInt = (int) $fVal;
+                                        $selectedPgLabel = ($selectedPgInt > 0 && isset($scopeOptions['product_group'][$selectedPgInt]))
+                                            ? (string) $scopeOptions['product_group'][$selectedPgInt]
+                                            : '';
+                                        $defaultPlaceholder = (string) ($field['placeholder'] ?? 'Tự động chọn');
+                                    ?>
+                                    <div class="relative" data-product-combobox>
+                                        <input type="hidden" name="voucher_config[<?= e($typeKey) ?>][<?= e($fName) ?>]"
+                                            value="<?= $selectedPgInt ?>" data-pcombo-value <?= $isCurrent ? '' : 'disabled' ?>>
+                                        <div class="relative">
+                                            <input
+                                                id="<?= e($inputId) ?>"
+                                                type="text"
+                                                autocomplete="off"
+                                                value="<?= e($selectedPgLabel) ?>"
+                                                placeholder="<?= e($defaultPlaceholder) ?>"
+                                                data-pcombo-search
+                                                <?= $isCurrent ? '' : 'disabled' ?>
+                                                style="padding-right:52px;"
+                                                class="admin-input"
+                                            >
+                                            <button type="button" data-pcombo-clear
+                                                style="position:absolute;right:28px;top:50%;transform:translateY(-50%);"
+                                                class="<?= $selectedPgInt === 0 ? 'hidden' : '' ?> text-paragraph hover:text-dark px-1.5 py-0.5 text-sm leading-none bg-transparent border-0 cursor-pointer"
+                                                title="Bỏ chọn">&times;</button>
+                                            <button type="button" data-pcombo-toggle
+                                                style="position:absolute;right:8px;top:50%;transform:translateY(-50%);"
+                                                class="text-paragraph hover:text-dark p-1 bg-transparent border-0 cursor-pointer"
+                                                aria-label="Mở danh sách">▾</button>
+                                        </div>
+                                        <div data-pcombo-dropdown
+                                            style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:60;"
+                                            class="hidden bg-white border border-border rounded-xl shadow-xl max-h-60 overflow-y-auto py-1">
+                                            <button type="button" data-pcombo-option data-opt-id="0" data-opt-name=""
+                                                class="w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 hover:bg-bg-soft border-0 bg-transparent cursor-pointer <?= $selectedPgInt === 0 ? 'bg-bg-soft font-semibold text-secondary' : 'text-paragraph' ?>">
+                                                <span class="truncate"><?= e($defaultPlaceholder) ?></span>
+                                            </button>
+                                            <?php foreach (($scopeOptions['product_group'] ?? []) as $pgId => $pgLabel): ?>
+                                                <?php $thumb = (string) ($pgImages[(int) $pgId] ?? ''); ?>
+                                                <button type="button" data-pcombo-option data-opt-id="<?= (int) $pgId ?>" data-opt-name="<?= e($pgLabel) ?>"
+                                                    class="w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 hover:bg-bg-soft border-0 bg-transparent cursor-pointer <?= $selectedPgInt === (int) $pgId ? 'bg-bg-soft font-semibold text-secondary' : 'text-dark' ?>">
+                                                    <?php if ($thumb !== ''): ?>
+                                                        <img src="<?= e($thumb) ?>" alt="" class="w-8 h-8 rounded-lg object-cover border border-border shrink-0" loading="lazy">
+                                                    <?php else: ?>
+                                                        <span class="w-8 h-8 rounded-lg bg-surface border border-border shrink-0 inline-flex items-center justify-center text-[10px] text-paragraph">SP</span>
+                                                    <?php endif; ?>
+                                                    <span class="truncate"><?= e($pgLabel) ?></span>
+                                                </button>
+                                            <?php endforeach; ?>
+                                            <div data-pcombo-empty class="hidden px-3 py-3 text-xs text-paragraph text-center">Không tìm thấy sản phẩm.</div>
+                                        </div>
+                                    </div>
                                 <?php else: ?>
                                     <input
                                         id="<?= e($inputId) ?>"
@@ -292,5 +340,51 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
             row.classList.toggle('hidden', !row.textContent.toLocaleLowerCase().includes(q));
         });
     }));
+
+    // Searchable product comboboxes with thumbnails
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLocaleLowerCase().trim();
+    document.querySelectorAll('[data-product-combobox]').forEach((box) => {
+        const valInput = box.querySelector('[data-pcombo-value]');
+        const searchInput = box.querySelector('[data-pcombo-search]');
+        const clearBtn = box.querySelector('[data-pcombo-clear]');
+        const toggleBtn = box.querySelector('[data-pcombo-toggle]');
+        const dropdown = box.querySelector('[data-pcombo-dropdown]');
+        const emptyEl = box.querySelector('[data-pcombo-empty]');
+        const options = Array.from(box.querySelectorAll('[data-pcombo-option]'));
+        let selectedName = searchInput?.value || '';
+
+        const filter = (q) => {
+            const nq = norm(q);
+            let vis = 0;
+            options.forEach((opt) => {
+                const match = nq === '' || norm(opt.dataset.optName || opt.textContent).includes(nq);
+                opt.style.display = match ? '' : 'none';
+                if (match) vis++;
+            });
+            if (emptyEl) emptyEl.classList.toggle('hidden', vis > 0);
+        };
+        const close = () => {
+            dropdown?.classList.add('hidden');
+            if (searchInput) searchInput.value = selectedName;
+            filter('');
+        };
+        const select = (id, name) => {
+            selectedName = name;
+            if (valInput) valInput.value = id;
+            if (searchInput) searchInput.value = name;
+            clearBtn?.classList.toggle('hidden', id === '0' || id === '');
+            close();
+        };
+
+        searchInput?.addEventListener('focus', () => { filter(''); dropdown?.classList.remove('hidden'); });
+        searchInput?.addEventListener('input', () => { filter(searchInput.value); dropdown?.classList.remove('hidden'); });
+        toggleBtn?.addEventListener('click', () => {
+            if (dropdown?.classList.contains('hidden')) { filter(''); dropdown.classList.remove('hidden'); searchInput?.focus(); }
+            else { close(); }
+        });
+        clearBtn?.addEventListener('click', () => select('0', ''));
+        options.forEach((opt) => opt.addEventListener('click', () => select(opt.dataset.optId || '0', opt.dataset.optName || '')));
+        document.addEventListener('click', (e) => { if (!box.contains(e.target)) close(); });
+    });
 })();
 </script>

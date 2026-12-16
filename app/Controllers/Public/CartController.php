@@ -81,6 +81,16 @@ class CartController
         $this->respondJson($this->formatSummary($summary, $language));
     }
 
+    public function clear(): void
+    {
+        $token = GuestCartToken::readCartToken();
+        $language = $this->resolveLanguage();
+        if ($token !== '') {
+            $this->cartService->clear($token);
+        }
+        $this->respondJson($this->formatSummary(['items' => [], 'totalQuantity' => 0, 'subtotal' => 0.0], $language));
+    }
+
     public function remove(): void
     {
         $payload = $this->readJson();

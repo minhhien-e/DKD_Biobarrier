@@ -27,6 +27,7 @@ $router->get('/api/cart', [CartController::class, 'index']);
 $router->post('/api/cart/add', [CartController::class, 'add']);
 $router->post('/api/cart/update', [CartController::class, 'update']);
 $router->post('/api/cart/remove', [CartController::class, 'remove']);
+$router->post('/api/cart/clear', [CartController::class, 'clear']);
 
 require_once __DIR__ . '/admin.php';
 
