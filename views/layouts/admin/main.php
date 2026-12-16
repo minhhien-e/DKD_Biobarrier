@@ -13,6 +13,7 @@ $navLinks = [
     ['key' => 'dashboard', 'label' => $t('admin.dashboard_link'), 'url' => APP_URL . '/admin'],
     ['key' => 'categories', 'label' => $t('admin.categories'), 'url' => APP_URL . '/admin/categories'],
     ['key' => 'products', 'label' => $t('admin.products'), 'url' => APP_URL . '/admin/products'],
+    ['key' => 'attributes', 'label' => $t('attributes.title'), 'url' => APP_URL . '/admin/products/attributes'],
     ['key' => 'vouchers', 'label' => 'Voucher', 'url' => APP_URL . '/admin/vouchers'],
     ['key' => 'orders', 'label' => 'Đơn hàng', 'url' => APP_URL . '/admin/orders'],
     ['key' => 'news', 'label' => $t('admin.news'), 'url' => APP_URL . '/admin/news'],

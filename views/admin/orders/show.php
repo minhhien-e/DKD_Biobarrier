@@ -213,14 +213,21 @@ $refTotal = $order->getFormattedReferenceTotal($selectedLang);
                         $vId = (int) ($v['voucher_id'] ?? $v['promotion_id'] ?? 0);
                         $vCode = (string) ($v['voucher_code'] ?? $v['coupon_code'] ?? '');
                         $vName = (string) ($v['voucher_name'] ?? $v['promotion_name'] ?? '');
+                        $vType = (string) ($v['voucher_type'] ?? '');
                         $vDiscount = (float) ($v['voucher_discount_amount'] ?? $v['total_discount_vnd'] ?? 0);
+                        $vShipDiscount = (float) ($v['voucher_shipping_discount_amount'] ?? $v['shipping_discount_amount_vnd'] ?? 0);
+                        $vMax = $v['voucher_max_discount_amount'] ?? $v['max_discount_amount'] ?? null;
                     ?>
-                    <tr><td colspan="4">Voucher #<?= $vId ?> · <?= e($vCode) ?> · <?= e($vName) ?>
-                        (<?= e($v['voucher_value']) ?> <?= $v['voucher_type'] === 'percent' ? '%' : 'VND' ?>),
-                        đơn tối thiểu <?= e(CurrencyConverter::formatVnd($v['voucher_min_order_amount'])) ?>,
-                        giảm tối đa <?= $v['voucher_max_discount_amount'] === null ? 'không giới hạn' : e(CurrencyConverter::formatVnd($v['voucher_max_discount_amount'])) ?>
-                        <?php if ($v['voucher_shipping_discount_amount'] > 0): ?> · Trong đó giảm phí vận chuyển <?= e(CurrencyConverter::formatVnd($v['voucher_shipping_discount_amount'])) ?><?php endif; ?>
-                    </td><td>−<?= e(CurrencyConverter::formatVnd($vDiscount)) ?></td></tr>
+                    <tr>
+                        <td colspan="4" class="text-xs text-paragraph">
+                            <strong class="text-dark">Voucher #<?= $vId ?> · <?= e($vCode) ?></strong>
+                            <?php if ($vName !== ''): ?> · <?= e($vName) ?><?php endif; ?>
+                            <?php if ($vType !== ''): ?> <span class="px-1.5 py-0.5 rounded bg-surface font-mono text-[11px]"><?= e($vType) ?></span><?php endif; ?>
+                            <?php if ($vMax !== null && (float) $vMax > 0): ?> · Giảm tối đa <?= e(CurrencyConverter::formatVnd((float) $vMax)) ?><?php endif; ?>
+                            <?php if ($vShipDiscount > 0): ?> · Giảm phí vận chuyển <?= e(CurrencyConverter::formatVnd($vShipDiscount)) ?><?php endif; ?>
+                        </td>
+                        <td class="text-right font-semibold text-emerald-700 whitespace-nowrap">−<?= e(CurrencyConverter::formatVnd($vDiscount)) ?></td>
+                    </tr>
                 <?php endforeach; ?>
                 <tr class="border-t border-border bg-surface/50">
                     <td colspan="4" class="text-right font-bold text-dark">Tổng thanh toán (VNĐ)</td>
@@ -244,16 +251,54 @@ $refTotal = $order->getFormattedReferenceTotal($selectedLang);
 </div>
 
 <?php if ($payment): ?>
-<section class="card p-4">
-    <h2>Thanh toán COD · <?= e($payment['status']) ?></h2>
-    <p><?= e(CurrencyConverter::formatVnd($payment['amount'])) ?> <?= e($payment['transaction_code'] ?? '') ?></p>
-    <?php $actions = ['pending'=>['failed'=>'Thất bại','expired'=>'Hết hạn'], 'failed'=>['pending'=>'Thử lại','expired'=>'Hết hạn'], 'paid'=>['refunded'=>'Ghi nhận hoàn tiền']][$payment['status']] ?? []; ?>
+<?php
+    $payStatus = (string) ($payment['status'] ?? 'pending');
+    $payBadgeMap = [
+        'pending' => ['Chờ thanh toán', 'bg-amber-50 text-amber-700 border-amber-200'],
+        'paid' => ['Đã thanh toán', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        'failed' => ['Thất bại', 'bg-red-50 text-red-700 border-red-200'],
+        'expired' => ['Hết hạn', 'bg-surface text-paragraph border-border'],
+        'cancelled' => ['Đã hủy', 'bg-red-50 text-red-700 border-red-200'],
+        'refunded' => ['Đã hoàn tiền', 'bg-blue-50 text-blue-700 border-blue-200'],
+    ];
+    [$payLabel, $payBadgeClass] = $payBadgeMap[$payStatus] ?? [$payStatus, 'bg-surface text-paragraph border-border'];
+    $actions = [
+        'pending' => ['failed' => 'Đánh dấu thất bại', 'expired' => 'Đánh dấu hết hạn'],
+        'failed' => ['pending' => 'Thử lại thanh toán', 'expired' => 'Đánh dấu hết hạn'],
+        'paid' => ['refunded' => 'Ghi nhận hoàn tiền'],
+    ][$payStatus] ?? [];
+?>
+<section class="admin-card p-5 mt-6 flex flex-col gap-4">
+    <div class="pb-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <h2 class="m-0 text-base font-bold text-dark">Thanh toán COD</h2>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border <?= e($payBadgeClass) ?>">
+                <?= e($payLabel) ?>
+            </span>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+            <strong class="text-secondary text-base"><?= e(CurrencyConverter::formatVnd((float) $payment['amount'])) ?></strong>
+            <?php if (!empty($payment['transaction_code'])): ?>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-surface text-paragraph"><?= e($payment['transaction_code']) ?></span>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <?php if ($actions): ?>
-    <form method="post" action="<?= e(APP_URL.'/admin/orders/payment/'.$order->id) ?>">
-        <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
-        <label>Mã giao dịch <input name="reference" maxlength="100"></label>
-        <?php foreach ($actions as $value => $label): ?><button name="status" value="<?= e($value) ?>"><?= e($label) ?></button> <?php endforeach; ?>
-    </form>
+        <form method="post" action="<?= e(APP_URL . '/admin/orders/payment/' . $order->id) ?>" class="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
+            <div class="w-full sm:w-72">
+                <label class="admin-label" for="payment-ref">Mã giao dịch (tùy chọn)</label>
+                <input id="payment-ref" name="reference" maxlength="100" placeholder="VD: COD-123456" class="admin-input">
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php foreach ($actions as $value => $label): ?>
+                    <button type="submit" name="status" value="<?= e($value) ?>" class="admin-btn-ghost px-4 py-2.5 text-xs">
+                        <?= e($label) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </form>
     <?php endif; ?>
 </section>
 <?php endif; ?>

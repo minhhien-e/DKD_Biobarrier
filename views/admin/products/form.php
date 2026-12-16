@@ -23,8 +23,8 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label"><?= e($t('admin.product_name_required')) ?></label>
-                <input type="text" name="name" required maxlength="255" value="<?= e($isEdit ? $product->name : '') ?>" class="admin-input">
+                <label class="admin-label" for="product-name"><?= e($t('admin.product_name_required')) ?></label>
+                <input type="text" id="product-name" name="name" required maxlength="255" value="<?= e($isEdit ? $product->name : '') ?>" class="admin-input">
             </div>
 
             <div>
@@ -82,11 +82,12 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
         $currency = Currency::forLanguage($formLang);
         ?>
 
+        <a href="<?= e(APP_URL) ?>/admin/products/attributes"><?= e($t('attributes.manage')) ?></a>
         <div data-variants-editor class="rounded-xl border border-border bg-surface/40 p-4 flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <span class="admin-label mb-0">Biến thể sản phẩm (SKU, giá gốc VNĐ, tồn kho &amp; thuộc tính)</span>
-                    <p class="m-0 text-xs text-paragraph">SKU, giá gốc VNĐ, giảm giá (%) và tồn kho dùng chung cho mọi ngôn ngữ; thuộc tính (VD: Dung tích: 500ml) lưu theo từng ngôn ngữ.</p>
+                    <p class="m-0 text-xs text-paragraph"><?= e($t('attributes.hint')) ?></p>
                 </div>
                 <button type="button" data-variant-add class="admin-btn-ghost text-xs px-3 py-1.5">+ Thêm biến thể</button>
             </div>
@@ -97,9 +98,8 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                 $variantsByGroup = $variantsByGroup ?? [];
                 foreach ($variantGroups as $idx => $vg):
                     $v = $variantsByGroup[$vg->id] ?? null;
-                    $attrs = $v !== null && $v->attributes !== [] ? $v->attributes : ['Dung tích' => ''];
                 ?>
-                    <div data-variant-row data-variant-index="<?= $idx ?>" class="bg-white p-3 rounded-lg border border-border flex flex-col gap-2.5">
+                    <div id="variant-<?= (int) $vg->id ?>" data-variant-row data-variant-index="<?= $idx ?>" class="bg-white p-3 rounded-lg border border-border flex flex-col gap-2.5">
                         <input type="hidden" name="variants[<?= $idx ?>][group_id]" value="<?= (int) $vg->id ?>">
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
                             <div class="md:col-span-3">
@@ -127,28 +127,11 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                                     value="<?= (int) $vg->stockQuantity ?>" placeholder="Tồn kho" class="admin-input text-xs py-1.5">
                             </div>
                             <div class="md:col-span-1 text-right">
-                                <button type="button" data-variant-remove title="Xóa biến thể"
+                                <button type="button" data-variant-remove aria-label="X?a bi?n th?" title="Xóa biến thể"
                                     class="admin-btn-danger text-xs px-2.5 py-1.5">×</button>
                             </div>
                         </div>
-                        <div class="border-t border-border pt-2 flex flex-col gap-1.5" data-variant-attrs>
-                            <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-semibold uppercase text-paragraph">Thuộc tính (VD: Dung tích : 500ml)</span>
-                                <button type="button" data-variant-attr-add class="text-xs font-semibold text-secondary bg-transparent border-0 cursor-pointer hover:underline">+ Thêm thuộc tính</button>
-                            </div>
-                            <div data-variant-attr-list class="flex flex-col gap-1.5">
-                                <?php foreach ($attrs as $attrKey => $attrVal): ?>
-                                    <div data-variant-attr-row class="grid grid-cols-12 gap-2 items-center">
-                                        <input type="text" name="variants[<?= $idx ?>][attr_keys][]" value="<?= e((string) $attrKey) ?>"
-                                            placeholder="Tên (VD: Dung tích)" class="col-span-5 admin-input text-xs py-1">
-                                        <input type="text" name="variants[<?= $idx ?>][attr_vals][]" value="<?= e((string) $attrVal) ?>"
-                                            placeholder="Giá trị (VD: 500ml)" class="col-span-6 admin-input text-xs py-1">
-                                        <button type="button" data-variant-attr-remove title="Xóa thuộc tính"
-                                            class="col-span-1 text-xs text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
+                        <?php $rowIndex = $idx; require __DIR__.'/variant_attributes.php'; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -177,26 +160,11 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                             <input type="number" min="0" step="1" name="variants[__INDEX__][stock_quantity]" value="0" placeholder="Tồn kho" class="admin-input text-xs py-1.5">
                         </div>
                         <div class="md:col-span-1 text-right">
-                            <button type="button" data-variant-remove title="Xóa biến thể"
+                            <button type="button" data-variant-remove aria-label="X?a bi?n th?" title="Xóa biến thể"
                                 class="admin-btn-danger text-xs px-2.5 py-1.5">×</button>
                         </div>
                     </div>
-                    <div class="border-t border-border pt-2 flex flex-col gap-1.5" data-variant-attrs>
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-semibold uppercase text-paragraph">Thuộc tính (VD: Dung tích : 500ml)</span>
-                            <button type="button" data-variant-attr-add class="text-xs font-semibold text-secondary bg-transparent border-0 cursor-pointer hover:underline">+ Thêm thuộc tính</button>
-                        </div>
-                        <div data-variant-attr-list class="flex flex-col gap-1.5">
-                            <div data-variant-attr-row class="grid grid-cols-12 gap-2 items-center">
-                                <input type="text" name="variants[__INDEX__][attr_keys][]" value="Dung tích"
-                                    placeholder="Tên (VD: Dung tích)" class="col-span-5 admin-input text-xs py-1">
-                                <input type="text" name="variants[__INDEX__][attr_vals][]" value=""
-                                    placeholder="Giá trị (VD: 500ml)" class="col-span-6 admin-input text-xs py-1">
-                                <button type="button" data-variant-attr-remove title="Xóa thuộc tính"
-                                    class="col-span-1 text-xs text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
-                            </div>
-                        </div>
-                    </div>
+                    <?php $rowIndex = '__INDEX__'; $vg = null; $v = null; require __DIR__.'/variant_attributes.php'; ?>
                 </div>
             </template>
         </div>
@@ -219,14 +187,14 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
         </div>
 
         <div>
-            <label class="admin-label"><?= e($t('common.description')) ?></label>
-            <textarea name="short_description" rows="3" class="admin-input"><?= e($isEdit ? $product->shortDescription : '') ?></textarea>
+            <label class="admin-label" for="product-short_description"><?= e($t('common.description')) ?></label>
+            <textarea id="product-short_description" name="short_description" rows="3" class="admin-input"><?= e($isEdit ? $product->shortDescription : '') ?></textarea>
             <p class="text-xs text-secondary mt-1"><?= e($t('admin.description_hint')) ?></p>
         </div>
 
         <div>
-            <label class="admin-label"><?= e($t('admin.detailed_description')) ?></label>
-            <textarea name="description" rows="10" data-rich-text class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
+            <label class="admin-label" for="product-description"><?= e($t('admin.detailed_description')) ?></label>
+            <textarea id="product-description" name="description" rows="10" data-rich-text class="admin-input"><?= e($isEdit ? $product->description : '') ?></textarea>
         </div>
 
         <?php

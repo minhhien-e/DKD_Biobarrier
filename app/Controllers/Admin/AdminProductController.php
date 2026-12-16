@@ -12,6 +12,7 @@ class AdminProductController extends AdminBaseController
         private AdminProductService $adminProductService,
         private AdminBatchDeleteService $deleteService,
         private ContentTranslations $translations,
+        private LanguageService $languages,
         private ProductVariantServiceInterface $variantService
     ) {
         parent::__construct();
@@ -48,10 +49,59 @@ class AdminProductController extends AdminBaseController
             'activeMenu' => 'products',
             'product' => null,
             ...$translationData,
+            'attributeCatalog' => $this->adminProductService->attributeCatalog(),
             'variantGroups' => $variantGroups,
             'variantsByGroup' => [],
             'categoryTree' => $this->categoryService->getCategoryTree(),
         ]);
+    }
+
+    public function attributes(): void
+    {
+        $migrationNotice = '';
+        $groups = [];
+        try {
+            $groups = $this->adminProductService->attributeCatalog();
+        } catch (PDOException $e) {
+            if (($e->errorInfo[0] ?? '') === '42S02' || ($e->errorInfo[1] ?? 0) === 1146) {
+                $migrationNotice = 'Chưa có bảng thuộc tính (`attribute_groups`, `attribute`). Vui lòng chạy migration `database/migrations/2026_12_22_variant_attribute_catalog.sql` trên database.';
+            } else {
+                throw $e;
+            }
+        }
+
+        $this->renderAdmin('admin/products/attributes.php', [
+            'pageTitle' => Translator::translate('attributes.title'),
+            'pageHeading' => Translator::translate('attributes.title'),
+            'activeMenu' => 'attributes',
+            'groups' => $groups,
+            'languages' => $this->languages->all(),
+            'migrationNotice' => $migrationNotice,
+        ]);
+    }
+
+    public function saveAttribute(): void
+    {
+        $this->verifyCsrf();
+        try {
+            $this->adminProductService->saveAttribute($_POST);
+            $this->flash('success', Translator::translate('attributes.saved'));
+        } catch (ValidationException $e) {
+            $this->flash('error', $e->getMessage());
+        }
+        $this->redirect('/admin/products/attributes');
+    }
+
+    public function deleteAttribute(string $id): void
+    {
+        $this->verifyCsrf();
+        try {
+            $this->adminProductService->deleteAttribute((int) $id);
+            $this->flash('success', 'Đã xóa thuộc tính.');
+        } catch (ValidationException $e) {
+            $this->flash('error', $e->getMessage());
+        }
+        $this->redirect('/admin/products/attributes');
     }
 
     public function checkSlug(): void
@@ -94,6 +144,7 @@ class AdminProductController extends AdminBaseController
             'activeMenu' => 'products',
             'product' => $product,
             ...$this->translations->formData(SeoSchemaType::Product, $product),
+            'attributeCatalog' => $this->adminProductService->attributeCatalog(),
             'variantGroups' => $variantGroups,
             'variantsByGroup' => $variantsByGroup,
             'categoryTree' => $this->categoryService->getCategoryTree(),

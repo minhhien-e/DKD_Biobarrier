@@ -818,28 +818,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const addAttrBtn = e.target.closest('[data-variant-attr-add]');
-            if (addAttrBtn) {
-                const row = addAttrBtn.closest('[data-variant-row]');
-                const list = row?.querySelector('[data-variant-attr-list]');
-                const idx = row?.dataset.variantIndex ?? '0';
-                if (!list) return;
-                const attrRow = document.createElement('div');
-                attrRow.setAttribute('data-variant-attr-row', '');
-                attrRow.className = 'grid grid-cols-12 gap-2 items-center';
-                attrRow.innerHTML = `
-                    <input type="text" name="variants[${idx}][attr_keys][]" value="" placeholder="Tên (VD: Màu sắc)" class="col-span-5 admin-input text-xs py-1">
-                    <input type="text" name="variants[${idx}][attr_vals][]" value="" placeholder="Giá trị" class="col-span-6 admin-input text-xs py-1">
-                    <button type="button" data-variant-attr-remove title="Xóa thuộc tính" class="col-span-1 text-xs text-red-600 bg-transparent border-0 cursor-pointer font-bold">×</button>
-                `;
-                list.appendChild(attrRow);
-                return;
-            }
-
-            const removeAttrBtn = e.target.closest('[data-variant-attr-remove]');
-            if (removeAttrBtn) {
-                removeAttrBtn.closest('[data-variant-attr-row]')?.remove();
-            }
         });
     });
 });

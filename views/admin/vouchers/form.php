@@ -27,22 +27,26 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
         <input type="hidden" name="_csrf" value="<?= e($csrfToken) ?>">
         <input type="hidden" name="id" value="<?= (int) ($promo['id'] ?? 0) ?>">
 
+        <div class="pb-2 border-b border-border">
+            <h2 class="m-0 text-sm font-bold uppercase tracking-wide text-secondary">1. Thông tin cơ bản</h2>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label" for="promo-code">Mã Coupon *</label>
+                <label class="admin-label" for="promo-code">Mã giảm giá *</label>
                 <input id="promo-code" required name="code" value="<?= e($cp['code'] ?? '') ?>"
-                    placeholder="VD: SALE20" class="admin-input uppercase font-mono">
+                    placeholder="VD: SALE20, FREESHIP" class="admin-input uppercase font-mono">
             </div>
             <div>
                 <label class="admin-label" for="promo-name">Tên chương trình *</label>
                 <input id="promo-name" required name="name" value="<?= e($promo['name'] ?? '') ?>"
-                    placeholder="VD: Giảm 20% đơn từ 500k" class="admin-input">
+                    placeholder="VD: Giảm 20% cho đơn từ 500k" class="admin-input">
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label" for="promo-type">Loại Voucher *</label>
+                <label class="admin-label" for="promo-type">Hình thức khuyến mãi *</label>
                 <select id="promo-type" name="voucher_type" class="admin-input">
                     <?php foreach (($voucherTypes ?? []) as $typeKey => $spec): ?>
                         <option value="<?= e($typeKey) ?>" <?= $selectedType === $typeKey ? 'selected' : '' ?>>
@@ -54,11 +58,15 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
             <div>
                 <label class="admin-label" for="promo-status">Trạng thái</label>
                 <select id="promo-status" name="status" class="admin-input">
-                    <?php foreach (['active' => 'Hoạt động', 'draft' => 'Nháp', 'paused' => 'Tạm dừng', 'expired' => 'Hết hạn'] as $stKey => $stLabel): ?>
+                    <?php foreach (['active' => 'Đang chạy', 'draft' => 'Lưu nháp', 'paused' => 'Tạm dừng', 'expired' => 'Đã kết thúc'] as $stKey => $stLabel): ?>
                         <option value="<?= e($stKey) ?>" <?= ($promo['status'] ?? 'active') === $stKey ? 'selected' : '' ?>><?= e($stLabel) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
+        </div>
+
+        <div class="pt-2 pb-1 border-b border-border">
+            <h2 class="m-0 text-sm font-bold uppercase tracking-wide text-secondary">2. Thiết lập mức ưu đãi</h2>
         </div>
 
         <!-- Dynamic Voucher Strategy Config Fields (driven by config/promotion_types.php) -->
@@ -120,35 +128,53 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
             </div>
         </div>
 
+        <div class="pt-2 pb-1 border-b border-border">
+            <h2 class="m-0 text-sm font-bold uppercase tracking-wide text-secondary">3. Điều kiện &amp; Thời gian áp dụng</h2>
+        </div>
+
         <!-- Conditions -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label" for="promo-min-order">Đơn tối thiểu (VNĐ)</label>
+                <label class="admin-label" for="promo-min-order">Giá trị đơn tối thiểu (VNĐ)</label>
                 <input id="promo-min-order" type="number" min="0" step="1" name="min_order_amount"
-                    value="<?= $minOrderAmount > 0 ? $minOrderAmount : '' ?>" placeholder="0" class="admin-input">
+                    value="<?= $minOrderAmount > 0 ? $minOrderAmount : '' ?>" placeholder="0 (không yêu cầu)" class="admin-input">
             </div>
             <div>
-                <label class="admin-label" for="promo-min-qty">Số lượng SP tối thiểu</label>
+                <label class="admin-label" for="promo-min-qty">Số lượng mua tối thiểu</label>
                 <input id="promo-min-qty" type="number" min="0" step="1" name="min_quantity"
                     value="<?= $minQuantity > 0 ? $minQuantity : '' ?>" placeholder="Không yêu cầu" class="admin-input">
             </div>
-            <div>
-                <label class="admin-label" for="promo-operator">Kết hợp điều kiện</label>
-                <select id="promo-operator" name="condition_operator" class="admin-input">
-                    <option value="AND" <?= ($promo['condition_operator'] ?? 'AND') !== 'OR' ? 'selected' : '' ?>>Tất cả (AND)</option>
-                    <option value="OR" <?= ($promo['condition_operator'] ?? '') === 'OR' ? 'selected' : '' ?>>Bất kỳ (OR)</option>
-                </select>
+        </div>
+
+        <?php $condOp = ($promo['condition_operator'] ?? 'AND') === 'OR' ? 'OR' : 'AND'; ?>
+        <div class="flex flex-col gap-2">
+            <span class="admin-label mb-0">Khi đặt từ 2 điều kiện trở lên</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg border bg-white cursor-pointer transition hover:border-secondary/60 <?= $condOp === 'AND' ? 'border-secondary ring-1 ring-secondary/20' : 'border-border' ?>">
+                    <input type="radio" name="condition_operator" value="AND" <?= $condOp === 'AND' ? 'checked' : '' ?> class="w-4 h-4 accent-secondary shrink-0 mt-0.5">
+                    <span class="flex flex-col">
+                        <span class="text-sm font-semibold text-dark">Phải đạt TẤT CẢ điều kiện</span>
+                        <span class="text-xs text-paragraph">VD: Vừa đủ đơn tối thiểu VÀ đủ số lượng mua</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg border bg-white cursor-pointer transition hover:border-secondary/60 <?= $condOp === 'OR' ? 'border-secondary ring-1 ring-secondary/20' : 'border-border' ?>">
+                    <input type="radio" name="condition_operator" value="OR" <?= $condOp === 'OR' ? 'checked' : '' ?> class="w-4 h-4 accent-secondary shrink-0 mt-0.5">
+                    <span class="flex flex-col">
+                        <span class="text-sm font-semibold text-dark">Chỉ cần đạt 1 điều kiện</span>
+                        <span class="text-xs text-paragraph">VD: Đủ đơn tối thiểu HOẶC đủ số lượng mua</span>
+                    </span>
+                </label>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="admin-label" for="promo-max-uses">Tổng số lượt</label>
+                <label class="admin-label" for="promo-max-uses">Tổng lượt dùng tối đa</label>
                 <input id="promo-max-uses" type="number" min="1" step="1" name="max_uses"
                     value="<?= e((string) ($cp['max_uses'] ?? '')) ?>" placeholder="Không giới hạn" class="admin-input">
             </div>
             <div>
-                <label class="admin-label" for="promo-cust-limit">Lượt mỗi khách</label>
+                <label class="admin-label" for="promo-cust-limit">Mỗi khách dùng tối đa</label>
                 <input id="promo-cust-limit" type="number" min="0" step="1" name="customer_limit"
                     value="<?= $customerLimit > 0 ? $customerLimit : '' ?>" placeholder="Không giới hạn" class="admin-input">
             </div>
@@ -157,7 +183,8 @@ $selectedScopes = ['category' => $selectedCategories, 'product_group' => $select
         <!-- Scopes (Category / Product Group) -->
         <div class="rounded-xl border border-border bg-bg-soft/40 p-4 flex flex-col gap-3" id="voucher-targets">
             <div class="flex flex-col gap-0.5">
-                <span class="admin-label mb-0">Phạm vi áp dụng (để trống = toàn bộ sản phẩm)</span>
+                <span class="admin-label mb-0">Áp dụng cho sản phẩm nào?</span>
+                <p class="m-0 text-xs text-paragraph">Để trống nếu muốn áp dụng cho toàn bộ cửa hàng.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 border-b border-border pb-2" role="tablist">
                 <?php $firstTab = true; foreach ($scopeTabs as $key => $title): ?>

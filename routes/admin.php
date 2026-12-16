@@ -23,6 +23,9 @@ $router->post('/admin/categories/update/{id}', [AdminCategoryController::class, 
 $router->post('/admin/categories/delete/{id}', [AdminCategoryController::class, 'delete']);
 
 // Products CRUD
+$router->get('/admin/products/attributes', [AdminProductController::class, 'attributes']);
+$router->post('/admin/products/attributes', [AdminProductController::class, 'saveAttribute']);
+$router->post('/admin/products/attributes/delete/{id}', [AdminProductController::class, 'deleteAttribute']);
 $router->get('/admin/products', [AdminProductController::class, 'index']);
 $router->get('/admin/products/create', [AdminProductController::class, 'create']);
 $router->get('/admin/products/check-slug', [AdminProductController::class, 'checkSlug']);

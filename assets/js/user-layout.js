@@ -127,6 +127,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 opt.classList.toggle('border-border', !active);
             });
 
+            const image = document.querySelector('[data-gallery-main]');
+            if (image) {
+                image.hidden = !btn.dataset.variantImage;
+                if (btn.dataset.variantImage) image.src = btn.dataset.variantImage;
+            }
             if (priceEl && btn.dataset.variantPrice) priceEl.textContent = btn.dataset.variantPrice;
             const discount = Number(btn.dataset.variantDiscount || 0);
             if (origPriceEl) {
@@ -143,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             actionBtns.forEach((actionBtn) => {
                 actionBtn.dataset.variantGroup = btn.dataset.variantGroupId || '';
+                actionBtn.dataset.productImage = btn.dataset.variantImage || '';
                 actionBtn.dataset.productStock = btn.dataset.variantStock || '0';
                 syncPurchaseButton(actionBtn);
             });
@@ -169,20 +175,94 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const flyToCart = (sourceEl) => {
+                if (!toggle) return;
+                const targetRect = toggle.getBoundingClientRect();
+                if (!targetRect.width && !targetRect.height) return;
+                const imgEl = document.querySelector('[data-product-main-image], .product-detail-main-image img, main img');
+                const startRect = (imgEl || sourceEl).getBoundingClientRect();
+                const flyer = document.createElement('div');
+                flyer.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.18);border:2px solid #0d9488;background:#0d9488;';
+                const size = imgEl ? 56 : 18;
+                flyer.style.width = `${size}px`;
+                flyer.style.height = `${size}px`;
+                flyer.style.left = `${startRect.left + startRect.width / 2 - size / 2}px`;
+                flyer.style.top = `${startRect.top + startRect.height / 2 - size / 2}px`;
+                if (imgEl && imgEl.src) {
+                    const cloneImg = document.createElement('img');
+                    cloneImg.src = imgEl.src;
+                    cloneImg.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+                    flyer.appendChild(cloneImg);
+                }
+                document.body.appendChild(flyer);
+                const dx = (targetRect.left + targetRect.width / 2) - (startRect.left + startRect.width / 2);
+                const dy = (targetRect.top + targetRect.height / 2) - (startRect.top + startRect.height / 2);
+                const anim = flyer.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 48}px) scale(0.75)`, opacity: 0.9, offset: 0.55 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0.15 }
+                ], { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+                anim.onfinish = () => {
+                    flyer.remove();
+                    toggle.animate([
+                        { transform: 'scale(1)' },
+                        { transform: 'scale(1.22)' },
+                        { transform: 'scale(0.94)' },
+                        { transform: 'scale(1)' }
+                    ], { duration: 340, easing: 'ease-out' });
+                };
+            };
+
+            const showCartToast = (message, isError = false, openCartCallback = null) => {
+                let container = document.getElementById('dkd-cart-toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'dkd-cart-toast-container';
+                    container.style.cssText = 'position:fixed;top:84px;right:20px;z-index:99998;display:flex;flex-direction:column;gap:8px;max-width:340px;width:calc(100vw - 32px);';
+                    document.body.appendChild(container);
+                }
+                const toast = document.createElement('div');
+                toast.setAttribute('role', 'status');
+                toast.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid ${isError ? '#fecaca' : '#99f6e4'};box-shadow:0 12px 30px rgba(15,23,42,0.12);font-size:13px;color:#0f172a;`;
+                const icon = isError
+                    ? '<span style="width:24px;height:24px;border-radius:999px;background:#fee2e2;color:#dc2626;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">!</span>'
+                    : '<span style="width:24px;height:24px;border-radius:999px;background:#ccfbf1;color:#0f766e;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">✓</span>';
+                toast.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0;">${icon}<span style="line-height:1.35;font-weight:600;">${escapeHtml(message)}</span></div>`
+                    + (!isError && openCartCallback ? '<button type="button" data-toast-open-cart style="border:0;background:#0f766e;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;">Xem giỏ</button>' : '');
+                container.appendChild(toast);
+                toast.animate([
+                    { transform: 'translateX(24px)', opacity: 0 },
+                    { transform: 'translateX(0)', opacity: 1 }
+                ], { duration: 240, easing: 'ease-out' });
+                toast.querySelector('[data-toast-open-cart]')?.addEventListener('click', () => {
+                    toast.remove();
+                    openCartCallback();
+                });
+                window.setTimeout(() => {
+                    const out = toast.animate([{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(24px)' }], { duration: 220 });
+                    out.onfinish = () => toast.remove();
+                }, isError ? 3600 : 3200);
+            };
+
             button.disabled = true;
+            button.dataset.originalText ??= button.textContent.trim();
+            button.textContent = 'Đang thêm...';
             try {
                 const data = await cartRequest('/api/cart/add', {
                     product_group_id: groupId,
                     variant_group_id: variantGroupId,
                     quantity: qty,
                 });
+                flyToCart(button);
                 renderCart(data);
-                button.dataset.originalText ??= button.textContent.trim();
-                button.textContent = 'Đã thêm sản phẩm vào giỏ hàng';
-                window.setTimeout(() => { syncPurchaseButton(button); }, 1800);
+                button.textContent = '✓ Đã thêm vào giỏ';
+                showCartToast('Đã thêm sản phẩm vào giỏ hàng!', false, () => {
+                    if (toggle && panel && panel.hidden) toggle.click();
+                });
+                window.setTimeout(() => { syncPurchaseButton(button); }, 1400);
             } catch (error) {
-                button.textContent = error.message;
-                window.setTimeout(() => { syncPurchaseButton(button); }, 3000);
+                showCartToast(error.message || 'Không thể thêm vào giỏ hàng.', true);
+                syncPurchaseButton(button);
             } finally {
                 button.disabled = button.dataset.productStock !== undefined && Number(button.dataset.productStock) <= 0;
             }

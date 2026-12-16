@@ -61,10 +61,10 @@ class CartRepository implements CartRepositoryInterface
                        p.id AS product_id, p.name, p.slug, p.language_code,
                        COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, \'\') AS sku,
-                       g.image AS group_image, g.is_active, g.sort_order,
+                       CASE WHEN LENGTH(pvg.image)>0 THEN pvg.image ELSE g.image END AS group_image, g.is_active, g.sort_order,
                        COALESCE((SELECT SUM(pvg2.stock_quantity) FROM `product_variant_groups` pvg2 WHERE pvg2.product_group_id = g.id AND pvg2.is_active = 1), 0) AS stock_quantity,
                        pvg.sku AS variant_sku, pvg.price AS variant_price, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
-                       pv.id AS variant_id, pv.attributes AS variant_attributes
+                       pvg.attribute_ids, pvg.image AS variant_image, pv.id AS variant_id, pv.attributes
                 FROM `cart_items` ci
                 JOIN `product_groups` g ON g.id = ci.product_group_id AND g.is_active = 1
                 JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
@@ -89,7 +89,7 @@ class CartRepository implements CartRepositoryInterface
             }
         }
 
-        return array_map(fn(array $row): CartItem => $this->hydrate($row), array_values($rows));
+        return array_map(fn(array $row): CartItem => $this->hydrate($row), (new AttributeRepository($this->pdo))->localizeRows(array_values($rows)));
     }
 
     public function findItem(string $cartToken, int $productGroupId, ?int $variantGroupId = null, string $language = RequestLanguage::DEFAULT): ?CartItem
@@ -99,10 +99,10 @@ class CartRepository implements CartRepositoryInterface
                        p.id AS product_id, p.name, p.slug, p.language_code,
                        COALESCE(pvg.price, 0) AS price,
                        COALESCE(pvg.sku, '') AS sku,
-                       g.image AS group_image, g.is_active, g.sort_order,
+                       CASE WHEN LENGTH(pvg.image)>0 THEN pvg.image ELSE g.image END AS group_image, g.is_active, g.sort_order,
                        COALESCE((SELECT SUM(pvg2.stock_quantity) FROM `product_variant_groups` pvg2 WHERE pvg2.product_group_id = g.id AND pvg2.is_active = 1), 0) AS stock_quantity,
                        pvg.sku AS variant_sku, pvg.price AS variant_price, pvg.stock_quantity AS variant_stock_quantity, pvg.discount_percent AS variant_discount_percent, pvg.is_active AS variant_is_active, pvg.sort_order AS variant_sort_order,
-                       pv.id AS variant_id, pv.attributes AS variant_attributes
+                       pvg.attribute_ids, pvg.image AS variant_image, pv.id AS variant_id, pv.attributes
                 FROM `cart_items` ci
                 JOIN `product_groups` g ON g.id = ci.product_group_id AND g.is_active = 1
                 JOIN `products` p ON p.group_id = g.id AND p.language_code IN (:language, :default_language)
@@ -127,7 +127,7 @@ class CartRepository implements CartRepositoryInterface
         $stmt->execute($params);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrate($row) : null;
+        return $row ? $this->hydrate((new AttributeRepository($this->pdo))->localizeRows([$row])[0]) : null;
     }
 
     public function upsertItem(string $cartToken, int $productGroupId, ?int $variantGroupId, int $quantity): void
@@ -220,14 +220,15 @@ class CartRepository implements CartRepositoryInterface
                 stockQuantity: max(0, (int) ($row['variant_stock_quantity'] ?? 0)),
                 discountPercent: min(100, max(0, (int) ($row['variant_discount_percent'] ?? 0))),
                 isActive: (int) ($row['variant_is_active'] ?? 1) === 1,
-                sortOrder: (int) ($row['variant_sort_order'] ?? 0)
+                sortOrder: (int) ($row['variant_sort_order'] ?? 0),
+                attributeIds: isset($row['attribute_ids']) ? json_decode($row['attribute_ids'], true, flags: JSON_THROW_ON_ERROR) : null,
+                image: (string) ($row['variant_image'] ?? '')
             );
-            $rawAttrs = json_decode((string) ($row['variant_attributes'] ?? '[]'), true);
             $variant = new ProductVariant(
                 id: $row['variant_id'] !== null ? (int) $row['variant_id'] : null,
                 variantGroupId: $variantGroupId,
                 languageCode: $languageCode,
-                attributes: is_array($rawAttrs) ? $rawAttrs : [],
+                attributes: $row['localized_attributes'],
                 price: (float) ($row['variant_price'] ?? 0),
                 group: $variantGroup
             );

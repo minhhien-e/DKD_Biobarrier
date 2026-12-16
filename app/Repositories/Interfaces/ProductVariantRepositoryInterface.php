@@ -23,6 +23,8 @@ interface ProductVariantRepositoryInterface
     /** @param array<string, mixed> $data */
     public function updateGroup(int $variantGroupId, array $data): bool;
 
+    public function saveSelection(int $variantGroupId, ?array $attributeIds, string $image, string $language): void;
+
     public function deleteGroup(int $variantGroupId): bool;
 
     /** @param array<string, mixed> $data */

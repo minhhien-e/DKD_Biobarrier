@@ -114,47 +114,9 @@ class ProductVariantService implements ProductVariantServiceInterface
         return $this->variantRepository->deleteGroup($variantGroupId);
     }
 
-    /** @param array<string, mixed> $input */
-    public function saveVariantTranslation(int $variantGroupId, string $languageCode, array $input): int
+    public function saveSelection(int $variantGroupId, ?array $attributeIds, string $image, string $language): void
     {
-        if ($this->variantRepository->findGroupById($variantGroupId) === null) {
-            throw new NotFoundException('ProductVariantGroup', $variantGroupId);
-        }
-
-        $language = $this->languages->find($languageCode)?->code;
-        if ($language === null) {
-            throw new ValidationException('Ngôn ngữ không hợp lệ.', ['language_code' => 'Ngôn ngữ không hợp lệ.']);
-        }
-
-        $attributes = [];
-        if (is_array($input['attributes'] ?? null)) {
-            foreach ($input['attributes'] as $k => $v) {
-                $key = trim((string) $k);
-                $val = trim((string) $v);
-                if ($key !== '' && $val !== '') {
-                    $attributes[$key] = $val;
-                }
-            }
-        } elseif (isset($input['volume'])) {
-            $volume = trim((string) $input['volume']);
-            if ($volume !== '') {
-                $attributes['Dung tích'] = $volume;
-            }
-        }
-
-        if ($attributes === []) {
-            throw new ValidationException('Thuộc tính biến thể không hợp lệ.', ['attributes' => 'Vui lòng nhập ít nhất 1 thuộc tính (VD: Dung tích).']);
-        }
-
-        $rawPrice = isset($input['price']) && is_string($input['price'])
-            ? Currency::parseInput($input['price'], $language)
-            : ($input['price'] ?? 0);
-        $price = InputValidator::positiveNumber(['price' => $rawPrice], 'price', Translator::translate('admin.price'));
-
-        return $this->variantRepository->upsertVariant($variantGroupId, $language, [
-            'attributes' => $attributes,
-            'price' => $price,
-        ]);
+        $this->variantRepository->saveSelection($variantGroupId, $attributeIds, $image, $language);
     }
 
     public function getTotalStock(int $productGroupId): int

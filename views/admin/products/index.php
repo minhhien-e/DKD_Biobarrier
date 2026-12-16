@@ -8,6 +8,7 @@ require VIEWS_PATH . '/admin/_components/list_header.php';
 ?>
 
 <div class="mb-3 flex items-center justify-between gap-3">
+    <a class="admin-btn-ghost" href="<?= e(APP_URL . '/admin/products/attributes') ?>"><?= e($t('attributes.manage')) ?></a>
     <span class="text-xs text-paragraph">Kéo thả ⋮⋮ hoặc nhập số để đổi vị trí hiển thị sản phẩm.</span>
 </div>
 

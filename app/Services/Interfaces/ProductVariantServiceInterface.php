@@ -16,8 +16,8 @@ interface ProductVariantServiceInterface
 
     public function deleteVariantGroup(int $variantGroupId): bool;
 
-    /** @param array<string, mixed> $input */
-    public function saveVariantTranslation(int $variantGroupId, string $languageCode, array $input): int;
+    /** @param list<int>|null $attributeIds */
+    public function saveSelection(int $variantGroupId, ?array $attributeIds, string $image, string $language): void;
 
     public function getTotalStock(int $productGroupId): int;
 }

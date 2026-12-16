@@ -1,34 +1,33 @@
 <?php
 
 /**
- * Cấu hình tập trung các loại Voucher cho Admin UI & Controller.
- * Khi thêm Strategy mới trong app/Promotion/Strategies/, chỉ cần khai báo thêm tại đây
- * mà không cần sửa AdminVoucherController hay views/admin/vouchers/form.php.
+ * Cấu hình tập trung các hình thức khuyến mãi cho Admin UI & Controller.
+ * Khi thêm Strategy mới trong app/Promotion/Strategies/, chỉ cần khai báo thêm tại đây.
  */
 return [
     'percentage' => [
         'label' => 'Giảm theo phần trăm (%)',
-        'description' => 'Giảm theo % trên tổng tiền sản phẩm hợp lệ, có thể giới hạn mức giảm tối đa.',
+        'description' => 'Giảm theo % trên tổng tiền hàng. Bạn có thể đặt thêm mức giảm tối đa để kiểm soát ngân sách.',
         'supports_max_discount' => true,
         'uses_scopes' => false,
         'fields' => [
             [
                 'name' => 'percent',
-                'label' => 'Phần trăm giảm (%) *',
+                'label' => 'Mức giảm (%) *',
                 'input_type' => 'number',
                 'min' => 0,
                 'max' => 100,
                 'step' => '0.01',
                 'default' => 10,
-                'placeholder' => 'VD: 20',
+                'placeholder' => 'VD: 10, 20...',
                 'cast' => 'float',
                 'required' => true,
             ],
         ],
     ],
     'fixed_amount' => [
-        'label' => 'Giảm số tiền cố định (VNĐ)',
-        'description' => 'Trừ trực tiếp một số tiền VNĐ cố định vào tổng đơn hàng.',
+        'label' => 'Giảm số tiền trực tiếp (VNĐ)',
+        'description' => 'Trừ thẳng một số tiền cố định vào tổng đơn hàng.',
         'supports_max_discount' => false,
         'uses_scopes' => false,
         'fields' => [
@@ -46,33 +45,33 @@ return [
         ],
     ],
     'free_shipping' => [
-        'label' => 'Miễn phí / Giảm phí vận chuyển',
-        'description' => 'Giảm trực tiếp vào phí vận chuyển (để trống hoặc 0 để miễn phí 100% phí ship).',
+        'label' => 'Miễn phí / Hỗ trợ phí giao hàng',
+        'description' => 'Giảm trực tiếp vào phí vận chuyển. Để 0 nếu muốn miễn phí giao hàng 100%.',
         'supports_max_discount' => true,
         'uses_scopes' => false,
         'fields' => [
             [
                 'name' => 'amount',
-                'label' => 'Mức giảm phí ship (VNĐ)',
+                'label' => 'Hỗ trợ phí ship (VNĐ)',
                 'input_type' => 'number',
                 'min' => 0,
                 'step' => '1',
                 'default' => 0,
-                'placeholder' => '0 = miễn phí toàn bộ phí ship',
+                'placeholder' => '0 = miễn phí ship hoàn toàn',
                 'cast' => 'int',
                 'required' => false,
             ],
         ],
     ],
     'buy_x_get_y' => [
-        'label' => 'Mua X tặng Y (BXGY)',
-        'description' => 'Chọn rõ sản phẩm cần mua (X) và sản phẩm được tặng/giảm (Y).',
+        'label' => 'Mua kèm quà tặng (Mua X tặng Y)',
+        'description' => 'Chọn sản phẩm khách cần mua và sản phẩm được tặng (hoặc giảm giá kèm theo).',
         'supports_max_discount' => true,
         'uses_scopes' => true,
         'fields' => [
             [
                 'name' => 'buy_product_group_id',
-                'label' => 'Sản phẩm cần mua (X)',
+                'label' => 'Khi khách mua sản phẩm',
                 'input_type' => 'product_select',
                 'default' => 0,
                 'placeholder' => 'Bất kỳ sản phẩm nào trong giỏ',
@@ -81,7 +80,7 @@ return [
             ],
             [
                 'name' => 'buy_qty',
-                'label' => 'Số lượng mua (X) *',
+                'label' => 'Số lượng cần mua *',
                 'input_type' => 'number',
                 'min' => 1,
                 'step' => '1',
@@ -92,16 +91,16 @@ return [
             ],
             [
                 'name' => 'reward_product_group_id',
-                'label' => 'Sản phẩm được tặng / giảm (Y)',
+                'label' => 'Sản phẩm tặng / được giảm',
                 'input_type' => 'product_select',
                 'default' => 0,
-                'placeholder' => 'Tự động chọn sản phẩm giá thấp nhất trong giỏ',
+                'placeholder' => 'Tự động tặng sản phẩm giá thấp nhất trong giỏ',
                 'cast' => 'int',
                 'required' => false,
             ],
             [
                 'name' => 'get_qty',
-                'label' => 'Số lượng tặng/giảm (Y) *',
+                'label' => 'Số lượng được tặng / giảm *',
                 'input_type' => 'number',
                 'min' => 1,
                 'step' => '1',
@@ -112,7 +111,7 @@ return [
             ],
             [
                 'name' => 'get_discount_percent',
-                'label' => 'Phần trăm giảm cho Y (%) *',
+                'label' => 'Mức giảm cho sản phẩm tặng (%) *',
                 'input_type' => 'number',
                 'min' => 0,
                 'max' => 100,
@@ -125,26 +124,26 @@ return [
         ],
     ],
     'product_discount' => [
-        'label' => 'Giảm giá riêng theo sản phẩm / danh mục',
-        'description' => 'Chỉ tính giảm giá trên các sản phẩm hoặc danh mục được chọn ở phần Phạm vi áp dụng.',
+        'label' => 'Giảm giá riêng cho sản phẩm / danh mục',
+        'description' => 'Chỉ tính giảm giá trên các sản phẩm hoặc danh mục được chọn ở mục "Áp dụng cho sản phẩm nào?" bên dưới.',
         'supports_max_discount' => true,
         'uses_scopes' => true,
         'fields' => [
             [
                 'name' => 'mode',
-                'label' => 'Kiểu giảm *',
+                'label' => 'Cách tính giảm *',
                 'input_type' => 'select',
                 'default' => 'percentage',
                 'options' => [
-                    'percentage' => 'Phần trăm (%)',
-                    'fixed_amount' => 'Số tiền cố định (VNĐ)',
+                    'percentage' => 'Theo phần trăm (%)',
+                    'fixed_amount' => 'Theo số tiền (VNĐ)',
                 ],
                 'cast' => 'string',
                 'required' => true,
             ],
             [
                 'name' => 'value',
-                'label' => 'Giá trị giảm *',
+                'label' => 'Mức giảm *',
                 'input_type' => 'number',
                 'min' => 0,
                 'step' => '0.01',

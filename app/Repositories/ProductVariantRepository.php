@@ -2,8 +2,11 @@
 
 class ProductVariantRepository implements ProductVariantRepositoryInterface
 {
+    private AttributeRepository $attributes;
+
     public function __construct(private PDO $pdo)
     {
+        $this->attributes = new AttributeRepository($pdo);
     }
 
     /** @return ProductVariantGroup[] */
@@ -33,7 +36,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @return ProductVariant[] */
     public function findByProductGroupId(int $productGroupId, ?string $language = null, bool $onlyActive = false): array
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.attribute_ids, pvg.image, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pvg.product_group_id = :product_group_id';
@@ -51,13 +54,13 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
 
-        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $stmt->fetchAll());
+        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributes->localizeRows($stmt->fetchAll()));
     }
 
     /** @return ProductVariant[] */
     public function findByVariantGroupId(int $variantGroupId): array
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.attribute_ids, pvg.image, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.variant_group_id = :variant_group_id
@@ -66,12 +69,12 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([':variant_group_id' => $variantGroupId]);
 
-        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $stmt->fetchAll());
+        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributes->localizeRows($stmt->fetchAll()));
     }
 
     public function findByVariantGroupAndLanguage(int $variantGroupId, string $language): ?ProductVariant
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.attribute_ids, pvg.image, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.variant_group_id = :variant_group_id AND pv.language_code = :language
@@ -84,12 +87,12 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         ]);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrateVariant($row) : null;
+        return $row ? $this->hydrateVariant($this->attributes->localizeRows([$row])[0]) : null;
     }
 
     public function findById(int $id): ?ProductVariant
     {
-        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
+        $sql = 'SELECT pv.*, pvg.product_group_id, pvg.sku, pvg.attribute_ids, pvg.image, pvg.price AS group_price, pvg.stock_quantity, pvg.discount_percent, pvg.is_active, pvg.sort_order
                 FROM `product_variants` pv
                 JOIN `product_variant_groups` pvg ON pvg.id = pv.variant_group_id
                 WHERE pv.id = :id
@@ -99,7 +102,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrateVariant($row) : null;
+        return $row ? $this->hydrateVariant($this->attributes->localizeRows([$row])[0]) : null;
     }
 
     /** @param array<string, mixed> $data */
@@ -152,6 +155,35 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         return $this->pdo->prepare($sql)->execute($params);
     }
 
+    public function saveSelection(int $variantGroupId, ?array $attributeIds, string $image, string $language): void
+    {
+        PdoTransaction::run($this->pdo, function () use ($variantGroupId, $attributeIds, $image, $language): void {
+            if ($attributeIds !== null && $attributeIds !== []) {
+                foreach ($attributeIds as $id) {
+                    if (!is_int($id) || $id < 1) {
+                        throw new ValidationException('ID thuộc tính không hợp lệ.');
+                    }
+                }
+                $placeholders = implode(',', array_fill(0, count($attributeIds), '?'));
+                $groups = $this->pdo->prepare("SELECT COUNT(*) FROM attribute_groups WHERE id IN ($placeholders)");
+                $groups->execute(array_values($attributeIds));
+                if ((int) $groups->fetchColumn() !== count($attributeIds)) {
+                    throw new ValidationException('Thuộc tính không tồn tại.');
+                }
+            }
+
+            $json = $attributeIds === null ? null : json_encode(array_values($attributeIds), JSON_THROW_ON_ERROR);
+            $this->pdo->prepare('UPDATE product_variant_groups SET image=?, attribute_ids=COALESCE(?,attribute_ids) WHERE id=?')
+                ->execute([$image, $json, $variantGroupId]);
+            $this->pdo->prepare('INSERT INTO product_variants (variant_group_id,language_code,price)
+                SELECT vg.id,p.language_code,vg.price FROM product_variant_groups vg
+                JOIN products p ON p.group_id=vg.product_group_id
+                WHERE vg.id=? AND (vg.attribute_ids IS NOT NULL OR p.language_code=?)
+                ON DUPLICATE KEY UPDATE product_variants.id=product_variants.id')
+                ->execute([$variantGroupId, $language]);
+        });
+    }
+
     public function deleteGroup(int $variantGroupId): bool
     {
         $stmt = $this->pdo->prepare('DELETE FROM `product_variant_groups` WHERE `id` = :id');
@@ -161,18 +193,16 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
     /** @param array<string, mixed> $data */
     public function upsertVariant(int $variantGroupId, string $languageCode, array $data): int
     {
-        $sql = 'INSERT INTO `product_variants` (`variant_group_id`, `language_code`, `attributes`, `price`)
-                VALUES (:variant_group_id, :language_code, :attributes, :price)
+        $sql = 'INSERT INTO `product_variants` (`variant_group_id`, `language_code`, `price`)
+                VALUES (:variant_group_id, :language_code, :price)
                 ON DUPLICATE KEY UPDATE
-                    `attributes` = VALUES(`attributes`),
+                    `id` = LAST_INSERT_ID(`id`),
                     `price` = VALUES(`price`)';
 
-        $attributes = is_array($data['attributes'] ?? null) ? $data['attributes'] : [];
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
             ':variant_group_id' => $variantGroupId,
             ':language_code' => $languageCode,
-            ':attributes' => json_encode($attributes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ':price' => max(0.0, (float) ($data['price'] ?? 0)),
         ]);
 
@@ -212,7 +242,9 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
             stockQuantity: max(0, (int) ($row['stock_quantity'] ?? 0)),
             discountPercent: min(100, max(0, (int) ($row['discount_percent'] ?? 0))),
             isActive: (int) ($row['is_active'] ?? 1) === 1,
-            sortOrder: (int) ($row['sort_order'] ?? 0)
+            sortOrder: (int) ($row['sort_order'] ?? 0),
+            attributeIds: isset($row['attribute_ids']) ? json_decode($row['attribute_ids'], true, flags: JSON_THROW_ON_ERROR) : null,
+            image: (string) ($row['image'] ?? '')
         );
     }
 
@@ -228,17 +260,16 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
             stockQuantity: max(0, (int) ($row['stock_quantity'] ?? 0)),
             discountPercent: min(100, max(0, (int) ($row['discount_percent'] ?? 0))),
             isActive: (int) ($row['is_active'] ?? 1) === 1,
-            sortOrder: (int) ($row['sort_order'] ?? 0)
+            sortOrder: (int) ($row['sort_order'] ?? 0),
+            attributeIds: isset($row['attribute_ids']) ? json_decode($row['attribute_ids'], true, flags: JSON_THROW_ON_ERROR) : null,
+            image: (string) ($row['image'] ?? '')
         );
-
-        $rawAttributes = json_decode((string) ($row['attributes'] ?? '[]'), true);
-        $attributes = is_array($rawAttributes) ? $rawAttributes : [];
 
         return new ProductVariant(
             id: (int) $row['id'],
             variantGroupId: (int) $row['variant_group_id'],
             languageCode: (string) $row['language_code'],
-            attributes: $attributes,
+            attributes: $row['localized_attributes'],
             price: $groupPrice,
             group: $group
         );
