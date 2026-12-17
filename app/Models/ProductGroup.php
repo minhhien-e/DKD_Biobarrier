@@ -19,7 +19,9 @@ final readonly class ProductGroup
         public array $categoryGroupIds = [],
         public int $stockQuantity = 0,
         public float $defaultPrice = 0,
-        public int $defaultDiscountPercent = 0
+        public int $defaultDiscountPercent = 0,
+        public array $attributeKeyOrder = [],
+        public array $attributeValueOrder = []
     ) {
     }
 }

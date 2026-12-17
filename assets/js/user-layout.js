@@ -165,13 +165,16 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-cart-action]').forEach((button) => {
         syncPurchaseButton(button);
         button.addEventListener('click', async () => {
+            if (button.disabled || (button.dataset.productStock !== undefined && Number(button.dataset.productStock) <= 0)) {
+                return;
+            }
             const groupId = Number(button.dataset.productGroup || 0);
             const variantGroupId = Number(button.dataset.variantGroup || 0) || null;
             const qty = detailQtyInput ? Math.max(1, parseInt(detailQtyInput.value || '1', 10) || 1) : 1;
             if (!groupId) return;
 
             if (button.dataset.cartAction === 'buy') {
-                const base = button.dataset.checkoutUrl || (activeLang === 'vi' ? '/thanh-toan' : `/${activeLang}/thanh-toan`);
+                const base = button.dataset.checkoutUrl || `/${activeLang}/thanh-toan`;
                 const params = new URLSearchParams({
                     buy_now: '1',
                     product_group: String(groupId),

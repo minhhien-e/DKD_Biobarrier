@@ -801,14 +801,97 @@ document.addEventListener('DOMContentLoaded', () => {
         const addBtn = editor.querySelector('[data-variant-add]');
         let nextIndex = rowsWrap ? rowsWrap.querySelectorAll('[data-variant-row]').length : 0;
 
+        const pickNextUnusedCombo = (newRow) => {
+            const usedSignatures = new Set();
+            const activeKeys = new Set();
+
+            rowsWrap.querySelectorAll('[data-variant-row]').forEach((row) => {
+                const checked = Array.from(row.querySelectorAll('[data-variant-attr-cb]:checked'));
+                if (!checked.length) return;
+                const ids = checked.map((cb) => Number(cb.value)).filter((n) => n > 0).sort((a, b) => a - b);
+                if (ids.length) usedSignatures.add(ids.join(','));
+                checked.forEach((cb) => {
+                    const key = cb.closest('[data-variant-attr-group]')?.getAttribute('data-group-key');
+                    if (key) activeKeys.add(key);
+                });
+            });
+
+            const allGroups = Array.from(newRow.querySelectorAll('[data-variant-attr-group]'));
+            const targetGroups = activeKeys.size > 0
+                ? allGroups.filter((g) => activeKeys.has(g.getAttribute('data-group-key') || ''))
+                : allGroups;
+            const optionLists = targetGroups
+                .map((g) => Array.from(g.querySelectorAll('[data-variant-attr-cb]')).map((cb) => Number(cb.value)).filter((n) => n > 0))
+                .filter((list) => list.length > 0);
+            if (!optionLists.length) return null;
+
+            let found = null;
+            const dfs = (depth, current) => {
+                if (found) return;
+                if (depth === optionLists.length) {
+                    const sig = [...current].sort((a, b) => a - b).join(',');
+                    if (!usedSignatures.has(sig)) found = [...current];
+                    return;
+                }
+                for (const id of optionLists[depth]) {
+                    current.push(id);
+                    dfs(depth + 1, current);
+                    current.pop();
+                    if (found) return;
+                }
+            };
+            dfs(0, []);
+            return found;
+        };
+
         addBtn?.addEventListener('click', () => {
             if (!rowsWrap || !tpl) return;
             const html = tpl.innerHTML.replace(/__INDEX__/g, String(nextIndex++));
             const temp = document.createElement('div');
             temp.innerHTML = html.trim();
-            if (temp.firstElementChild) {
-                rowsWrap.appendChild(temp.firstElementChild);
+            const newRow = temp.firstElementChild;
+            if (!newRow) return;
+
+            const keyOrder = Array.from(document.querySelectorAll('[data-attr-key-order-inputs] input'))
+                .map((inp) => inp.value).filter(Boolean);
+            const valOrder = Array.from(document.querySelectorAll('[data-attr-val-order-inputs] input'))
+                .map((inp) => inp.value).filter(Boolean);
+            const grid = newRow.querySelector('[data-variant-attr-list]');
+            if (grid && keyOrder.length) {
+                const groups = Array.from(grid.querySelectorAll('[data-variant-attr-group]'));
+                groups.sort((a, b) => {
+                    const ia = keyOrder.indexOf(a.dataset.groupCode || '');
+                    const ib = keyOrder.indexOf(b.dataset.groupCode || '');
+                    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                });
+                const emptyEl = grid.querySelector('[data-variant-attr-empty]');
+                groups.forEach((g) => (emptyEl ? grid.insertBefore(g, emptyEl) : grid.appendChild(g)));
             }
+            if (grid && valOrder.length) {
+                grid.querySelectorAll('[data-variant-attr-options]').forEach((wrap) => {
+                    const items = Array.from(wrap.querySelectorAll('[data-variant-attr-item]'));
+                    items.sort((a, b) => {
+                        const ia = valOrder.indexOf(a.dataset.attrId || '');
+                        const ib = valOrder.indexOf(b.dataset.attrId || '');
+                        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                    });
+                    items.forEach((it) => wrap.appendChild(it));
+                });
+            }
+
+            const nextCombo = pickNextUnusedCombo(newRow);
+            rowsWrap.appendChild(newRow);
+
+            if (nextCombo) {
+                const picked = new Set(nextCombo);
+                newRow.querySelectorAll('[data-variant-attr-cb]').forEach((cb) => {
+                    if (picked.has(Number(cb.value))) {
+                        cb.checked = true;
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+            }
+            newRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
 
         rowsWrap?.addEventListener('click', (e) => {

@@ -2,11 +2,11 @@
 
 class ProductVariantRepository implements ProductVariantRepositoryInterface
 {
-    private AttributeRepository $attributes;
+    private AttributeRegistry $attributeRegistry;
 
-    public function __construct(private PDO $pdo)
+    public function __construct(private PDO $pdo, ?AttributeRegistry $attributeRegistry = null)
     {
-        $this->attributes = new AttributeRepository($pdo);
+        $this->attributeRegistry = $attributeRegistry ?? new AttributeRegistry(new AttributeRepository($pdo));
     }
 
     /** @return ProductVariantGroup[] */
@@ -76,7 +76,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
 
-        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributes->localizeRows($stmt->fetchAll()));
+        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributeRegistry->localizeRows($stmt->fetchAll()));
     }
 
     /** @return ProductVariant[] */
@@ -97,7 +97,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([':variant_group_id' => $variantGroupId]);
 
-        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributes->localizeRows($stmt->fetchAll()));
+        return array_map(fn(array $row): ProductVariant => $this->hydrateVariant($row), $this->attributeRegistry->localizeRows($stmt->fetchAll()));
     }
 
     public function findByVariantGroupAndLanguage(int $variantGroupId, string $language): ?ProductVariant
@@ -121,7 +121,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         ]);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrateVariant($this->attributes->localizeRows([$row])[0]) : null;
+        return $row ? $this->hydrateVariant($this->attributeRegistry->localizeRows([$row])[0]) : null;
     }
 
     public function findById(int $id): ?ProductVariant
@@ -142,7 +142,7 @@ class ProductVariantRepository implements ProductVariantRepositoryInterface
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch();
 
-        return $row ? $this->hydrateVariant($this->attributes->localizeRows([$row])[0]) : null;
+        return $row ? $this->hydrateVariant($this->attributeRegistry->localizeRows([$row])[0]) : null;
     }
 
     /** @param array<string, mixed> $data */

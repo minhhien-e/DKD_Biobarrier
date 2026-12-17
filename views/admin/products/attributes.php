@@ -89,7 +89,7 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
                     </td>
                 </tr>
             <?php else: ?>
-                <tr data-attr-no-results hidden><td colspan="4" class="text-center py-8 text-paragraph">Kh?ng t?m th?y thu?c t?nh ph? h?p.</td></tr>
+                <tr data-attr-no-results hidden><td colspan="4" class="text-center py-8 text-paragraph">Không tìm thấy thuộc tính phù hợp.</td></tr>
                 <?php foreach ($groupedByKey as $keyLabel => $groupEntries): ?>
                     <?php
                         $firstEntry = reset($groupEntries);
@@ -98,11 +98,13 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
                             $prefillKeys[$langCode] = ['key' => $pair['key'] ?? '', 'value' => ''];
                         }
                     ?>
-                    <tr class="bg-bg-soft/70 cursor-pointer select-none" data-attr-group-header="<?= e($keyLabel) ?>" data-collapsed="0">
-                        <td colspan="3" class="py-2.5"><button type="button" aria-expanded="true" data-toggle-group="<?= e($keyLabel) ?>">
-                            <span aria-hidden="true" data-group-chevron class="inline-block mr-1.5 text-xs text-secondary transition-transform">▾</span>
-                            <span class="text-xs font-bold uppercase tracking-wide text-secondary"><?= e($keyLabel) ?></span>
-                            <span class="ml-2 text-[11px] text-paragraph">(<?= count($groupEntries) ?> giá trị)</span>
+                    <tr class="bg-bg-soft/70 hover:bg-bg-soft cursor-pointer select-none transition-colors" data-attr-group-header="<?= e($keyLabel) ?>" data-collapsed="0">
+                        <td colspan="3" class="py-2.5">
+                            <button type="button" aria-expanded="true" data-toggle-group="<?= e($keyLabel) ?>" class="inline-flex items-center bg-transparent border-0 p-0 cursor-pointer text-left">
+                                <span aria-hidden="true" data-group-chevron class="inline-block mr-1.5 text-xs text-secondary transition-transform duration-200">▾</span>
+                                <span class="text-xs font-bold uppercase tracking-wide text-secondary"><?= e($keyLabel) ?></span>
+                                <span class="ml-2 text-[11px] text-paragraph font-normal">(<?= count($groupEntries) ?> giá trị)</span>
+                            </button>
                         </td>
                         <td class="py-2.5 text-right">
                             <button
@@ -292,29 +294,33 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
         rows: document.querySelectorAll(`[data-attr-row][data-group-key="${CSS.escape(header.dataset.attrGroupHeader)}"]`),
     }));
     const refresh = () => {
-        const query = search.value.trim().toLocaleLowerCase();
+        const query = (search?.value || '').trim().toLocaleLowerCase();
         let matches = 0;
         groups.forEach(({ header, toggle, rows }) => {
             let count = 0;
             const expanded = header.dataset.collapsed !== '1';
             rows.forEach((row) => {
-                const match = row.dataset.searchText.toLocaleLowerCase().includes(query);
+                const match = (row.dataset.searchText || '').toLocaleLowerCase().includes(query);
                 if (match) count++;
                 row.hidden = !expanded || !match;
             });
             header.hidden = count === 0;
-            toggle.setAttribute('aria-expanded', String(expanded));
-            header.querySelector('[data-group-chevron]').style.transform = expanded ? '' : 'rotate(-90deg)';
+            toggle?.setAttribute('aria-expanded', String(expanded));
+            const chevron = header.querySelector('[data-group-chevron]');
+            if (chevron) chevron.style.transform = expanded ? '' : 'rotate(-90deg)';
             matches += count;
         });
         const empty = document.querySelector('[data-attr-no-results]');
         if (empty) empty.hidden = matches > 0;
     };
-    groups.forEach(({ header, toggle }) => toggle.addEventListener('click', () => {
-        header.dataset.collapsed = header.dataset.collapsed === '1' ? '0' : '1';
-        refresh();
-    }));
-    search.addEventListener('input', () => {
+    groups.forEach(({ header }) => {
+        header.addEventListener('click', (e) => {
+            if (e.target.closest('[data-open-attr-modal]')) return;
+            header.dataset.collapsed = header.dataset.collapsed === '1' ? '0' : '1';
+            refresh();
+        });
+    });
+    search?.addEventListener('input', () => {
         groups.forEach(({ header }) => { header.dataset.collapsed = '0'; });
         refresh();
     });

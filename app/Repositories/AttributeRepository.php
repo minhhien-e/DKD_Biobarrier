@@ -2,18 +2,20 @@
 
 final class AttributeRepository
 {
-    public function __construct(private PDO $pdo) {}
+    public function __construct(private PDO $pdo)
+    {
+    }
 
     /**
-     * Trả về danh sách nhóm thuộc tính kèm bản dịch key/value theo ngôn ngữ.
+     * Trả về danh sách nhóm thuộc tính kèm mã nhóm key_code và bản dịch key/value theo ngôn ngữ.
      *
-     * @return array<int, array{id: int, items: array<string, array{key: string, value: string}>}>
+     * @return array<int, array{id: int, key_code: string, items: array<string, array{key: string, value: string}>}>
      */
     public function catalog(): array
     {
         $groups = [];
         $rows = $this->pdo->query(
-            'SELECT g.id AS group_id, a.language_code, a.attr_key, a.attr_value
+            'SELECT g.id AS group_id, g.key_code, a.language_code, a.attr_key, a.attr_value
              FROM attribute_groups g
              LEFT JOIN attributes a ON a.group_id = g.id
              ORDER BY g.id ASC, a.language_code ASC'
@@ -22,7 +24,11 @@ final class AttributeRepository
         foreach ($rows as $row) {
             $gid = (int) $row['group_id'];
             if (!isset($groups[$gid])) {
-                $groups[$gid] = ['id' => $gid, 'items' => []];
+                $groups[$gid] = [
+                    'id' => $gid,
+                    'key_code' => trim((string) ($row['key_code'] ?? '')),
+                    'items' => [],
+                ];
             }
             if (!empty($row['language_code'])) {
                 $groups[$gid]['items'][(string) $row['language_code']] = [
@@ -32,7 +38,24 @@ final class AttributeRepository
             }
         }
 
+        foreach ($groups as &$group) {
+            if ($group['key_code'] === '' && $group['items'] !== []) {
+                $basePair = $group['items'][RequestLanguage::DEFAULT] ?? reset($group['items']);
+                $group['key_code'] = self::keyCodeFromText((string) ($basePair['key'] ?? ''));
+            }
+        }
+        unset($group);
+
         return $groups;
+    }
+
+    public static function keyCodeFromText(string $key): string
+    {
+        if (trim($key) === '') {
+            return '';
+        }
+        $slug = SlugGenerator::fromText($key);
+        return $slug !== '' ? substr($slug, 0, 80) : '';
     }
 
     /**
@@ -47,14 +70,23 @@ final class AttributeRepository
         }
 
         return PdoTransaction::run($this->pdo, function () use ($groupId, $items): int {
+            $primaryPair = $items[RequestLanguage::DEFAULT] ?? reset($items);
+            $keyCode = self::keyCodeFromText((string) ($primaryPair['key'] ?? ''));
+
             if ($groupId === 0) {
-                $this->pdo->exec('INSERT INTO attribute_groups () VALUES ()');
+                $insertGroup = $this->pdo->prepare('INSERT INTO attribute_groups (key_code) VALUES (?)');
+                $insertGroup->execute([$keyCode !== '' ? $keyCode : null]);
                 $groupId = (int) $this->pdo->lastInsertId();
             } else {
-                $check = $this->pdo->prepare('SELECT id FROM attribute_groups WHERE id = ? FOR UPDATE');
+                $check = $this->pdo->prepare('SELECT id, key_code FROM attribute_groups WHERE id = ? FOR UPDATE');
                 $check->execute([$groupId]);
-                if (!$check->fetchColumn()) {
+                $existingGroup = $check->fetch();
+                if (!$existingGroup) {
                     throw new ValidationException('Nhóm thuộc tính không tồn tại.');
+                }
+                if (trim((string) ($existingGroup['key_code'] ?? '')) === '' && $keyCode !== '') {
+                    $updateCode = $this->pdo->prepare('UPDATE attribute_groups SET key_code = ? WHERE id = ?');
+                    $updateCode->execute([$keyCode, $groupId]);
                 }
             }
 
@@ -83,6 +115,108 @@ final class AttributeRepository
     {
         $stmt = $this->pdo->prepare('DELETE FROM attribute_groups WHERE id = ?');
         $stmt->execute([$groupId]);
+    }
+
+    /**
+     * Tìm theo cặp (key, value) đã chuẩn hóa; nếu chưa có thì tự động tạo mới.
+     * An toàn khi chạy đồng thời nhờ UNIQUE KEY uq_attributes_lang_kv + SAVEPOINT.
+     *
+     * @return array{id: int, key: string, value: string, language_code: string}
+     */
+    public function findOrCreateByPair(
+        string $key,
+        string $value,
+        string $normalizedKey,
+        string $normalizedValue,
+        string $languageCode = RequestLanguage::DEFAULT
+    ): array {
+        $existing = $this->findByNormalizedPair($normalizedKey, $normalizedValue, $languageCode);
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $create = function () use ($key, $value, $normalizedKey, $normalizedValue, $languageCode): array {
+            $useSavepoint = $this->pdo->inTransaction();
+            $savepoint = 'sp_attr_' . bin2hex(random_bytes(4));
+            if ($useSavepoint) {
+                $this->pdo->exec("SAVEPOINT {$savepoint}");
+            }
+
+            try {
+                $keyCode = self::keyCodeFromText($key);
+                $insertGroup = $this->pdo->prepare('INSERT INTO attribute_groups (key_code) VALUES (?)');
+                $insertGroup->execute([$keyCode !== '' ? $keyCode : null]);
+                $groupId = (int) $this->pdo->lastInsertId();
+
+                $insert = $this->pdo->prepare(
+                    'INSERT INTO attributes (group_id, language_code, attr_key, attr_value)
+                     VALUES (?, ?, ?, ?)'
+                );
+                $insert->execute([$groupId, $languageCode, $key, $value]);
+
+                if ($useSavepoint) {
+                    $this->pdo->exec("RELEASE SAVEPOINT {$savepoint}");
+                }
+
+                return [
+                    'id' => $groupId,
+                    'key' => $key,
+                    'value' => $value,
+                    'language_code' => $languageCode,
+                ];
+            } catch (PDOException $e) {
+                if ($useSavepoint) {
+                    $this->pdo->exec("ROLLBACK TO SAVEPOINT {$savepoint}");
+                    $this->pdo->exec("RELEASE SAVEPOINT {$savepoint}");
+                }
+                if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                    $concurrent = $this->findByNormalizedPair($normalizedKey, $normalizedValue, $languageCode);
+                    if ($concurrent !== null) {
+                        return $concurrent;
+                    }
+                }
+                throw $e;
+            }
+        };
+
+        return $this->pdo->inTransaction()
+            ? $create()
+            : PdoTransaction::run($this->pdo, $create);
+    }
+
+    /**
+     * Tìm bản ghi thuộc tính theo key/value đã chuẩn hóa (so khớp không phân biệt hoa/thường và khoảng trắng thừa).
+     *
+     * @return ?array{id: int, key: string, value: string, language_code: string}
+     */
+    private function findByNormalizedPair(
+        string $normalizedKey,
+        string $normalizedValue,
+        string $languageCode
+    ): ?array {
+        $stmt = $this->pdo->prepare(
+            'SELECT group_id, language_code, attr_key, attr_value
+             FROM attributes
+             WHERE LOWER(TRIM(attr_key)) = :k AND LOWER(TRIM(attr_value)) = :v
+             ORDER BY (language_code = :lang) DESC, group_id ASC
+             LIMIT 1'
+        );
+        $stmt->execute([
+            ':k' => $normalizedKey,
+            ':v' => $normalizedValue,
+            ':lang' => $languageCode,
+        ]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['group_id'],
+            'key' => (string) $row['attr_key'],
+            'value' => (string) $row['attr_value'],
+            'language_code' => (string) $row['language_code'],
+        ];
     }
 
     public function localizeRows(array $rows): array

@@ -116,6 +116,44 @@ $tagOptions = require CONFIG_PATH . '/product_tags.php';
                 </div>
                 <button type="button" data-variant-add class="admin-btn-ghost text-xs px-3 py-1.5">+ Thêm biến thể</button>
             </div>
+            <?php
+            $attrOrderLocale = $product?->languageCode ?? $selectedLang ?? RequestLanguage::DEFAULT;
+            $savedKeyOrder = $product?->group->attributeKeyOrder ?? [];
+            $keyOrderMap = [];
+            foreach (($attributeCatalog ?? []) as $gid => $entry) {
+                $items = $entry['items'] ?? [];
+                $pair = $items[$attrOrderLocale] ?? $items['vi'] ?? (reset($items) ?: ['key' => '', 'value' => '']);
+                $label = trim((string) ($pair['key'] ?? '')) ?: 'Khác';
+                $code = trim((string) ($entry['key_code'] ?? '')) ?: AttributeRepository::keyCodeFromText($label);
+                if ($code !== '' && !isset($keyOrderMap[$code])) {
+                    $keyOrderMap[$code] = $label;
+                }
+            }
+            $orderedKeyCodes = [];
+            foreach ($savedKeyOrder as $code) {
+                if (isset($keyOrderMap[$code])) {
+                    $orderedKeyCodes[] = $code;
+                }
+            }
+            $remainingKeys = array_diff_key($keyOrderMap, array_flip($orderedKeyCodes));
+            asort($remainingKeys, SORT_NATURAL | SORT_FLAG_CASE);
+            foreach (array_keys($remainingKeys) as $code) {
+                $orderedKeyCodes[] = $code;
+            }
+            ?>
+            <?php if ($orderedKeyCodes !== []): ?>
+                <div class="hidden" data-attr-key-order-inputs>
+                    <?php foreach ($orderedKeyCodes as $code): ?>
+                        <input type="hidden" name="attribute_key_order[]" value="<?= e($code) ?>">
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php $savedValOrder = $product?->group->attributeValueOrder ?? []; ?>
+            <div class="hidden" data-attr-val-order-inputs>
+                <?php foreach ($savedValOrder as $valId): ?>
+                    <input type="hidden" name="attribute_value_order[]" value="<?= (int) $valId ?>">
+                <?php endforeach; ?>
+            </div>
             <input type="hidden" name="variants[__keep__]" value="">
             <div data-variant-rows class="flex flex-col gap-3">
                 <?php

@@ -315,8 +315,11 @@ $dialCodes = [
                                     <?php if (count($productVariants) > 1): ?>
                                         <select data-checkout-variant class="mt-1.5 text-xs border border-border rounded-lg px-2 py-1 bg-white text-dark outline-none focus:border-secondary">
                                             <?php foreach ($productVariants as $pv): ?>
-                                                <option value="<?= (int) $pv->variantGroupId ?>" <?= $pv->variantGroupId === $item->variantGroupId ? 'selected' : '' ?>>
-                                                    <?= e($pv->getDisplayLabel()) ?>
+                                                <?php $pvSoldOut = $pv->group->stockQuantity <= 0; ?>
+                                                <option value="<?= (int) $pv->variantGroupId ?>"
+                                                    <?= $pv->variantGroupId === $item->variantGroupId ? 'selected' : '' ?>
+                                                    <?= $pvSoldOut ? 'disabled' : '' ?>>
+                                                    <?= e($pv->getDisplayLabel()) ?><?= $pvSoldOut ? ' (Hết hàng)' : '' ?>
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>

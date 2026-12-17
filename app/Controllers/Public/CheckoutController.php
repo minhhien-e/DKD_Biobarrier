@@ -55,13 +55,21 @@ class CheckoutController extends BaseController
                     }
                 }
                 if ($selectedVariant === null && $variants !== []) {
-                    $selectedVariant = $variants[0];
+                    foreach ($variants as $v) {
+                        if ($v->group->stockQuantity > 0) {
+                            $selectedVariant = $v;
+                            break;
+                        }
+                    }
+                    $selectedVariant ??= $variants[0];
                 }
                 $resolvedVgId = $selectedVariant?->variantGroupId ?? $vgId;
                 $maxStock = $selectedVariant !== null ? $selectedVariant->group->stockQuantity : $product->group->stockQuantity;
-                if ($maxStock > 0) {
-                    $qty = min($qty, $maxStock);
+                if ($maxStock <= 0) {
+                    header('Location: ' . entity_url($product));
+                    exit;
                 }
+                $qty = min($qty, $maxStock);
 
                 $directItem = new CartItem(
                     productGroupId: $pgId,

@@ -19,6 +19,41 @@ $gallery = $product->gallery;
 
             <?php
             $variants = $variants ?? [];
+            $keyOrder = $product->group->attributeKeyOrder;
+            $valOrder = $product->group->attributeValueOrder;
+            if (count($variants) > 1 && ($keyOrder !== [] || $valOrder !== [])) {
+                $valRank = array_flip($valOrder);
+                $keyRank = array_flip($keyOrder);
+                usort($variants, static function (ProductVariant $a, ProductVariant $b) use ($keyRank, $valRank): int {
+                    $buildTuple = static function (ProductVariant $v) use ($keyRank, $valRank): array {
+                        $ids = is_array($v->group->attributeIds) ? array_values($v->group->attributeIds) : [];
+                        $entries = [];
+                        $pos = 0;
+                        foreach (($v->attributes ?? []) as $k => $val) {
+                            $code = AttributeRepository::keyCodeFromText((string) $k);
+                            $id = isset($ids[$pos]) ? (int) $ids[$pos] : 0;
+                            $entries[] = [
+                                'kr' => $keyRank[$code] ?? PHP_INT_MAX,
+                                'vr' => $id > 0 ? ($valRank[$id] ?? PHP_INT_MAX) : PHP_INT_MAX,
+                            ];
+                            $pos++;
+                        }
+                        usort($entries, static fn(array $x, array $y): int => $x['kr'] <=> $y['kr']);
+                        return array_column($entries, 'vr');
+                    };
+                    $ta = $buildTuple($a);
+                    $tb = $buildTuple($b);
+                    $max = max(count($ta), count($tb));
+                    for ($i = 0; $i < $max; $i++) {
+                        $va = $ta[$i] ?? PHP_INT_MAX;
+                        $vb = $tb[$i] ?? PHP_INT_MAX;
+                        if ($va !== $vb) {
+                            return $va <=> $vb;
+                        }
+                    }
+                    return $a->variantGroupId <=> $b->variantGroupId;
+                });
+            }
             $defaultVariant = $variants[0] ?? null;
             $hasDiscount = $defaultVariant !== null && $defaultVariant->hasDiscount();
             $displayPrice = ($defaultVariant !== null && $defaultVariant->price > 0)
@@ -44,14 +79,55 @@ $gallery = $product->gallery;
             <?php if ($variants !== []): ?>
                 <?php
                 $attrGroups = [];
+                $attrValueIds = [];
                 foreach ($variants as $v) {
+                    $vAttrIds = is_array($v->group->attributeIds) ? array_values($v->group->attributeIds) : [];
+                    $idxPos = 0;
                     foreach (($v->attributes ?? []) as $k => $val) {
                         $k = trim((string) $k);
                         $val = trim((string) $val);
-                        if ($k !== '' && $val !== '' && !in_array($val, $attrGroups[$k] ?? [], true)) {
-                            $attrGroups[$k][] = $val;
+                        if ($k !== '' && $val !== '') {
+                            if (!in_array($val, $attrGroups[$k] ?? [], true)) {
+                                $attrGroups[$k][] = $val;
+                            }
+                            if (isset($vAttrIds[$idxPos]) && !isset($attrValueIds[$k][$val])) {
+                                $attrValueIds[$k][$val] = (int) $vAttrIds[$idxPos];
+                            }
                         }
+                        $idxPos++;
                     }
+                }
+                $keyOrder = $product->group->attributeKeyOrder;
+                if ($keyOrder !== [] && count($attrGroups) > 1) {
+                    $orderRank = array_flip($keyOrder);
+                    $originalKeys = array_keys($attrGroups);
+                    $originalIndex = array_flip($originalKeys);
+                    uksort($attrGroups, static function (string $a, string $b) use ($orderRank, $originalIndex): int {
+                        $ra = $orderRank[AttributeRepository::keyCodeFromText($a)] ?? PHP_INT_MAX;
+                        $rb = $orderRank[AttributeRepository::keyCodeFromText($b)] ?? PHP_INT_MAX;
+                        if ($ra !== $rb) {
+                            return $ra <=> $rb;
+                        }
+                        return ($originalIndex[$a] ?? 0) <=> ($originalIndex[$b] ?? 0);
+                    });
+                }
+                $valOrder = $product->group->attributeValueOrder;
+                if ($valOrder !== []) {
+                    $valRank = array_flip($valOrder);
+                    foreach ($attrGroups as $k => &$vals) {
+                        $origValIdx = array_flip($vals);
+                        usort($vals, static function (string $a, string $b) use ($k, $attrValueIds, $valRank, $origValIdx): int {
+                            $idA = $attrValueIds[$k][$a] ?? 0;
+                            $idB = $attrValueIds[$k][$b] ?? 0;
+                            $ra = $idA > 0 ? ($valRank[$idA] ?? PHP_INT_MAX) : PHP_INT_MAX;
+                            $rb = $idB > 0 ? ($valRank[$idB] ?? PHP_INT_MAX) : PHP_INT_MAX;
+                            if ($ra !== $rb) {
+                                return $ra <=> $rb;
+                            }
+                            return ($origValIdx[$a] ?? 0) <=> ($origValIdx[$b] ?? 0);
+                        });
+                    }
+                    unset($vals);
                 }
                 $defaultAttrs = $defaultVariant?->attributes ?? [];
                 ?>
@@ -167,22 +243,27 @@ $gallery = $product->gallery;
                 </span>
             </div>
 
+            <?php $isDefaultSoldOut = $defaultStock <= 0; ?>
             <div class="grid grid-cols-2 gap-3">
-                <button type="button" class="btn btn-outline py-3 text-sm font-bold uppercase"
+                <button type="button" class="btn btn-outline py-3 text-sm font-bold uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                     data-cart-action="add"
+                    data-original-text="Thêm vào giỏ"
                     data-product-group="<?= (int) $product->groupId ?>"
                     data-variant-group="<?= $defaultVariantGroupId !== null ? (int) $defaultVariantGroupId : '' ?>"
                     data-product-name="<?= e($product->name) ?>"
                     data-product-image="<?= e(seo_absolute_url($defaultVariant?->group->image ?? '') ?: $product->image) ?>"
-                    data-product-stock="<?= (int) $defaultStock ?>">Thêm vào giỏ</button>
-                <button type="button" class="btn btn-square py-3 text-sm font-bold uppercase"
+                    data-product-stock="<?= (int) $defaultStock ?>"
+                    <?= $isDefaultSoldOut ? 'disabled' : '' ?>><?= $isDefaultSoldOut ? 'Hết hàng' : 'Thêm vào giỏ' ?></button>
+                <button type="button" class="btn btn-square py-3 text-sm font-bold uppercase disabled:opacity-50 disabled:cursor-not-allowed"
                     data-cart-action="buy"
+                    data-original-text="Mua ngay"
                     data-checkout-url="<?= e(public_url('/thanh-toan')) ?>"
                     data-product-group="<?= (int) $product->groupId ?>"
                     data-variant-group="<?= $defaultVariantGroupId !== null ? (int) $defaultVariantGroupId : '' ?>"
                     data-product-name="<?= e($product->name) ?>"
                     data-product-image="<?= e(seo_absolute_url($defaultVariant?->group->image ?? '') ?: $product->image) ?>"
-                    data-product-stock="<?= (int) $defaultStock ?>">Mua ngay</button>
+                    data-product-stock="<?= (int) $defaultStock ?>"
+                    <?= $isDefaultSoldOut ? 'disabled' : '' ?>><?= $isDefaultSoldOut ? 'Hết hàng' : 'Mua ngay' ?></button>
             </div>
 
             <div class="pt-2">

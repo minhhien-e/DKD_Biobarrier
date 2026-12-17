@@ -50,12 +50,13 @@ $prodUrl = entity_url($product);
             <?= e($product->getFormattedPrice()) ?>
         </p>
 
+        <?php $isCardSoldOut = $product->group->stockQuantity <= 0; ?>
         <div class="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" class="btn btn-outline py-2 px-2 text-[11px] font-bold uppercase" data-cart-action="add" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>">
-                Thêm vào giỏ
+            <button type="button" class="btn btn-outline py-2 px-2 text-[11px] font-bold uppercase disabled:opacity-50 disabled:cursor-not-allowed" data-cart-action="add" data-original-text="Thêm vào giỏ" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>" <?= $isCardSoldOut ? 'disabled' : '' ?>>
+                <?= $isCardSoldOut ? 'Hết hàng' : 'Thêm vào giỏ' ?>
             </button>
-            <button type="button" class="btn btn-square py-2 px-2 text-[11px] font-bold uppercase" data-cart-action="buy" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>">
-                Mua ngay
+            <button type="button" class="btn btn-square py-2 px-2 text-[11px] font-bold uppercase disabled:opacity-50 disabled:cursor-not-allowed" data-cart-action="buy" data-original-text="Mua ngay" data-checkout-url="<?= e(public_url('/thanh-toan')) ?>" data-product-group="<?= (int) $product->groupId ?>" data-product-name="<?= e($product->name) ?>" data-product-image="<?= e($product->image) ?>" data-product-stock="<?= (int) $product->group->stockQuantity ?>" <?= $isCardSoldOut ? 'disabled' : '' ?>>
+                <?= $isCardSoldOut ? 'Hết hàng' : 'Mua ngay' ?>
             </button>
         </div>
     </div>

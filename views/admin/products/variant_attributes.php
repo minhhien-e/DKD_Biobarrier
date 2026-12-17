@@ -2,8 +2,8 @@
 $locale = $product?->languageCode ?? $selectedLang ?? RequestLanguage::DEFAULT;
 $selectedAttrIds = array_map('intval', $vg?->attributeIds ?? []);
 
-// Group attributes by localized key (e.g. "Dung tích" => [ [id, value, searchText], ... ])
-$groupedByKey = [];
+// Group attributes by key_code (stable across languages) and sort by product's attributeKeyOrder
+$groupedByCode = [];
 foreach (($attributeCatalog ?? []) as $groupId => $entry) {
     $items = $entry['items'] ?? [];
     $pair = $items[$locale] ?? $items['vi'] ?? (reset($items) ?: ['key' => '', 'value' => '']);
@@ -15,18 +15,47 @@ foreach (($attributeCatalog ?? []) as $groupId => $entry) {
     if ($valLabel === '') {
         $valLabel = '#' . (int) $groupId;
     }
+    $keyCode = trim((string) ($entry['key_code'] ?? '')) ?: AttributeRepository::keyCodeFromText($keyLabel);
+    if ($keyCode === '') {
+        $keyCode = 'khac';
+    }
     $searchParts = [$keyLabel, $valLabel, '#' . (int) $groupId];
     foreach ($items as $p) {
         $searchParts[] = (string) ($p['key'] ?? '');
         $searchParts[] = (string) ($p['value'] ?? '');
     }
-    $groupedByKey[$keyLabel][] = [
+    if (!isset($groupedByCode[$keyCode])) {
+        $groupedByCode[$keyCode] = ['label' => $keyLabel, 'options' => []];
+    }
+    $groupedByCode[$keyCode]['options'][] = [
         'id' => (int) $groupId,
         'value' => $valLabel,
         'search' => trim(implode(' ', array_unique($searchParts))),
     ];
 }
-ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
+$productKeyOrder = $product?->group->attributeKeyOrder ?? [];
+$orderRank = array_flip($productKeyOrder);
+uksort($groupedByCode, static function (string $a, string $b) use ($orderRank, $groupedByCode): int {
+    $ra = $orderRank[$a] ?? PHP_INT_MAX;
+    $rb = $orderRank[$b] ?? PHP_INT_MAX;
+    if ($ra !== $rb) {
+        return $ra <=> $rb;
+    }
+    return strnatcasecmp($groupedByCode[$a]['label'], $groupedByCode[$b]['label']);
+});
+$productValOrder = $product?->group->attributeValueOrder ?? [];
+$valRank = array_flip($productValOrder);
+foreach ($groupedByCode as &$groupData) {
+    usort($groupData['options'], static function (array $a, array $b) use ($valRank): int {
+        $ra = $valRank[$a['id']] ?? PHP_INT_MAX;
+        $rb = $valRank[$b['id']] ?? PHP_INT_MAX;
+        if ($ra !== $rb) {
+            return $ra <=> $rb;
+        }
+        return $a['id'] <=> $b['id'];
+    });
+}
+unset($groupData);
 ?>
 <div class="flex flex-col gap-2 pt-2 border-t border-border/60" data-variant-attr-picker>
     <div class="flex items-center justify-between gap-2">
@@ -36,7 +65,7 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
         </span>
     </div>
 
-    <?php if (empty($groupedByKey)): ?>
+    <?php if (empty($groupedByCode)): ?>
         <a class="admin-btn-ghost text-xs px-3 py-1.5 w-fit no-underline" href="<?= e(APP_URL) ?>/admin/products/attributes">
             <?= e($t('attributes.empty_catalog')) ?>
         </a>
@@ -55,17 +84,21 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
                     class="admin-input py-1.5 text-xs"
                 >
             </div>
-            <div class="max-h-44 overflow-y-auto p-2.5 flex flex-col gap-2.5" data-variant-attr-list>
-                <?php foreach ($groupedByKey as $keyLabel => $options): ?>
-                    <div data-variant-attr-group data-group-key="<?= e($keyLabel) ?>" class="flex flex-col gap-1.5">
-                        <div class="text-[11px] font-bold uppercase tracking-wide text-paragraph px-1">
-                            <?= e($keyLabel) ?>
+            <div class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" data-variant-attr-list>
+                <?php foreach ($groupedByCode as $keyCode => $groupData): ?>
+                    <?php $keyLabel = $groupData['label']; $options = $groupData['options']; ?>
+                    <div data-variant-attr-group data-group-key="<?= e($keyLabel) ?>" data-group-code="<?= e($keyCode) ?>" draggable="true" class="rounded-lg bg-surface/50 border border-border/60 p-2.5 flex flex-col gap-2 cursor-grab active:cursor-grabbing transition">
+                        <div class="flex items-center justify-between gap-1.5 select-none">
+                            <span class="text-[11px] font-bold uppercase tracking-wide text-paragraph"><?= e($keyLabel) ?></span>
+                            <span class="text-xs text-paragraph/60 leading-none" title="Kéo thả để đổi thứ tự">⋮⋮</span>
                         </div>
-                        <div class="flex flex-wrap gap-1.5">
+                        <div class="flex flex-wrap gap-1.5" data-variant-attr-options>
                             <?php foreach ($options as $opt): ?>
                                 <?php $checked = in_array($opt['id'], $selectedAttrIds, true); ?>
                                 <label
                                     data-variant-attr-item
+                                    data-attr-id="<?= (int) $opt['id'] ?>"
+                                    draggable="true"
                                     data-search-text="<?= e($opt['search']) ?>"
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition <?= $checked ? 'bg-bg-soft border-secondary text-secondary font-semibold' : 'bg-white border-border text-dark hover:border-secondary/60' ?>"
                                 >
@@ -83,7 +116,7 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
                         </div>
                     </div>
                 <?php endforeach; ?>
-                <p data-variant-attr-empty class="hidden m-0 px-1 py-2 text-xs text-paragraph text-center">
+                <p data-variant-attr-empty class="hidden sm:col-span-2 lg:col-span-3 m-0 px-1 py-2 text-xs text-paragraph text-center">
                     Không tìm thấy thuộc tính phù hợp.
                 </p>
             </div>
@@ -97,6 +130,135 @@ ksort($groupedByKey, SORT_NATURAL | SORT_FLAG_CASE);
 <?php if (empty($GLOBALS['__dkd_variant_attr_picker_js'])): $GLOBALS['__dkd_variant_attr_picker_js'] = true; ?>
 <script>
 (() => {
+    if (!window.__dkdVariantAttrGroupDragInit) {
+        window.__dkdVariantAttrGroupDragInit = true;
+        let draggedGroup = null;
+        let sourceGrid = null;
+        let draggedItem = null;
+        let sourceOptionsWrap = null;
+        let sourceGroupCode = '';
+
+        const syncAllGridsAndInputs = (order) => {
+            document.querySelectorAll('[data-variant-attr-list]').forEach((grid) => {
+                const groups = Array.from(grid.querySelectorAll('[data-variant-attr-group]'));
+                groups.sort((a, b) => {
+                    const ia = order.indexOf(a.dataset.groupCode || '');
+                    const ib = order.indexOf(b.dataset.groupCode || '');
+                    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                });
+                const emptyEl = grid.querySelector('[data-variant-attr-empty]');
+                groups.forEach((g) => (emptyEl ? grid.insertBefore(g, emptyEl) : grid.appendChild(g)));
+            });
+
+            const inputWrap = document.querySelector('[data-attr-key-order-inputs]');
+            if (inputWrap) {
+                inputWrap.innerHTML = '';
+                order.forEach((code) => {
+                    if (!code) return;
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'attribute_key_order[]';
+                    inp.value = code;
+                    inputWrap.appendChild(inp);
+                });
+            }
+        };
+
+        const syncAllValueOrderAndInputs = (groupCode, itemOrder) => {
+            document.querySelectorAll(`[data-variant-attr-group][data-group-code="${CSS.escape(groupCode)}"] [data-variant-attr-options]`).forEach((wrap) => {
+                const items = Array.from(wrap.querySelectorAll('[data-variant-attr-item]'));
+                items.sort((a, b) => {
+                    const ia = itemOrder.indexOf(a.dataset.attrId || '');
+                    const ib = itemOrder.indexOf(b.dataset.attrId || '');
+                    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                });
+                items.forEach((it) => wrap.appendChild(it));
+            });
+
+            const firstGrid = document.querySelector('[data-variant-attr-list]');
+            const valInputWrap = document.querySelector('[data-attr-val-order-inputs]');
+            if (firstGrid && valInputWrap) {
+                const allIds = Array.from(firstGrid.querySelectorAll('[data-variant-attr-item]'))
+                    .map((el) => el.dataset.attrId || '')
+                    .filter(Boolean);
+                valInputWrap.innerHTML = '';
+                allIds.forEach((id) => {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'attribute_value_order[]';
+                    inp.value = id;
+                    valInputWrap.appendChild(inp);
+                });
+            }
+        };
+
+        document.addEventListener('dragstart', (e) => {
+            const item = e.target.closest('label[data-variant-attr-item]');
+            if (item) {
+                draggedItem = item;
+                sourceOptionsWrap = item.closest('[data-variant-attr-options]');
+                sourceGroupCode = item.closest('[data-variant-attr-group]')?.dataset.groupCode || '';
+                item.classList.add('opacity-50', 'ring-2', 'ring-secondary');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', item.dataset.attrId || '');
+                }
+                return;
+            }
+            const group = e.target.closest('[data-variant-attr-group]');
+            if (!group) return;
+            draggedGroup = group;
+            sourceGrid = group.closest('[data-variant-attr-list]');
+            group.classList.add('opacity-50', 'ring-2', 'ring-secondary');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', group.dataset.groupCode || '');
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            if (draggedItem && sourceOptionsWrap) {
+                const targetItem = e.target.closest('label[data-variant-attr-item]');
+                if (!targetItem || targetItem === draggedItem || targetItem.closest('[data-variant-attr-options]') !== sourceOptionsWrap) return;
+                e.preventDefault();
+                const rect = targetItem.getBoundingClientRect();
+                const after = (e.clientX - rect.left) > (rect.width / 2);
+                sourceOptionsWrap.insertBefore(draggedItem, after ? targetItem.nextSibling : targetItem);
+                return;
+            }
+            if (!draggedGroup || !sourceGrid) return;
+            const target = e.target.closest('[data-variant-attr-group]');
+            if (!target || target === draggedGroup || target.closest('[data-variant-attr-list]') !== sourceGrid) return;
+            e.preventDefault();
+            const rect = target.getBoundingClientRect();
+            const after = (e.clientX - rect.left) > (rect.width / 2);
+            sourceGrid.insertBefore(draggedGroup, after ? target.nextSibling : target);
+        });
+
+        document.addEventListener('dragend', () => {
+            if (draggedItem && sourceOptionsWrap) {
+                draggedItem.classList.remove('opacity-50', 'ring-2', 'ring-secondary');
+                const itemOrder = Array.from(sourceOptionsWrap.querySelectorAll('[data-variant-attr-item]'))
+                    .map((el) => el.dataset.attrId || '')
+                    .filter(Boolean);
+                const code = sourceGroupCode;
+                draggedItem = null;
+                sourceOptionsWrap = null;
+                sourceGroupCode = '';
+                if (code && itemOrder.length) syncAllValueOrderAndInputs(code, itemOrder);
+                return;
+            }
+            if (!draggedGroup || !sourceGrid) return;
+            draggedGroup.classList.remove('opacity-50', 'ring-2', 'ring-secondary');
+            const order = Array.from(sourceGrid.querySelectorAll('[data-variant-attr-group]'))
+                .map((g) => g.dataset.groupCode || '')
+                .filter(Boolean);
+            draggedGroup = null;
+            sourceGrid = null;
+            if (order.length) syncAllGridsAndInputs(order);
+        });
+    }
+
     if (window.__dkdVariantAttrPickerInit) return;
     window.__dkdVariantAttrPickerInit = true;
 

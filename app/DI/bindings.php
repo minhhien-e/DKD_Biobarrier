@@ -98,6 +98,9 @@ $container->singleton(CartItemRepository::class, CartItemRepository::class);
 $container->singleton(CartContextResolver::class, CartContextResolver::class);
 $container->singleton(CartMergeService::class, CartMergeService::class);
 $container->singleton(CustomerAuthenticationWorkflow::class, CustomerAuthenticationWorkflow::class);
+$container->singleton(AttributeRepository::class, AttributeRepository::class);
+$container->singleton(AttributeRegistry::class, AttributeRegistry::class);
+$container->singleton(AttributeFactory::class, AttributeFactory::class);
 $container->singleton(ProductVariantRepositoryInterface::class, ProductVariantRepository::class);
 $container->singleton(OrderRepositoryInterface::class, OrderRepository::class);
 

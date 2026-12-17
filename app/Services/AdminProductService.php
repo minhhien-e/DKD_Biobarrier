@@ -13,13 +13,15 @@ class AdminProductService
         private ContentTranslations $translations,
         private PDO $pdo,
         private AttributeRepository $attributes,
+        private AttributeRegistry $attributeRegistry,
+        private AttributeFactory $attributeFactory,
         private ProductVariantServiceInterface $variantService
     ) {
     }
 
     public function attributeCatalog(): array
     {
-        return $this->attributes->catalog();
+        return $this->attributeRegistry->catalog();
     }
 
     public function saveAttribute(array $input): int
@@ -46,7 +48,10 @@ class AdminProductService
             throw new ValidationException('ID nhóm thuộc tính không hợp lệ.');
         }
 
-        return $this->attributes->save((int) $groupId, $items);
+        $savedGroupId = $this->attributes->save((int) $groupId, $items);
+        $this->attributeRegistry->invalidate();
+
+        return $savedGroupId;
     }
 
     public function deleteAttribute(int $groupId): void
@@ -55,6 +60,7 @@ class AdminProductService
             throw new ValidationException('ID nhóm thuộc tính không hợp lệ.');
         }
         $this->attributes->delete($groupId);
+        $this->attributeRegistry->invalidate();
     }
 
     /** @return array{slug: string, error: ?string} */
@@ -128,6 +134,22 @@ class AdminProductService
                 ? min(100, max(0, (int) $rawDefaultDiscount))
                 : ($product?->group->defaultDiscountPercent ?? 0);
 
+            $rawAttrKeyOrder = $input['attribute_key_order'] ?? null;
+            $attrKeyOrder = is_array($rawAttrKeyOrder)
+                ? array_values(array_unique(array_filter(
+                    array_map(static fn(mixed $v): string => AttributeRepository::keyCodeFromText((string) $v), $rawAttrKeyOrder),
+                    static fn(string $c): bool => $c !== ''
+                )))
+                : ($product?->group->attributeKeyOrder ?? []);
+
+            $rawAttrValOrder = $input['attribute_value_order'] ?? null;
+            $attrValOrder = is_array($rawAttrValOrder)
+                ? array_values(array_unique(array_filter(
+                    array_map('intval', $rawAttrValOrder),
+                    static fn(int $id): bool => $id > 0
+                )))
+                : ($product?->group->attributeValueOrder ?? []);
+
             $data = [
                 'category_id' => $categoryId,
                 'name' => trim($name),
@@ -138,6 +160,12 @@ class AdminProductService
                 'image' => $image,
                 'default_price' => $defaultPrice,
                 'default_discount_percent' => $defaultDiscount,
+                'attribute_key_order' => $attrKeyOrder !== []
+                    ? json_encode($attrKeyOrder, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                    : null,
+                'attribute_value_order' => $attrValOrder !== []
+                    ? json_encode($attrValOrder, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                    : null,
                 'is_active' => array_key_exists('is_active', $input) ? (!empty($input['is_active']) ? 1 : 0) : ($product?->group->isActive === false ? 0 : 1),
                 'tags' => json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'gallery' => json_encode($gallery, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -180,7 +208,6 @@ class AdminProductService
         $keptIds = [];
         $seenAttrSignatures = [];
 
-        $catalog = $this->attributes->catalog();
         foreach ($rawVariants as $sortIndex => $row) {
             if (!is_array($row)) {
                 continue;
@@ -197,7 +224,8 @@ class AdminProductService
             $rawPrice = $row['price'] ?? '';
             $price = (is_string($rawPrice) ? trim($rawPrice) === '' : $rawPrice === null) ? null : $rawPrice;
 
-            $ids = AttributeRepository::selectedIds($row['attribute_ids'] ?? [], $catalog);
+            $rawPairs = $row['attributes'] ?? $row['attribute_pairs'] ?? [];
+            $ids = $this->attributeFactory->resolveSelection($row['attribute_ids'] ?? [], $rawPairs, $language);
             if ($ids !== []) {
                 $sortedIds = $ids;
                 sort($sortedIds, SORT_NUMERIC);
@@ -229,7 +257,10 @@ class AdminProductService
             }
             $keptIds[] = $variantGroupId;
             $existing = $existingById[$variantGroupId] ?? null;
-            $preserveSelection = $existing !== null && (!array_key_exists('attribute_ids', $row)
+            $hasAttrInput = array_key_exists('attribute_ids', $row)
+                || array_key_exists('attributes', $row)
+                || array_key_exists('attribute_pairs', $row);
+            $preserveSelection = $existing !== null && (!$hasAttrInput
                 || ($existing->attributeIds === null && $ids === []));
             $this->variantService->saveSelection($variantGroupId, $preserveSelection ? null : $ids, $image, $language);
         }
